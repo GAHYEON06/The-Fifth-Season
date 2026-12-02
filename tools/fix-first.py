@@ -1,0 +1,11 @@
+from pathlib import Path
+p=Path('work/web/src/app.js');s=p.read_text(encoding='utf-8')
+s=s.replace('vegetationCursor=0;helpTime=0;',"vegetationCursor=0;world.applySeason({x:42,z:45},0,1000);helpTime=0;")
+s=s.replace('world.update(active?dt:0,core);updateGraves();','if(screen===\'playing\'&&!modalType)world.update(dt,core);updateGraves();')
+s=s.replace('if(drawClock>=1/fps){drawClock=0;renderer.render(scene,camera);}',"if(drawClock>=1/fps&&screen==='playing'&&!modalType){drawClock=0;renderer.render(scene,camera);}")
+s=s.replace('let a=Math.atan2(forward.x*(-dz)-forward.z*(-dx),forward.x*dx+forward.z*dz); // corrected below with yaw difference','')
+p.write_text(s,encoding='utf-8')
+p=Path('work/web/tools/first-browser.mjs');s=p.read_text(encoding='utf-8').replace("['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-gpu-sandbox']","['--use-angle=d3d11','--disable-gpu-sandbox']").replace("const errors=[];","const errors=[];page.setDefaultTimeout(60000);")
+s=s.replace("errors.push(e.message)","(errors.push(e.message),console.log('PAGEERROR',e.message))")
+s=s.replace("await page.click('#skip-film');","await page.keyboard.press('Enter');")
+p.write_text(s,encoding='utf-8')

@@ -1,0 +1,55 @@
+{
+  "screen": "playing",
+  "modal": "inventory",
+  "state": {
+    "version": 1,
+    "chapter": 0,
+    "age": 15,
+    "generation": 1,
+    "battery": 178.0798999999999,
+    "batteryItems": 0,
+    "lanternOn": true,
+    "season": 0,
+    "cycleStep": 0,
+    "phase": "playing",
+    "position": {
+      "x": 7.8,
+      "z": 28
+    },
+    "safe": {
+      "x": 7.8,
+      "z": 28
+    },
+    "solved": [],
+    "sequence": {},
+    "tutorialStep": 0,
+    "graves": [],
+    "ice": [],
+    "vegetation": [],
+    "nodeSeasons": {
+      "ch1-node0": 2,
+      "ch1-node1": 0,
+      "ch1-node2": 2,
+      "ch2-node0": 3,
+      "ch2-node1": 2,
+      "ch2-node2": 3,
+      "ch3-node0": 0,
+      "ch3-node1": 1,
+      "ch3-node2": 0,
+      "ch4-node0": 1,
+      "ch4-node1": 3,
+      "ch4-node2": 1,
+      "ch5-node0": 3,
+      "ch5-node1": 2,
+      "ch5-node2": 3,
+      "ch5-node3": 0,
+      "ch5-node4": 1
+    },
+    "completed": false
+  },
+  "render": {
+    "drawCalls": 55,
+    "triangles": 2213899
+  },
+  "errors": []
+}

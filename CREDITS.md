@@ -1,0 +1,35 @@
+# The Fifth Season 웹 버전 제작 기록
+
+게임 제작자 표기: **kelly**. 정가현의 개인 프로젝트이며 ASVF와 별개입니다. 브라우저 버전은 Unreal프로토타입의 이야기와 퍼즐을 웹에서 다시 구성합니다.
+
+## 런타임과 빌드
+
+Three.js0.187.0(MIT)로3D를 표시하고 esbuild0.28.2(MIT)로 앱을 로컬 실행 번들로 제작합니다. 브라우저 자동 검사는 playwright-core1.65.2(Apache-2.0)를 사용하며 버전은 package-lock.json에 고정합니다. 배포 ZIP의 THIRD_PARTY_LICENSES에 실제 설치된 라이브러리 라이선스를 복사합니다. Node/npm은 소스 재빌드 때만 필요하며 실행본은 CDN·외부 서버 라이브러리를 불러오지 않습니다.
+
+## 그래픽과 원본
+
+기존 Poly Haven **CC0** 숲·바위·고사리·랜턴 모델과 사진 질감을 웹용으로 변환·단순화하여 재사용합니다. 실제로 선택된 모델 목록·변환 크기·해시는 에셋 manifest를 기준으로 하며 기존 Unreal버전의 모든 소품을 사용했다고 주장하지 않습니다.
+
+공식 자료: [Poly Haven CC0 라이선스](https://polyhaven.com/license), [Lantern 01](https://polyhaven.com/a/Lantern_01) — Rajil Jose Macatangay. 기존 숲은 tree_small_02·pine_sapling_small·fir_sapling·rock_moss_set_01·forest_floor·forest_ground_04 계열 자료를 사용했습니다. 저자별 상세 정보가 있는 기존 모델·다운로드 기록을 변환 manifest와 함께 전달합니다. CC0는 Poly Haven 원본에 적용되며 모든 게임 코드·AI이미지·음성에 일괄 적용하는 라이선스가 아닙니다.
+
+오프닝12장·엔딩8장과 타이틀 배경은 **OpenAI 기본 image_gen**으로 개별 생성한 원본 그림책풍2D 삽화입니다. 프롬프트와 원본 해시 기록을 포함합니다. 제목·메뉴와 상태창은 실제 웹 UI입니다. 사용자 숲 참고 이미지는 분위기 참고이며 그대로 재배포하지 않습니다.
+
+캐릭터·손·인체·초상화·MakeHuman 자료는 최종 게임에 사용하지 않습니다.
+
+## 음성과 음악
+
+영어 남성 나레이션은 edge-tts7.4.2를 통해 Microsoft Edge 온라인TTS의 **en-GB-RyanNeural**, 속도−45%·피치−8Hz로 제작했습니다. 표준 합성 음성이며 특정 인물의 복제나 실제 성우 녹음이 아닙니다. 음성 파일을 재생할 때 온라인TTS에 접속하지 않습니다. 음성에 CC0라이선스가 있다고 주장하지 않습니다.
+
+오리지널 음악 A Light Kept Warm은 Codex가 보조 작성한 악보·DSP코드를 NumPy/SciPy로 로컬 렌더했습니다. 외부 음악·샘플·음악 생성 모델을 사용하지 않았습니다. 펠트 피아노·절제된 뮤직박스·작은 스트링 패드이며 오프닝60초·엔딩48초로 확장했습니다. FFmpeg로 영상·음성을 편집했습니다. 기존 MP4의 영상 스트림을 유지해 느린 음성만 교체했습니다. 화면은 정지 삽화 컷이며 연속 인물 동작을 생성한 영상이 아닙니다.
+
+OpenAI Codex와 협업 에이전트가 코드·스토리·변환·통합·검증을 보조했습니다. 유료 Higgsfield 생성 작업은 실행하지 않았습니다. 실제 검사와 미검사 범위는 검증 기록에 구분합니다. 로컬 결과물이며 Git 변경·공개 배포·대회 출품은 하지 않았습니다.
+
+## 실제 웹 선택 에셋과 변환
+
+Poly Haven CC0 tree_small_02, fir_sapling, rock_moss_set_01, Lantern_01 및 forest_ground_04 지면albedo를 사용합니다. 나뭇잎/전나무알파는 공식 tree_small_02_leaves_alpha_1k와 fir_sapling_twigs_alpha_1k입니다. sourcehash와내장JS해시는 assets/environment-manifest.json에있습니다. Lantern_01제작자는 Rajil Jose Macatangay이며 다른자료는확인되지않은제작자이름을추측하지않았습니다. 의자·오두막·유적·풀은웹용Three geometry원본이며기존PH의자/UE재질을웹에사용하지않았습니다.
+
+최종모델은Blender의토폴로지·UV보존collapse로단순화하고랜턴은원본33,902삼각형을유지했습니다. 잎색과알파를합친512PNG와지면사진albedo의이끼색보정을사용합니다. model-data.js/ground-data.js의내장데이터로실행중외부에셋을요청하지않습니다. source-cache는대용량중간산출물이라배포소스에서제외하며선택원본URL과변환도구를기록합니다.
+
+플레이중환경음악은웹버전에서추가한오리지널WebAudio 사인합성곡입니다. 기존영상의음악과구분하며외부샘플이나음악생성모델을사용하지않습니다.
+
+최종나뭇잎표현은구체대신직접Canvas로그린절차적leafcard를사용합니다. 이교체에새AI이미지생성은사용하지않았습니다.

@@ -1,0 +1,408 @@
+{
+  "method": "Chrome d3d11; real Digit/E inputs and renderer raycasts. Controlled teleport, tutorial-step and battery fixtures. No direct core.applySeason calls.",
+  "teleport": true,
+  "manualwalk": false,
+  "actualinputs": true,
+  "actualray": true,
+  "all17_actual_ray": true,
+  "chapter_gates": [
+    {
+      "chapter": 0,
+      "passed": true,
+      "tutorial_fixture": true
+    },
+    {
+      "chapter": 1,
+      "unsolved_gate": true,
+      "passed": true
+    },
+    {
+      "chapter": 2,
+      "unsolved_gate": true,
+      "passed": true
+    },
+    {
+      "chapter": 3,
+      "unsolved_gate": true,
+      "passed": true
+    },
+    {
+      "chapter": 4,
+      "unsolved_gate": true,
+      "passed": true
+    },
+    {
+      "chapter": 5,
+      "unsolved_gate": true,
+      "passed": true
+    },
+    {
+      "chapter": 6,
+      "passed": true,
+      "ending": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ch1-node0",
+      "chapter": 1,
+      "steps": [
+        {
+          "season": 0,
+          "key": "Digit1",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 0,
+            "sequence": 0,
+            "solved": true,
+            "selected": 0
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch1-node1",
+      "chapter": 1,
+      "steps": [
+        {
+          "season": 2,
+          "key": "Digit3",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 2,
+            "sequence": 0,
+            "solved": true,
+            "selected": 2
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch1-node2",
+      "chapter": 1,
+      "steps": [
+        {
+          "season": 0,
+          "key": "Digit1",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 0,
+            "sequence": 0,
+            "solved": true,
+            "selected": 0
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch2-node0",
+      "chapter": 2,
+      "steps": [
+        {
+          "season": 1,
+          "key": "Digit2",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 1,
+            "sequence": 0,
+            "solved": true,
+            "selected": 1
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch2-node1",
+      "chapter": 2,
+      "steps": [
+        {
+          "season": 0,
+          "key": "Digit1",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 0,
+            "sequence": 0,
+            "solved": true,
+            "selected": 0
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch2-node2",
+      "chapter": 2,
+      "steps": [
+        {
+          "season": 1,
+          "key": "Digit2",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 1,
+            "sequence": 0,
+            "solved": true,
+            "selected": 1
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch3-node0",
+      "chapter": 3,
+      "steps": [
+        {
+          "season": 2,
+          "key": "Digit3",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 2,
+            "sequence": 0,
+            "solved": true,
+            "selected": 2
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch3-node1",
+      "chapter": 3,
+      "steps": [
+        {
+          "season": 3,
+          "key": "Digit4",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 3,
+            "sequence": 0,
+            "solved": true,
+            "selected": 3
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch3-node2",
+      "chapter": 3,
+      "steps": [
+        {
+          "season": 2,
+          "key": "Digit3",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 2,
+            "sequence": 0,
+            "solved": true,
+            "selected": 2
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch4-node0",
+      "chapter": 4,
+      "steps": [
+        {
+          "season": 3,
+          "key": "Digit4",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 3,
+            "sequence": 0,
+            "solved": true,
+            "selected": 3
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch4-node1",
+      "chapter": 4,
+      "steps": [
+        {
+          "season": 1,
+          "key": "Digit2",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 1,
+            "sequence": 0,
+            "solved": true,
+            "selected": 1
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch4-node2",
+      "chapter": 4,
+      "steps": [
+        {
+          "season": 3,
+          "key": "Digit4",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 3,
+            "sequence": 0,
+            "solved": true,
+            "selected": 3
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch5-node0",
+      "chapter": 5,
+      "steps": [
+        {
+          "season": 0,
+          "key": "Digit1",
+          "aimHeight": 0.23,
+          "observed": {
+            "season": 0,
+            "sequence": 1,
+            "solved": false,
+            "selected": 0
+          },
+          "actual_ray": true
+        },
+        {
+          "season": 1,
+          "key": "Digit2",
+          "aimHeight": 0.23,
+          "observed": {
+            "season": 1,
+            "sequence": 2,
+            "solved": false,
+            "selected": 1
+          },
+          "actual_ray": true
+        },
+        {
+          "season": 2,
+          "key": "Digit3",
+          "aimHeight": 0.23,
+          "observed": {
+            "season": 2,
+            "sequence": 3,
+            "solved": true,
+            "selected": 2
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch5-node1",
+      "chapter": 5,
+      "steps": [
+        {
+          "season": 0,
+          "key": "Digit1",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 0,
+            "sequence": 0,
+            "solved": true,
+            "selected": 0
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch5-node2",
+      "chapter": 5,
+      "steps": [
+        {
+          "season": 1,
+          "key": "Digit2",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 1,
+            "sequence": 0,
+            "solved": true,
+            "selected": 1
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch5-node3",
+      "chapter": 5,
+      "steps": [
+        {
+          "season": 2,
+          "key": "Digit3",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 2,
+            "sequence": 0,
+            "solved": true,
+            "selected": 2
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "ch5-node4",
+      "chapter": 5,
+      "steps": [
+        {
+          "season": 3,
+          "key": "Digit4",
+          "aimHeight": 1.2,
+          "observed": {
+            "season": 3,
+            "sequence": 0,
+            "solved": true,
+            "selected": 3
+          },
+          "actual_ray": true
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "screenshots": [
+    "Web_Chapter3.png",
+    "Web_FinalTree.png"
+  ],
+  "errors": [],
+  "passed": true,
+  "date": "2026-12-02T04:11:04.115Z",
+  "final": {
+    "chapter": 6,
+    "solved": 17,
+    "age": 15,
+    "screen": "ending",
+    "completed": true
+  }
+}

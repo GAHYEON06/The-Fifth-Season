@@ -1,0 +1,1 @@
+{"name":"the-fifth-season-web","version":"1.0.0","private":true,"type":"module","scripts":{"build":"node tools/build.mjs","test":"node --test tests/core.test.cjs","serve":"node tools/serve.mjs"},"dependencies":{"esbuild":"0.28.2","three":"0.187.0"},"devDependencies":{"playwright-core":"1.65.2"}}

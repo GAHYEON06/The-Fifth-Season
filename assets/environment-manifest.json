@@ -1,0 +1,70 @@
+[
+  {
+    "id": "tree",
+    "source": "polyhaven/tree_small_02/tree_small_02_Grove.gltf",
+    "license": "CC0-1.0",
+    "source_url": "https://polyhaven.com/a/tree_small_02",
+    "triangles": 4999,
+    "authors": {},
+    "source_sha256": "539233cab46bf487276b3293b1b3e2d98932da946550b367202b2bad03e8e9b0",
+    "asset_id": "tree_small_02"
+  },
+  {
+    "id": "fir",
+    "source": "polyhaven/fir_sapling/fir_sapling_Grove.gltf",
+    "license": "CC0-1.0",
+    "source_url": "https://polyhaven.com/a/fir_sapling",
+    "triangles": 10500,
+    "authors": {},
+    "source_sha256": "f09b2e6665c2938cd8a8548c58efd21c7a6ed427b5d8d0705fc3c7a7d362918b",
+    "asset_id": "fir_sapling"
+  },
+  {
+    "id": "rock",
+    "source": "polyhaven/rock_moss_set_01/rock_moss_set_01_2k.gltf",
+    "license": "CC0-1.0",
+    "source_url": "https://polyhaven.com/a/rock_moss_set_01",
+    "triangles": 3598,
+    "authors": {},
+    "source_sha256": "794beaf2f4dc0ab155114f286049dc912a8f3287520965ca8bf6bb0d821ae3e2",
+    "asset_id": "rock_moss_set_01"
+  },
+  {
+    "id": "lantern",
+    "source": "realism/props/Lantern_01/Lantern_01_joined.gltf",
+    "license": "CC0-1.0",
+    "source_url": "https://polyhaven.com/a/Lantern_01",
+    "triangles": 33902,
+    "authors": {
+      "Rajil Jose Macatangay": "All"
+    },
+    "source_sha256": "d7669ecead9e46b7a48057a41cafbd0211bb3e84463cf74d2ae648fff4e38a2b",
+    "asset_id": "Lantern_01"
+  },
+  {
+    "embedded_module_bytes": 5235750,
+    "note": "Original scanned models, Blender UV-preserving collapse; original lantern topology; 512px JPEG/PNG alpha; no external runtime URLs."
+  },
+  {
+    "asset_id": "forest_ground_04",
+    "license": "CC0-1.0",
+    "source_url": "https://polyhaven.com/a/forest_ground_04",
+    "authors": {},
+    "source_sha256": "24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6",
+    "usage": "512px photographic ground albedo, moss-green color grading"
+  },
+  {
+    "outputs": [
+      {
+        "file": "model-data.js",
+        "bytes": 5235750,
+        "sha256": "6cf24edb7867156f2fbfa55d466c0c73461c070db59383555f65151dd5a39bb9"
+      },
+      {
+        "file": "ground-data.js",
+        "bytes": 94777,
+        "sha256": "7c764a33f095678d280f5874426ffe58328b6bf66d3382f86db9af4dd40d4e51"
+      }
+    ]
+  }
+]

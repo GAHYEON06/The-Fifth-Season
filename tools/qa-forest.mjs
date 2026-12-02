@@ -15,7 +15,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--use-angle=d3d11'],timeout:60000});
  const page=await browser.newPage({viewport:{width:1440,height:900}});page.setDefaultTimeout(30000);
  page.on('pageerror',e=>report.errors.push(e.message));page.on('console',m=>{if(m.type()==='error')report.consoleErrors.push(m.text());});
- page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://127.0.0.1:'))report.remote.push(r.url());});
+ page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://127.0.0.1:')&&!(process.env.QA_URL&&r.url().startsWith(new URL(process.env.QA_URL).origin+'/')))report.remote.push(r.url());});
  const url=process.env.QA_URL||pathToFileURL(root+'dist/index.html').href;
  await page.goto(url+(url.includes('?')?'&':'?')+'qa=1');await page.waitForFunction(()=>window.__test);
  check('English_document',await page.$eval('html',e=>e.lang==='en'));

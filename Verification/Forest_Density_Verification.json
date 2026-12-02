@@ -1,0 +1,189 @@
+{
+  "method": "Chrome headless d3d11; three controlled camera views and render-frame counters over approximately three seconds per view; not whole-route gameplay or representative GPU/hardware benchmark",
+  "checks": {
+    "English_document": true,
+    "Play_render_progress": true,
+    "Background_render_progress": true,
+    "Left_render_progress": true,
+    "forest_stats_exposed": true,
+    "background_tree_count_above150": true,
+    "tutorial_uses_scanned_rocks": true,
+    "English_visible_HUD": true,
+    "English_inventory": true,
+    "no_page_errors": true,
+    "no_console_errors": true,
+    "no_external_runtime_requests": true
+  },
+  "views": [
+    {
+      "name": "Play",
+      "target": [
+        9,
+        1.4,
+        24.5
+      ],
+      "frame": 148,
+      "at": 7154.5,
+      "drawCalls": 68,
+      "triangles": 4092033,
+      "canvas": {
+        "width": 1280,
+        "height": 800
+      },
+      "stats": {
+        "originalTreeInstances": 297,
+        "addedBackgroundTrees": 205,
+        "backgroundTrees": 205,
+        "backgroundBroadleaf": 136,
+        "backgroundFirs": 69,
+        "backgroundLayers": 4,
+        "backgroundBands": [
+          "north z112..204",
+          "south z-85..-38",
+          "west x-62..-13",
+          "east x88..153"
+        ],
+        "mediumSaplings": 33,
+        "scannedTutorialRocks": true,
+        "tutorialScannedRocks": true,
+        "tutorialRockCount": 3,
+        "shoreScannedRocks": 125,
+        "sourceScannedAssets": [
+          "tree_small_02",
+          "fir_sapling",
+          "rock_moss_set_01",
+          "Lantern_01"
+        ],
+        "geometryLayout": "Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added"
+      },
+      "observed_seconds": 3.0146999999880792,
+      "render_frame_delta": 91,
+      "observed_render_frames_per_second": 30.185424752167656
+    },
+    {
+      "name": "Background",
+      "target": [
+        40,
+        3,
+        35
+      ],
+      "frame": 260,
+      "at": 11038.800000011921,
+      "drawCalls": 187,
+      "triangles": 4169807,
+      "canvas": {
+        "width": 1280,
+        "height": 800
+      },
+      "stats": {
+        "originalTreeInstances": 297,
+        "addedBackgroundTrees": 205,
+        "backgroundTrees": 205,
+        "backgroundBroadleaf": 136,
+        "backgroundFirs": 69,
+        "backgroundLayers": 4,
+        "backgroundBands": [
+          "north z112..204",
+          "south z-85..-38",
+          "west x-62..-13",
+          "east x88..153"
+        ],
+        "mediumSaplings": 33,
+        "scannedTutorialRocks": true,
+        "tutorialScannedRocks": true,
+        "tutorialRockCount": 3,
+        "shoreScannedRocks": 125,
+        "sourceScannedAssets": [
+          "tree_small_02",
+          "fir_sapling",
+          "rock_moss_set_01",
+          "Lantern_01"
+        ],
+        "geometryLayout": "Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added"
+      },
+      "observed_seconds": 3.010599999964237,
+      "render_frame_delta": 90,
+      "observed_render_frames_per_second": 29.894373214996712
+    },
+    {
+      "name": "Left",
+      "target": [
+        -15,
+        4,
+        50
+      ],
+      "frame": 375,
+      "at": 14879,
+      "drawCalls": 60,
+      "triangles": 4090909,
+      "canvas": {
+        "width": 1280,
+        "height": 800
+      },
+      "stats": {
+        "originalTreeInstances": 297,
+        "addedBackgroundTrees": 205,
+        "backgroundTrees": 205,
+        "backgroundBroadleaf": 136,
+        "backgroundFirs": 69,
+        "backgroundLayers": 4,
+        "backgroundBands": [
+          "north z112..204",
+          "south z-85..-38",
+          "west x-62..-13",
+          "east x88..153"
+        ],
+        "mediumSaplings": 33,
+        "scannedTutorialRocks": true,
+        "tutorialScannedRocks": true,
+        "tutorialRockCount": 3,
+        "shoreScannedRocks": 125,
+        "sourceScannedAssets": [
+          "tree_small_02",
+          "fir_sapling",
+          "rock_moss_set_01",
+          "Lantern_01"
+        ],
+        "geometryLayout": "Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added"
+      },
+      "observed_seconds": 3.0062999999523163,
+      "render_frame_delta": 90,
+      "observed_render_frames_per_second": 29.93713202322706
+    }
+  ],
+  "errors": [],
+  "consoleErrors": [],
+  "remote": [],
+  "passed": true,
+  "date": "2026-12-02T06:00:40.565Z",
+  "source": {
+    "world_sha256": "a5fa9cdcdda5299e4669f56a89612f2437d1826032cf5c073beda38b41b4521a",
+    "model_data_sha256": "0e01deac26795cd0e7d42ca5ebb951909fd9a83b603cbcc06d3bb15427104d71"
+  },
+  "forestStats": {
+    "originalTreeInstances": 297,
+    "addedBackgroundTrees": 205,
+    "backgroundTrees": 205,
+    "backgroundBroadleaf": 136,
+    "backgroundFirs": 69,
+    "backgroundLayers": 4,
+    "backgroundBands": [
+      "north z112..204",
+      "south z-85..-38",
+      "west x-62..-13",
+      "east x88..153"
+    ],
+    "mediumSaplings": 33,
+    "scannedTutorialRocks": true,
+    "tutorialScannedRocks": true,
+    "tutorialRockCount": 3,
+    "shoreScannedRocks": 125,
+    "sourceScannedAssets": [
+      "tree_small_02",
+      "fir_sapling",
+      "rock_moss_set_01",
+      "Lantern_01"
+    ],
+    "geometryLayout": "Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added"
+  }
+}

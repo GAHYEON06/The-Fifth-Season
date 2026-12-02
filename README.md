@@ -50,3 +50,10 @@ The browser test uses an installed desktop Chrome. Set CHROME_PATH if its execut
 Thirteen core tests pass. The final browser report is Verification/Web_Polish_Verification.json and includes real keyboard/mouse input, a physically walked first crossing, all seventeen actual lantern bindings, inventory use, saved progress/gravestone restoration, and ending playback. Title, HUD, settings, help, notes, bag and credits are checked for English-only visible text, starting with legacy Korean preferences.
 
 Region transfers and selected age/state conditions are controlled test fixtures. A full manual route playthrough and long-session GPU benchmark have not been performed. Actual screenshots are reviewed separately from numeric checks.
+
+
+## Forest density and stone dressing
+
+The forest now adds 205 scanned background trees in four outer bands and 33 accepted medium saplings. The three tutorial stones use the original scanned moss-rock geometry, UVs and material maps, with only a faint active rune. The riverbank uses 125 individual scanned-rock placements with varied scale, rotation and burial. The original Grove/fir silhouettes, clear paths, seasonal puzzles and English interface are retained.
+
+`npm run test:forest` captures three controlled views and records render-frame counters, draw calls and scene statistics. Its short observations are not a representative GPU benchmark. Results are in Verification/Forest_Density_Verification.json.

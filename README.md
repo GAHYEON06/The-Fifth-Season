@@ -1,3 +1,22 @@
+# The Fifth Season — forest ruins journey
+
+The forest now leads through five bounded ancient courtyards toward the Heartwood Sanctuary. Seven chapter names: The First Bank, The Buried Gate, The Sunken Cloister, The Briar Court, The Frozen Cistern, The Archive Garden, The Heartwood Sanctuary.
+
+Each courtyard has **two alternative seasonal entrances**. Opening either one and physically entering is enough; restore the keeper’s letter-stone inside with E to advance. The rear stone exit opens only after that letter is read. Front piers, side/rear walls and closed exits have actual movement collision, and solid masonry also occludes the lantern ray. There are no empty side lanes immediately beside the plant gates.
+
+The 17 seasonal mechanisms are retained, but restoring every mechanism is no longer mandatory. Seven optional alcove/garden mechanisms grant one battery cell on first restoration. The archive’s memory-root entrance remains an optional alternate route. The root/thorn shapes are fitted to actual 3m stone doorways, rather than lined up across open forest ground.
+
+Local 2.6m lantern footprints, winter ice traversal, Chapter 1-only guidance, English UI, inventory, age/graves and original music/narration are retained. Chapter 2 onward has no direction arrows, answer glyphs or recommended season. Courtyard destinations are physical architecture rather than glowing markers.
+
+Save layout version 3 keeps chapter, age, graves, inventory and mechanism history while relocating older saves to the approach outside the current courtyard. Existing grave coordinates are not moved. The final interaction and completed save no longer require all 17 optional/alternate mechanisms.
+
+Run `npm test` for 23 core/courtyard checks and `npm run test:ruins` for controlled Chrome ray/WASD/collision/exit captures. Browser checks reset positions for repeatable encounters; they are not an unassisted full-route playthrough or a long hardware benchmark. Old general passage scripts describe previous layouts; qa-ruins is the current acceptance flow.
+
+Architecture and weathered stone textures are original procedural code in src/ruins.js, with instanced masonry, fallen upper courses, ivy, moss and low paving. Forest/rock/lantern assets remain credited separately. No new third-party download, paid image generation, or media audio edit was used for the ruins.
+
+---
+Earlier implementation records (current rules above take precedence):
+
 ## Organic passage art update
 
 Bramble canes now branch, taper and arch through neighboring plants instead of repeating solid spikes. Individual serrated, folded leaves change tone gradually; autumn leaves detach and settle on the ground, winter keeps the woody skeleton, and new spring leaves unfurl. Vines bend independently at their roots instead of squashing the whole hedge.

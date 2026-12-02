@@ -1,0 +1,141 @@
+{
+  "checks": {
+    "side_wall_occludes_actual_lantern_ray": true,
+    "room_contract": true,
+    "root-bridge_closed_portal_blocks_WASD": true,
+    "root-bridge_actual_ray_opens_portal": true,
+    "root-bridge_open_portal_passes_WASD": true,
+    "root-bridge_one_alternative_sufficient": true,
+    "root-bridge_letter_opens_rear_exit": true,
+    "thorns_closed_portal_blocks_WASD": true,
+    "thorns_actual_ray_opens_portal": true,
+    "thorns_open_portal_passes_WASD": true,
+    "thorns_one_alternative_sufficient": true,
+    "thorns_letter_opens_rear_exit": true,
+    "FrontPier_no_wall_bypass": true,
+    "LeftSide_no_wall_bypass": true,
+    "Back_no_wall_bypass": true,
+    "ruin_visible_geometry_stats": true,
+    "chapter2_no_auto_directions": true,
+    "chapter2_no_season_answer": true,
+    "no_page_errors": true,
+    "no_console_errors": true
+  },
+  "rooms": [
+    {
+      "kind": "root-bridge",
+      "closedLocal": -6.178519999999994,
+      "opened": {
+        "at": {
+          "x": 37.40652066829262,
+          "z": 39.64966741774185
+        },
+        "chapterSolved": true,
+        "solved": [
+          "ch1-node0"
+        ],
+        "worldStats": {
+          "rooms": 5,
+          "colliderWallSegments": 40,
+          "wallBaseFootprintsMatched": true,
+          "exitDoors": 5,
+          "portalClearHeight": 3.2,
+          "portalOpenings": 10,
+          "masonryBlocks": 998,
+          "upperCourseStones": 322,
+          "pavingSlabs": 520,
+          "smallDebris": 105,
+          "mossPatches": 175,
+          "ivyLeaves": 160,
+          "drawBatches": 12,
+          "largestFloorStep": 0.06,
+          "source": "Original courtyard geometry with original seamless procedural gray-stone albedo/normal; no atlas or metallic maps"
+        }
+      }
+    },
+    {
+      "kind": "thorns",
+      "closedLocal": -6.17815,
+      "opened": {
+        "at": {
+          "x": 41.368499250696715,
+          "z": 36.276673532560444
+        },
+        "chapterSolved": true,
+        "solved": [
+          "ch1-node1"
+        ],
+        "worldStats": {
+          "rooms": 5,
+          "colliderWallSegments": 40,
+          "wallBaseFootprintsMatched": true,
+          "exitDoors": 5,
+          "portalClearHeight": 3.2,
+          "portalOpenings": 10,
+          "masonryBlocks": 998,
+          "upperCourseStones": 322,
+          "pavingSlabs": 520,
+          "smallDebris": 105,
+          "mossPatches": 175,
+          "ivyLeaves": 160,
+          "drawBatches": 12,
+          "largestFloorStep": 0.06,
+          "source": "Original courtyard geometry with original seamless procedural gray-stone albedo/normal; no atlas or metallic maps"
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "consoleErrors": [],
+  "passed": true,
+  "method": "Chrome1440x900 d3d11; controlled room/camera fixtures, actual ray season input and WASD collision; no whole-route manual claim",
+  "visibleGeometry": {
+    "ruinStats": {
+      "rooms": 5,
+      "colliderWallSegments": 40,
+      "wallBaseFootprintsMatched": true,
+      "exitDoors": 5,
+      "portalClearHeight": 3.2,
+      "portalOpenings": 10,
+      "masonryBlocks": 998,
+      "upperCourseStones": 322,
+      "pavingSlabs": 520,
+      "smallDebris": 105,
+      "mossPatches": 175,
+      "ivyLeaves": 160,
+      "drawBatches": 12,
+      "largestFloorStep": 0.06,
+      "source": "Original courtyard geometry with original seamless procedural gray-stone albedo/normal; no atlas or metallic maps"
+    },
+    "forestStats": {
+      "originalTreeInstances": 284,
+      "addedBackgroundTrees": 205,
+      "backgroundTrees": 205,
+      "backgroundBroadleaf": 136,
+      "backgroundFirs": 69,
+      "backgroundLayers": 4,
+      "backgroundBands": [
+        "north z112..204",
+        "south z-85..-38",
+        "west x-62..-13",
+        "east x88..153"
+      ],
+      "mediumSaplings": 33,
+      "canopyLeafFans": 2275,
+      "understoreyClusters": 752,
+      "scannedTutorialRocks": true,
+      "tutorialScannedRocks": true,
+      "tutorialRockCount": 3,
+      "shoreScannedRocks": 125,
+      "sourceScannedAssets": [
+        "tree_small_02",
+        "fir_sapling",
+        "rock_moss_set_01",
+        "Lantern_01"
+      ],
+      "geometryLayout": "Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added"
+    },
+    "calls": 260,
+    "triangles": 4869604
+  }
+}

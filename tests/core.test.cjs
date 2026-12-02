@@ -5,7 +5,7 @@ const path=require('node:path');
 const explore=GameCore=>{const g=new GameCore();g.state.assist=false;g.state.batteryItems=0;return g;};
 const modulePromise=import(pathToFileURL(path.join(__dirname,'../src/core.js')).href);
 
-test('17 fixed mixed-season bindings, real tutorial crossing, seven gated chapters and ending',async()=>{
+test('17 seasonal mechanisms, real tutorial crossing, seven chapters and ending',async()=>{
  const {GameCore,NODES,CHAPTERS,TUTORIAL_STONES,riverX}=await modulePromise;
  const g=explore(GameCore);assert.equal(NODES.length,17);
  assert.deepEqual(NODES.filter(n=>n.chapter===1).map(n=>n.requiredSeason),[0,2,0]);
@@ -122,17 +122,17 @@ test('easy conserves battery, rewards completed chapters and preserves mode thro
 });
 
 test('compact route remains dry after crossing and migrates old saves without erasing progress or graves',async()=>{
- const {GameCore,CHAPTERS,NODES,isWater}=await modulePromise;
+ const {GameCore,CHAPTERS,NODES,isWater,ruinEntryPoint}=await modulePromise;
  let length=0;for(let i=1;i<CHAPTERS.length;i++){
   const a=CHAPTERS[i-1],b=CHAPTERS[i];length+=Math.hypot(b.x-a.x,b.z-a.z);
   for(let k=0;k<=50;k++)assert.equal(isWater(a.x+(b.x-a.x)*k/50,a.z+(b.z-a.z)*k/50),false);
  }
  assert.ok(length<160);const old=new GameCore().toJSON();delete old.layoutVersion;delete old.assist;
  old.chapter=3;old.position={x:60,z:72};old.safe={x:60,z:72};old.solved=[NODES[0].id];old.graves=[{x:90,z:120,generation:1,age:60}];old.age=32;old.batteryItems=4;
- const migrated=GameCore.load(old).state;assert.equal(migrated.assist,true);assert.equal(migrated.layoutVersion,2);
- assert.deepEqual(migrated.position,{x:CHAPTERS[3].x,z:CHAPTERS[3].z});assert.deepEqual(migrated.safe,migrated.position);
+ const migrated=GameCore.load(old).state;assert.equal(migrated.assist,true);assert.equal(migrated.layoutVersion,3);
+ assert.deepEqual(migrated.position,ruinEntryPoint(3));assert.deepEqual(migrated.safe,migrated.position);
  assert.equal(migrated.age,32);assert.deepEqual(migrated.solved,old.solved);assert.deepEqual(migrated.graves,old.graves);assert.equal(migrated.batteryItems,4);
- const current=GameCore.load({...old,layoutVersion:2,assist:false});assert.equal(current.state.assist,false);assert.deepEqual(current.state.position,old.position);
+ const current=GameCore.load({...old,layoutVersion:3,assist:false});assert.equal(current.state.assist,false);assert.deepEqual(current.state.position,old.position);
 });
 
 

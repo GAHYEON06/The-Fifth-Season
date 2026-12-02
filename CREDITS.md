@@ -42,3 +42,10 @@ Poly Haven CC0 tree_small_02, fir_sapling, rock_moss_set_01, Lantern_01 및 fore
 최신 목소리 속도는 실제 최종 나레이션 manifest와 MP4를 기준으로 합니다. 이전 −45% 버전과 새 −38% 버전을 혼동하지 않도록 최종 교체 후 파일 해시와 함께 기록합니다.
 
 최신 음성 교체는 기존 무료 edge-tts/Microsoft RyanNeural 경로로20문장을 새로 합성하고 기존 원본 음악과 믹스했습니다. 속도−38%·피치−8Hz,실제 음성42.58356초/30.47176초이며 새 유료 도구는 사용하지 않았습니다. 영상 비트스트림은 원본과 같습니다.
+
+## 스캔 숲 복원과 영어 전용 화면
+
+최신시각버전은기존Poly Haven CC0 스캔Grove숲의나무·바위·잎알파를복원합니다. 둥근구체/솜방울형나무를최종스타일로사용하지않습니다. UI·설정·도움말·편지·크레딧은영어전용으로정리하며최신RyanNeural−38%/−8Hz오디오를그대로유지합니다. 이번정리에서새상업게임아트나새AI그림을추가하지않습니다.
+
+
+Additional material precision: the original tree/fir/rock normal textures are retained. Official CC0 forest_ground_04 normal and roughness maps are embedded at 512px; exact CDN URLs, hashes and conversion records are in assets/detail-manifest.json. No commercial-game artwork is used.

@@ -1,0 +1,21 @@
+{
+  "restored_scanned_model_commit": "62b2aec",
+  "scanned_model_module_same_ignoring_line_endings": true,
+  "primitive_round_replacement_trees_used": false,
+  "English_visible_screens": [
+    "Title",
+    "PlayHUD",
+    "Settings",
+    "Help",
+    "Notes",
+    "Inventory",
+    "Credits"
+  ],
+  "core_tests": 13,
+  "browser_checks": 57,
+  "browser_passed": true,
+  "normal_and_roughness_detail_manifest": "assets/detail-manifest.json",
+  "picture_and_voice_files_changed": false,
+  "full_manual_route": false,
+  "long_session_GPU_benchmark": false
+}

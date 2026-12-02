@@ -1,0 +1,274 @@
+{
+  "checks": {
+    "default_English": true,
+    "Title_no_visible_Hangul": true,
+    "PlayHUD_no_visible_Hangul": true,
+    "default_guided_and_two_cells": true,
+    "actual_WASD_first_two_stones": true,
+    "one_winter_selection_creates_ice": true,
+    "actual_first_crossing_one_winter": true,
+    "close_letter_does_not_advance": true,
+    "explore_mode_setting": true,
+    "Settings_no_visible_Hangul": true,
+    "no_Korean_language_option": true,
+    "guided_setting_restored": true,
+    "H_help_opens": true,
+    "Help_no_visible_Hangul": true,
+    "Notes_no_visible_Hangul": true,
+    "chapter_2_default_guide": true,
+    "chapter_2_unsolved_E_gate": true,
+    "ch1-node0_suggested_0": true,
+    "ch1-node1_suggested_2": true,
+    "ch1-node2_suggested_0": true,
+    "chapter_3_default_guide": true,
+    "chapter_3_unsolved_E_gate": true,
+    "ch2-node0_suggested_1": true,
+    "ch2-node1_suggested_0": true,
+    "ch2-node2_suggested_1": true,
+    "chapter_4_default_guide": true,
+    "chapter_4_unsolved_E_gate": true,
+    "ch3-node0_suggested_2": true,
+    "ch3-node1_suggested_3": true,
+    "ch3-node2_suggested_2": true,
+    "chapter_5_default_guide": true,
+    "chapter_5_unsolved_E_gate": true,
+    "ch4-node0_suggested_3": true,
+    "ch4-node1_suggested_1": true,
+    "ch4-node2_suggested_3": true,
+    "chapter_6_default_guide": true,
+    "chapter_6_unsolved_E_gate": true,
+    "ch5-node0_suggested_0": true,
+    "ch5-node0_suggested_1": true,
+    "ch5-node0_suggested_2": true,
+    "ch5-node1_suggested_0": true,
+    "ch5-node2_suggested_1": true,
+    "ch5-node3_suggested_2": true,
+    "ch5-node4_suggested_3": true,
+    "all_17_nodes_actual_beam": true,
+    "Tab_inventory": true,
+    "Inventory_no_visible_Hangul": true,
+    "mouse_cell_60_seconds": true,
+    "E_cell_caps180": true,
+    "full_does_not_consume": true,
+    "reload_graves_items_progress": true,
+    "actual_final_E_ending48": true,
+    "credits_kelly": true,
+    "Credits_no_visible_Hangul": true,
+    "legacy_layout_preserves_progress_graves_items": true,
+    "no_external_requests": true,
+    "no_page_errors": true
+  },
+  "nodes": [
+    {
+      "id": "ch1-node0",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 0,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch1-node1",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 2,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch1-node2",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 0,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch2-node0",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 1,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch2-node1",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 0,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch2-node2",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 1,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch3-node0",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 2,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch3-node1",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 3,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch3-node2",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 2,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch4-node0",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 3,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch4-node1",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 1,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch4-node2",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 3,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch5-node0",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 0,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        },
+        {
+          "season": 1,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        },
+        {
+          "season": 2,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch5-node1",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 0,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch5-node2",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 1,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch5-node3",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 2,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    },
+    {
+      "id": "ch5-node4",
+      "actual_beam": true,
+      "steps": [
+        {
+          "season": 3,
+          "selected_by_R": true,
+          "focused_by_Space": true
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "remote": [],
+  "passed": true,
+  "method": "Chrome actual Space/R/Digit/E/WASD/Tab and mouse inputs; controlled region/age fixtures; no direct applySeason; first crossing walks physically with one winter selection; not whole-route manual walk",
+  "date": "2026-12-02T05:36:35.510Z",
+  "legacy_migration_observed": {
+    "chapter": 3,
+    "graves": 1,
+    "items": 4,
+    "position": {
+      "x": 70,
+      "z": 65
+    }
+  }
+}

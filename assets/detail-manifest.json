@@ -1,0 +1,40 @@
+[
+  {
+    "asset_id": "forest_ground_04",
+    "usage": "normal",
+    "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_nor_gl_1k.jpg",
+    "api_url": "https://api.polyhaven.com/files/forest_ground_04",
+    "api_access_note": "API returned403; official CDN exact asset filename used",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151",
+    "embedded_sha256": "699d06619462bf21a13bdf616335f358e1139369dd4bb75baddf0c48b2f20dca",
+    "embedded_bytes": 108344,
+    "resolution": [
+      512,
+      512
+    ],
+    "conversion": "OpenGL normal convention;512pxJPEG88"
+  },
+  {
+    "asset_id": "forest_ground_04",
+    "usage": "roughness",
+    "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_rough_1k.jpg",
+    "api_url": "https://api.polyhaven.com/files/forest_ground_04",
+    "api_access_note": "API returned403; official CDN exact asset filename used",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "source_sha256": "89d4d50395eb92824a64132c4bc8a5a09009071e0b325ab66dc3104c7a3090ed",
+    "embedded_sha256": "611aa1ff8492086d9d83c9acffb7027953860e9ec28fc4a002651b6fe9c83765",
+    "embedded_bytes": 47895,
+    "resolution": [
+      512,
+      512
+    ],
+    "conversion": "OpenGL normal convention;512pxJPEG88"
+  },
+  {
+    "module_bytes": 208421,
+    "module_sha256": "c04fd5c8fcaa820ecba76debb89d183990f7a28b37b7e2aa1336571be6065ab8"
+  }
+]

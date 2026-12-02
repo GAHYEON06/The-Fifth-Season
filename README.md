@@ -59,3 +59,6 @@ The forest now adds 205 scanned background trees in four outer bands and 33 acce
 `npm run test:forest` captures three controlled views and records render-frame counters, draw calls and scene statistics. Its short observations are not a representative GPU benchmark. Results are in Verification/Forest_Density_Verification.json.
 
 Canopy update: 2,366 irregular leaf fans and 744 understorey fans fill the existing scanned forest. Seasonal changes preserve anisotropic foliage proportions. Routes and puzzle clearances are retained. Generated foliage texture uses Canvas code; no additional downloaded assets or paid AI media tools.
+
+
+Gameplay music: **Where the Seasons Rest**, an original 120-second instrumental loop (64 BPM). Begins after user interaction; plays throughout all chapters, ducks to 22% while menus/bag are open, fades out for opening/ending/title, pauses when the tab is hidden. Settings → Music volume is persisted independently from narration; Music & narration is the master switch. `tools/compose-forest.py` regenerates `dist/assets/forest-music.mp3` with Python/NumPy/FFmpeg; no runtime music service, external samples or paid generation. Browser MP3 loop boundaries depend on the browser; sample-accurate playback is not claimed.

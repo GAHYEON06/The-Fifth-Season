@@ -1,0 +1,38 @@
+import {chromium} from 'playwright-core';
+import {writeFile,mkdir} from 'node:fs/promises';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+const out=fileURLToPath(new URL('../../../outputs/',import.meta.url));await mkdir(out,{recursive:true});
+const report={checks:{},errors:[],passed:false,method:'Real Chrome HTMLAudio playback; loop boundary uses controlled seek; background visibility uses a controlled document.hidden fixture.'};
+const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--use-angle=d3d11']});
+const page=await browser.newPage({viewport:{width:1440,height:900}});page.on('pageerror',e=>report.errors.push(e.message));
+const check=(k,v)=>{report.checks[k]=!!v;console.log(k,v);if(!v)throw Error(k);};
+const state=()=>page.evaluate(()=>window.__test.music());
+try{
+ const url=process.env.QA_URL||pathToFileURL(fileURLToPath(new URL('../dist/index.html',import.meta.url))).href;
+ await page.goto(url+(url.includes('?')?'&':'?')+'qa=1');await page.waitForFunction(()=>window.__test);
+ check('initially_silent',(await state()).paused);
+ await page.click('#new-game');await page.waitForTimeout(700);
+ check('opening_has_no_added_music',(await state()).target===0);
+ await page.keyboard.press('Enter');await page.waitForFunction(()=>window.__test.screen==='playing');
+ await page.waitForFunction(()=>window.__test.music().ready>=3&&window.__test.music().time>0);
+ await page.waitForTimeout(1200);let s=await state();report.playing=s;
+ check('decoded_stereo_music_playing',!s.paused&&!s.failed&&s.duration>119&&s.duration<121&&s.volume>.4);
+ const time=s.time;await page.waitForTimeout(1200);check('playback_clock_advances',(await state()).time>time+.8);
+ await page.evaluate(()=>window.__test.musicSeek(119.6));await page.waitForTimeout(1500);s=await state();
+ check('actual_loop_wraps',s.loop&&!s.paused&&s.time<3);
+ await page.keyboard.press('Tab');await page.waitForTimeout(1500);s=await state();check('inventory_ducks_music',s.volume>.08&&s.volume<.14);
+ await page.keyboard.press('Tab');await page.waitForTimeout(1000);check('closing_bag_restores_music',(await state()).volume>.4);
+ await page.keyboard.press('Escape');await page.getByRole('button',{name:'Settings & controls',exact:true}).click();
+ await page.locator('#music-volume').fill('27');await page.locator('#music-volume').dispatchEvent('input');
+ check('independent_music_slider',await page.locator('#music-volume-value').textContent()==='27%');
+ await page.selectOption('#sound-setting','off');await page.waitForTimeout(1800);check('master_sound_off',(await state()).volume<.01);
+ await page.selectOption('#sound-setting','on');await page.getByRole('button',{name:'Done',exact:true}).click();await page.waitForTimeout(1700);check('volume_applies_in_play',(await state()).volume>.25&&(await state()).volume<.29);
+ await page.screenshot({path:out+'Forest_Music_Play.png'});
+ await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});
+ await page.waitForTimeout(200);check('background_tab_pauses',(await state()).paused&&(await state()).volume===0);
+ await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'));});await page.waitForTimeout(800);check('return_resumes',!(await state()).paused);
+ await page.reload();await page.waitForFunction(()=>window.__test);await page.click('#settings');check('volume_preference_persisted',await page.locator('#music-volume').inputValue()==='27');
+ await page.screenshot({path:out+'Forest_Music_Settings.png'});
+ check('no_page_errors',report.errors.length===0);report.passed=true;
+}catch(e){report.failure=String(e);console.error(e);}finally{await writeFile(out+'Forest_Music_Verification.json',JSON.stringify(report,null,2));await browser.close();}
+if(!report.passed)process.exitCode=1;

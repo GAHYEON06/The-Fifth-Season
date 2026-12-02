@@ -30,7 +30,7 @@ Poly Haven CC0 tree_small_02, fir_sapling, rock_moss_set_01, Lantern_01 및 fore
 
 최종모델은Blender의토폴로지·UV보존collapse로단순화하고랜턴은원본33,902삼각형을유지했습니다. 잎색과알파를합친512PNG와지면사진albedo의이끼색보정을사용합니다. model-data.js/ground-data.js의내장데이터로실행중외부에셋을요청하지않습니다. source-cache는대용량중간산출물이라배포소스에서제외하며선택원본URL과변환도구를기록합니다.
 
-플레이중환경음악은웹버전에서추가한오리지널WebAudio 사인합성곡입니다. 기존영상의음악과구분하며외부샘플이나음악생성모델을사용하지않습니다.
+플레이 배경음악은 Where the Seasons Rest(120초, 64 BPM)입니다. OpenAI Codex가 보조 작성한 악보와 Python/NumPy DSP로 펠트 피아노·종소리·패드를 합성하고 FFmpeg/libmp3lame으로 MP3를 만들었습니다. 외부 곡·샘플·유료 음악 생성 모델을 사용하지 않았습니다. 기존 정적 WebAudio 드론을 이 반복곡으로 교체했으며 영상 음악·나레이션 파일은 변경하지 않았습니다. 작곡 소스는 tools/compose-forest.py, 해시와 제작 정보는 Verification/Forest_Music_Manifest.json에 있습니다. 사용자의 GitHub 수정 요청에 따라 기존 GitHub Pages 게임에 반영하며 OpenGame 배포·출품은 하지 않았습니다.
 
 최종나뭇잎표현은구체대신직접Canvas로그린절차적leafcard를사용합니다. 이교체에새AI이미지생성은사용하지않았습니다.
 

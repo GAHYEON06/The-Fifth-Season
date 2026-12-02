@@ -3,4 +3,6 @@ import {mkdir,copyFile} from 'node:fs/promises';
 await mkdir('dist/assets',{recursive:true});
 await build({entryPoints:['src/app.js'],bundle:true,format:'iife',outfile:'dist/app.js',minify:true,target:['chrome110','firefox115','safari16'],legalComments:'eof'});
 for(const name of ['index.html','style.css'])await copyFile('src/'+name,'dist/'+name);
+await copyFile('assets/temple-stone.webp','dist/assets/temple-stone.webp');
+await copyFile('assets/canopy-leaves.webp','dist/assets/canopy-leaves.webp');
 console.log('Built standalone dist/index.html (no runtime CDN)');

@@ -22,6 +22,11 @@ export const CHAPTERS=Object.freeze(positions.map(([x,z],id)=>Object.freeze({id,
 export function ruinLocalPoint(room,x,z){return {x:room.x+room.dz*x+room.dx*z,z:room.z-room.dx*x+room.dz*z};}
 export const RUIN_ROOMS=Object.freeze(CHAPTERS.slice(1,6).map(ch=>{const a=CHAPTERS[ch.id-1],length=Math.hypot(ch.x-a.x,ch.z-a.z);return Object.freeze({chapter:ch.id,x:ch.x,z:ch.z,dx:(ch.x-a.x)/length,dz:(ch.z-a.z)/length,halfWidth:6.6,frontZ:-5.5,backZ:6.6,portals:Object.freeze([{x:-2.6,halfWidth:1.5},{x:2.6,halfWidth:1.5}])});}));
 export function ruinEntryPoint(chapter){const room=RUIN_ROOMS.find(r=>r.chapter===chapter);return room?ruinLocalPoint(room,0,-9):{...CHAPTERS[chapter]};}
+export const CRYPT=Object.freeze({room:RUIN_ROOMS[0],stairMinX:2.1,stairMaxX:4.7,stairMinZ:-3.2,stairMaxZ:1.35,floorY:-3.1,chamberMinX:-1.8,chamberMaxX:4.8,chamberMinZ:1.35,chamberMaxZ:5.6,relicLocal:Object.freeze({x:-.5,z:4.3})});
+export const cryptCoordinates=p=>({x:(p.x-CRYPT.room.x)*CRYPT.room.dz-(p.z-CRYPT.room.z)*CRYPT.room.dx,z:(p.x-CRYPT.room.x)*CRYPT.room.dx+(p.z-CRYPT.room.z)*CRYPT.room.dz});
+export const isCryptStairs=p=>{const q=cryptCoordinates(p);return q.x>=CRYPT.stairMinX&&q.x<=CRYPT.stairMaxX&&q.z>=CRYPT.stairMinZ&&q.z<=CRYPT.stairMaxZ;};
+export const isCryptChamber=p=>{const q=cryptCoordinates(p);return q.x>=CRYPT.chamberMinX&&q.x<=CRYPT.chamberMaxX&&q.z>=CRYPT.chamberMinZ&&q.z<=CRYPT.chamberMaxZ;};
+export function getPlayerElevation(state,p){if(!state.cryptOpen)return 0;if(isCryptStairs(p)){const z=cryptCoordinates(p).z;return CRYPT.floorY*Math.max(0,Math.min(1,(z-CRYPT.stairMinZ)/(CRYPT.stairMaxZ-CRYPT.stairMinZ)));}return state.inCrypt&&isCryptChamber(p)?CRYPT.floorY:0;}
 const walls=[];
 for(const r of RUIN_ROOMS){
  const add=(id,x,z,halfWidth,halfDepth)=>walls.push(Object.freeze({id:`ruin${r.chapter}-${id}`,chapter:r.chapter,...ruinLocalPoint(r,x,z),dx:r.dx,dz:r.dz,halfWidth,halfDepth}));
@@ -51,7 +56,7 @@ const integer=(n,a,b,fallback)=>Number.isInteger(n)?clamp(n,a,b):fallback;
 const point=(p,fallback)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=BOUNDS.minX&&p.x<=BOUNDS.maxX&&p.z>=BOUNDS.minZ&&p.z<=BOUNDS.maxZ?{x:p.x,z:p.z}:fallback===null?null:{...fallback};
 const noop=reason=>({type:'noop',reason});
 function fresh(assist=true){
- return {version:1,layoutVersion:3,assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
+ return {version:1,layoutVersion:3,cryptOpen:false,inCrypt:false,cryptRelicCollected:false,assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
 }
 /** Invalid input cannot inject positions, unknown puzzle IDs, ages or NaNs into the simulation. */
 export function validateSave(input){
@@ -65,14 +70,17 @@ export function validateSave(input){
  s.tutorialStep=integer(input.tutorialStep,0,3,0);
  s.solved=Array.isArray(input.solved)?[...new Set(input.solved.filter(id=>typeof id==='string'&&nodeMap.has(id)))]:[];
  for(const n of NODES){s.nodeSeasons[n.id]=integer(input.nodeSeasons?.[n.id],0,3,s.nodeSeasons[n.id]);if(n.memory)s.sequence[n.id]=integer(input.sequence?.[n.id],0,3,0);}
- if(Array.isArray(input.graves))for(const g of input.graves){if(!g||!Number.isFinite(g.x)||!Number.isFinite(g.z))continue;const p=point(g,null);if(p)s.graves.push({...p,generation:integer(g.generation,1,2147483647,1),age:60});}
+ if(Array.isArray(input.graves))for(const g of input.graves){if(!g||!Number.isFinite(g.x)||!Number.isFinite(g.z))continue;const p=point(g,null);if(p)s.graves.push({...p,generation:integer(g.generation,1,2147483647,1),age:60,...(g.inCrypt?{inCrypt:true}:{})});}
  if(Array.isArray(input.ice))for(const v of input.ice.slice(-2000)){if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.z)||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.ice.push({...p,season:v.season,radius:ICE_RADIUS});}
  if(Array.isArray(input.vegetation))for(const v of input.vegetation.slice(-2000)){if(!v||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.vegetation.push({...p,season:v.season,radius:LIGHT_RADIUS});}
+ s.cryptOpen=input.cryptOpen===true||s.chapter>=2;s.cryptRelicCollected=input.cryptRelicCollected===true;
  s.completed=input.completed===true&&s.chapter===6;
  s.phase=s.completed?'ending':['playing','title','opening','paused','inventory'].includes(input.phase)?input.phase:'playing';
  // Keep all progress and exact grave positions; relocate only the traveler when
  // upgrading the former long route. Chapter zero resumes on the correct side of its completed crossing.
  if(input.layoutVersion!==3){const at=s.chapter===0?(s.tutorialStep>=3?CHAPTERS[0]:s.tutorialStep===2?TUTORIAL_STONES[1]:START):ruinEntryPoint(s.chapter);s.position={x:at.x,z:at.z};s.safe={...s.position};}
+ s.inCrypt=input.inCrypt===true&&s.cryptOpen&&(isCryptStairs(s.position)||isCryptChamber(s.position));
+ if(input.cryptOpen===undefined&&s.cryptOpen&&isCryptStairs(s.position)){s.position=ruinLocalPoint(CRYPT.room,0,-1.5);s.safe={...s.position};s.inCrypt=false;}
  return s;
 }
 
@@ -98,7 +106,7 @@ export class GameCore {
  isRuinWallBlocking(w){return !w.exitDoor||this.state.chapter<=w.chapter;}
  waterSeasonAt(p){for(let i=this.state.ice.length-1;i>=0;i--){const v=this.state.ice[i];if(distance(p,v)<=(v.radius??ICE_RADIUS))return v.season;}return 0;}
  isFrozenAt(x,z){const p=typeof x==='object'?x:{x,z};return isWater(p.x,p.z)&&this.waterSeasonAt(p)===3;}
- _recoverIfThawed(){const s=this.state;if((isWater(s.position.x,s.position.z)&&!this.isFrozenAt(s.position))||(obstacleAt(s.position)&&!this.isObstacleOpen(obstacleAt(s.position).id))){s.position={...s.safe};return true;}return false;}
+ _recoverIfThawed(){const s=this.state;if(s.inCrypt)return false;if((isWater(s.position.x,s.position.z)&&!this.isFrozenAt(s.position))||(obstacleAt(s.position)&&!this.isObstacleOpen(obstacleAt(s.position).id))){s.position={...s.safe};return true;}return false;}
  _seasonCycle(season){
   const s=this.state;
   if(season===(s.cycleStep+1)%4){s.cycleStep=season;if(season===0){s.age++;if(s.age>=60)return this._rebirth();return {type:'birthday',age:s.age};}}
@@ -106,7 +114,7 @@ export class GameCore {
   return null;
  }
  _rebirth(){
-  const old=this.state,grave={...old.position,generation:old.generation,age:60};
+  const old=this.state,grave={...old.position,generation:old.generation,age:60,...(old.inCrypt?{inCrypt:true}:{})};
   const next=fresh(old.assist);next.graves=[...old.graves,grave];next.generation=old.generation+1;this.state=next;
   return {type:'rebirth',grave,generation:next.generation};
  }
@@ -155,6 +163,17 @@ export class GameCore {
   let last={...old};
   for(let i=1;i<=steps;i++){
    const p={x:old.x+(x-old.x)*i/steps,z:old.z+(z-old.z)*i/steps};
+   if(s.inCrypt){
+    if(!isCryptStairs(p)&&!isCryptChamber(p)){s.position=last;return {type:'blocked',reason:'crypt-wall',position:{...last}};}
+    if(distance(p,ruinLocalPoint(CRYPT.room,CRYPT.relicLocal.x,CRYPT.relicLocal.z))<.46){s.position=last;return {type:'blocked',reason:'crypt-pedestal',position:{...last}};}
+    if(isCryptStairs(p)&&cryptCoordinates(p).z<-2.95)s.inCrypt=false;
+    else{last=p;continue;}
+   }
+   if(s.cryptOpen&&isCryptStairs(p)){
+    const z=cryptCoordinates(p).z;
+    if(!isCryptStairs(last)&&z>-2.65){s.position=last;return {type:'blocked',reason:'crypt-edge',position:{...last}};}
+    if(z>-2.65){s.inCrypt=true;last=p;continue;}
+   }
    const wall=ruinWallAt(p,w=>this.isRuinWallBlocking(w));if(wall){s.position=last;return {type:'blocked',reason:'ruin-wall',wall:wall.id,position:{...last}};}
    if(isWater(p.x,p.z)&&!this.isFrozenAt(p)){s.position=last;this._tutorial();return {type:'blocked',reason:'water',position:{...last}};}
    const obstacle=obstacleAt(p);if(obstacle&&!this.isObstacleOpen(obstacle.id)){s.position=last;return {type:'blocked',reason:'obstacle',obstacle:obstacle.id,position:{...last}};}
@@ -166,12 +185,14 @@ export class GameCore {
  isChapterSolved(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep===3;if(chapter===6)return this.state.chapter===6;const list=NODES.filter(n=>n.chapter===chapter&&!n.optional);return list.some(n=>this.isObstacleOpen(n.id));}
  getCompletion(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep/3;if(chapter===6)return this.isChapterSolved(6)?1:0;return this.isChapterSolved(chapter)?1:0;}
  getRequiredSeason(id){const n=nodeMap.get(id);return n?n.memory?Math.min(this.state.sequence[id]||0,2):n.requiredSeason:-1;}
+ canReadCryptRelic(){return this.state.inCrypt&&!this.state.cryptRelicCollected&&distance(this.state.position,ruinLocalPoint(CRYPT.room,CRYPT.relicLocal.x,CRYPT.relicLocal.z))<1.8;}
  interact(){
   const s=this.state;if(s.phase!=='playing'||s.completed)return noop('paused');
+  if(s.inCrypt){if(!this.canReadCryptRelic())return noop(s.cryptRelicCollected?'already-read':'too-far');s.cryptRelicCollected=true;s.batteryItems=Math.min(2147483647,s.batteryItems+2);return this._event({type:'crypt-relic',rewardCells:2,text:'Below the old stones, a keeper left a light for a traveler they would never meet. The forest remembers kindness longer than names.'});}
   if(distance(s.position,CHAPTERS[s.chapter])>3.8)return noop('too-far');
   if(!this.isChapterSolved())return this._event({type:'hint',text:this.hint()});
   if(s.chapter===6){s.completed=true;s.phase='ending';return this._event({type:'ending'});}
-  const chapter=s.chapter++;if(s.assist)s.batteryItems=Math.min(2147483647,s.batteryItems+1);return this._event({type:'chapter-complete',chapter,next:s.chapter,rewardCells:s.assist?1:0,text:CHAPTERS[s.chapter].hint});
+  const chapter=s.chapter++;if(chapter===1)s.cryptOpen=true;if(s.assist)s.batteryItems=Math.min(2147483647,s.batteryItems+1);return this._event({type:'chapter-complete',chapter,next:s.chapter,secretOpened:chapter===1,rewardCells:s.assist?1:0,text:CHAPTERS[s.chapter].hint});
  }
  tryInteract(){return this.interact();}
  collectSupply(){if(this.state.batteryItems>=2147483647)return noop('inventory-full');this.state.batteryItems++;return this._event({type:'supply-collected',count:this.state.batteryItems});}

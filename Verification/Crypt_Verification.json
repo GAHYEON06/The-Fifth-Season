@@ -1,0 +1,17 @@
+{
+  "checks": {
+    "actual_letter_E_unlocks_crypt": true,
+    "actual_WASD_descends_negative_camera": true,
+    "actual_underground_wall_blocks_WASD": true,
+    "actual_relic_E_two_cells": true,
+    "relic_does_not_advance_chapter": true,
+    "reload_keeps_underground_relic_items": true,
+    "actual_WASD_returns_surface": true,
+    "no_page_errors": true,
+    "no_console_errors": true
+  },
+  "errors": [],
+  "consoleErrors": [],
+  "passed": true,
+  "method": "Chrome1440x900d3d11; controlled first-letter fixture then actual E/WASD crypt descent/relic/reload/ascent, not full manual route"
+}

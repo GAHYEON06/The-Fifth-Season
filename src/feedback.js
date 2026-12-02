@@ -1,0 +1,95 @@
+/**
+ * Quiet, original procedural game Foley. Importing or creating this object is silent.
+ * Call unlock() from a click/key gesture; sync(false) immediately silences everything.
+ * sync(true) never creates/resumes an AudioContext: call unlock() in that gesture too.
+ * step(dt, 'soil'|'stone'|'ice'|'wood', actuallyMoved) accepts actual displacement,
+ * not a held movement key. Paused/menu callers should pass actuallyMoved=false.
+ * season(index?) and lantern(on) are one-shots. No music, wind loop or DOM is added.
+ */
+export function createGameFeedback(){
+ let ctx=null,master=null,noise=null,enabled=true,unlocked=false,gait=0,foot=0;
+ const voices=new Set();
+ const counts={footsteps:0,soilSteps:0,stoneSteps:0,seasonSounds:0,lanternSounds:0,mechanismSounds:0,unlockAttempts:0};
+ const usable=()=>enabled&&unlocked&&ctx?.state==='running'&&!!master;
+ const quietPromise=value=>{if(value?.catch)value.catch(()=>{});};
+
+ function clearVoices(){
+  for(const voice of [...voices]){try{voice.source.stop();}catch{}for(const n of voice.nodes)try{n.disconnect();}catch{}voices.delete(voice);}
+ }
+ function finish(source,nodes){
+  const voice={source,nodes};voices.add(voice);
+  source.onended=()=>{for(const n of nodes)try{n.disconnect();}catch{}voices.delete(voice);};
+ }
+ async function unlock(){
+  counts.unlockAttempts++;
+  if(!enabled)return false;
+  try{
+   if(!ctx){
+    const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
+    if(!Audio)return false;
+    ctx=new Audio();master=ctx.createGain();master.gain.value=.34;master.connect(ctx.destination);
+    noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.16),ctx.sampleRate);
+    const channel=noise.getChannelData(0);let seed=45821;
+    for(let i=0;i<channel.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;channel[i]=(seed/4294967296*2-1)*(1-i/channel.length);}
+   }
+   if(ctx.state==='suspended')await ctx.resume();
+   unlocked=ctx.state==='running';
+   if(enabled&&unlocked)master.gain.setValueAtTime(.34,ctx.currentTime);
+   return enabled&&unlocked;
+  }catch{return false;}
+ }
+ function sync(on){
+  if(enabled===!!on)return;
+  enabled=!!on;gait=0;
+  if(!ctx||!master)return;
+  try{
+   master.gain.cancelScheduledValues(ctx.currentTime);
+   master.gain.setValueAtTime(enabled?.34:0,ctx.currentTime);
+   if(!enabled){clearVoices();quietPromise(ctx.suspend());}
+  }catch{}
+ }
+ function texture({duration=.1,level=.08,frequency=850,pan=0,type='lowpass'}={}){
+  if(!usable()||voices.size>=12)return false;
+  try{
+   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+   source.buffer=noise;source.loop=duration>.16;filter.type=type;filter.frequency.value=frequency;filter.Q.value=.45;
+   const now=ctx.currentTime;gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(level,now+.008);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+   source.connect(filter);filter.connect(gain);const nodes=[source,filter,gain];
+   if(ctx.createStereoPanner){const panner=ctx.createStereoPanner();panner.pan.value=pan;gain.connect(panner);panner.connect(master);nodes.push(panner);}else gain.connect(master);
+   finish(source,nodes);source.start(now);source.stop(now+duration+.01);return true;
+  }catch{return false;}
+ }
+ function tone(frequency,level,duration,delay=0,wave='sine'){
+  if(!usable()||voices.size>=12)return false;
+  try{
+   const source=ctx.createOscillator(),gain=ctx.createGain();source.type=wave;source.frequency.value=frequency;
+   const now=ctx.currentTime+delay;gain.gain.setValueAtTime(0,ctx.currentTime);gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(level,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+   source.connect(gain);gain.connect(master);finish(source,[source,gain]);source.start(now);source.stop(now+duration+.01);return true;
+  }catch{return false;}
+ }
+ function step(dt,surface='soil',actuallyMoved=false){
+  if(!actuallyMoved||!usable()){gait=0;return false;}
+  gait+=Math.min(.1,Math.max(0,Number.isFinite(dt)?dt:0));
+  if(gait<.45)return false;gait%=.45;
+  const stone=surface==='stone'||surface==='ice',wood=surface==='wood';
+  const played=texture({duration:stone?.065:wood?.085:.13,level:stone?.075:.11,frequency:stone?1650:wood?580:760,pan:foot%2===0?-.13:.13});
+  if(played){counts.footsteps++;counts[stone?'stoneSteps':'soilSteps']++;foot++;if(stone)tone(wood?210:380,.012,.055);}
+  return played;
+ }
+ function season(index=0){
+  if(!usable())return false;
+  const n=Number.isInteger(index)?((index%4)+4)%4:0;
+  // A brush of cloth and one tiny, damped glass note, well below narration.
+  const played=texture({duration:.13,level:.035,frequency:1050+n*180});
+  if(played){tone([660,740,587,784][n],.022,.23);tone([990,1110,880,1176][n],.008,.17,.035);counts.seasonSounds++;}
+  return played;
+ }
+ function lantern(on){
+  if(!usable())return false;
+  const played=texture({duration:.045,level:.07,frequency:1450});
+  if(played){tone(on?420:310,.014,.065);counts.lanternSounds++;}return played;
+ }
+ function status(){return {...counts,enabled,unlocked,contextState:ctx?.state??'uninitialized',activeVoices:voices.size,gaitSeconds:gait};}
+ function mechanism(){if(!usable())return false;counts.mechanismSounds++;texture({duration:.65,level:.10,frequency:210,type:'lowpass'});texture({duration:.48,level:.024,frequency:1100,type:'bandpass'});return true;}
+ return {unlock,sync,step,season,lantern,mechanism,status};
+}

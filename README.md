@@ -1,3 +1,20 @@
+# The Fifth Season — Sundial Gate and secret archive
+
+A new first-ruin focal scene replaces the repeated courtyard-only silhouette: a broken 10-metre Sundial Gate with a carved stone oculus, varied supports, original stone and alpha foliage textures, layered outcrops/ferns, warm light/cool shade and cached canopy shadows. The exploration HUD is compact; the first chapter retains readable on-screen instructions. Original quiet soil/stone footsteps, lantern clicks and seasonal Foley accompany actual movement and inputs.
+
+## Secret underground discovery
+
+After legitimately opening either entrance of the first courtyard, read its keeper’s letter with E. Two stone floor slabs slide apart to reveal twelve real stairs descending 3.1 metres. Walk down into the Buried Archive, read the seed relic with E to gain two battery cells once, and climb back up. Unlock, underground position and relic reward are saved. Walking above the buried chamber does not drop the player through its ceiling. The underground is optional and does not skip the main chapter route.
+
+The core seasonal footprint and Chapter 1-only guidance remain. Existing music and narration files are unchanged. Older saves beyond the first courtyard infer that its secret is unlocked; a legacy position over the new shaft is moved safely beside it. Underground gravestones preserve their floor as well as X/Z coordinates.
+
+Official Kena: Bridge of Spirits and The Last Guardian materials informed visual composition and the sense of a ruined destination. No assets from either game are included. New stone and foliage images were authored with built-in image_gen; exact prompts and hashes are in assets/art-manifest.json. Forest scanned assets keep their existing credits. No new paid Higgsfield job or external deployment service was used.
+
+Run npm test for gameplay/save/courtyard/crypt logic; npm run test:browser for courtyard ray/movement; tools/qa-art-direction.mjs for asset and scene captures; tools/qa-crypt.mjs for actual E/WASD descent, relic/reload/ascent. Fixtures position the player for repeatable encounters, not an unassisted manual playthrough or representative GPU benchmark.
+
+---
+Prior implementation notes (newer rules above take precedence):
+
 # The Fifth Season — forest ruins journey
 
 The forest now leads through five bounded ancient courtyards toward the Heartwood Sanctuary. Seven chapter names: The First Bank, The Buried Gate, The Sunken Cloister, The Briar Court, The Frozen Cistern, The Archive Garden, The Heartwood Sanctuary.

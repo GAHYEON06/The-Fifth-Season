@@ -1,0 +1,42 @@
+{
+  "creator": "kelly",
+  "date": "2026-12-02",
+  "tool": "OpenAI built-in image_gen",
+  "assets": [
+    {
+      "file": "temple-stone.webp",
+      "use": "Shared ruin wall, courtyard, monumental Sundial Gate and crypt stone albedo / restrained derived bump",
+      "prompt": "Create a single original production game material ALBEDO texture, square 2048x2048 or highest available square resolution, for ancient forest temple limestone. Entire image is one seamless tileable worn stone surface, NO grid, NO bricks, NO individual block edges, NO checker pattern, NO text, NO logos, NO object, NO scene, NO perspective. Orthographic straight-on photogrammetry-like PBR base-color surface, flat neutral diffuse illumination with no baked directional lighting or cast shadows, natural desaturated warm gray limestone/sandstone with minute pores, shallow weathering pits, occasional tiny mineral inclusions, extremely subtle dark cracks and diffuse olive lichen staining occupying under 8 percent, beautifully varied at fine and medium scales without strong conspicuous repeating motifs. Not moss carpet, not brown rock bark, not shiny marble. Intended to map onto individually modeled massive chipped stone blocks of an original magical woodland ruin in a PC browser 3D exploration game. Original material, no reference to or copying a specific existing game asset.",
+      "sha256": "97ceb3396309cee7a02a39cbb9ef363e776adfb29863660b43e1164da76239a4",
+      "bytes": 348526,
+      "runtime_size": "1024x1024"
+    },
+    {
+      "file": "canopy-leaves.webp",
+      "use": "Alpha-tested canopy and ivy cards; transparency retained",
+      "prompt": "Original production 3D game foliage card texture, one square image on a genuinely TRANSPARENT background with clean alpha. A very wide loose irregular asymmetrical spray of slender hornbeam/oak woodland twigs bearing about 160 SMALL individual serrated green leaves, small leaves in varied natural orientations, sparse gaps between twigs. No single huge leaf, no solid oval bush, no canopy blob, no tree trunk. Many narrow branching twigs span most of canvas diagonally, separate fine detailed leaves; entire cutout should occupy only 45 percent of canvas area, rest is transparent air including many interior holes. Full object contained with 5 percent transparent margin. Photoreal natural young temperate forest leaves in muted fresh green, flat neutral diffuse illumination, NO cast shadow, no scene, no landscape, no sky, no ground, no text or watermark. An original botanical material for crossed leaf cards in a magical woodland exploration game, not copied from any existing game. Do not create a white or green rectangular background.",
+      "sha256": "7f99449e6c4733d3d8bdb1f278fa043830877d04ca0f8ffea8e52ffe96c44777",
+      "bytes": 729672,
+      "runtime_size": "1024x1024"
+    }
+  ],
+  "packaging": "FFmpeg resized to 1024-square WebP; leaves lossless alpha; embedded data URLs in assets/art-materials.js for local and hosted playback without image CORS dependencies.",
+  "design_references": [
+    {
+      "url": "https://emberlab.com/bridge/",
+      "used_for": "Woodland exploration composition, layered vegetation and a shrine destination; official hero image inspected."
+    },
+    {
+      "url": "https://www.playstation.com/en-us/games/the-last-guardian/",
+      "used_for": "Monumental ruined architecture and intimate exploration; official product description."
+    }
+  ],
+  "copyrighted_game_assets_included": false,
+  "other_tools": [
+    "OpenAI Codex and collaborating environment/gameplay/QA agents",
+    "Three.js",
+    "FFmpeg",
+    "Python asset packaging",
+    "Playwright real Chrome verification"
+  ]
+}

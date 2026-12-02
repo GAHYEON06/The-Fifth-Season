@@ -105,5 +105,15 @@ export function createGameFeedback(){
   tone(74,.045,.38,1.05);
   return true;
  }
- return {unlock,sync,step,season,lantern,mechanism,waterRelease,status};
+ function gardenBell(){
+  if(!usable())return false;
+  // The high strike fades first, leaving the lower bronze partials in the grove.
+  texture({duration:.055,level:.07,frequency:2100,type:'bandpass'});
+  for(const [frequency,level,decay] of [[220,.14,3.1],[443,.075,2.5],[583,.052,1.9],[897,.034,1.3],[1313,.016,.62]]){
+   tone(frequency,level,decay);
+  }
+  counts.bellStrikes=(counts.bellStrikes||0)+1;
+  return true;
+ }
+ return {unlock,sync,step,season,lantern,mechanism,waterRelease,gardenBell,status};
 }

@@ -106,7 +106,9 @@ export async function createWorld(scene){
  const tutorialStones=TUTORIAL_STONES.map((p,i)=>{const variant=rockVariants[i%rockVariants.length],material=variant.material.clone();material.roughness=.93;material.emissive.setHex(0x684a22);material.emissiveIntensity=0;const stoneMesh=add(variant.geometry,material,p.x,-.035,p.z,1,1,1);stoneMesh.scale.setScalar(.95+i*.06);stoneMesh.rotation.y=i*1.83;const rune=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,5,18),new THREE.MeshBasicMaterial({color:0xe2c488,transparent:true,opacity:0}));rune.rotation.x=-Math.PI/2;rune.position.set(p.x,.70,p.z);group.add(rune);stoneMesh.userData.rune=rune;return stoneMesh;});
 
  const puzzleMeshes=new Map(),puzzleData=[];
- function symbol(season){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#192c20';ctx.beginPath();ctx.arc(64,64,58,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e8cf87';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#fff0c5';ctx.font='bold 65px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(['✿','☀','❧','❄'][season]||'↻',64,67);const t=new THREE.CanvasTexture(c);return new THREE.SpriteMaterial({map:t,depthTest:true});}
+ // Unlit letter-stones are physical landmarks, never floating answer markers.
+ for(const station of CHAPTERS.slice(1)){const variant=rockVariants[station.id%rockVariants.length];const rock=add(variant.geometry,variant.material,station.x,-.025,station.z,1.45,1.45,1.45);rock.rotation.y=station.id*1.71;const letter=add(new THREE.BoxGeometry(.36,.018,.25),mat(0xc8c4a3),station.x,1.04,station.z,.9,1,1);letter.rotation.y=.24;}
+
  // Physical seasonal passages, with no answer glyphs or decorative switch trees.
  for(const n of OBSTACLES){
   const root=new THREE.Group();root.position.set(n.x,0,n.z);root.rotation.y=Math.atan2(n.dx,n.dz);root.userData.targetId=n.id;

@@ -20,9 +20,10 @@
   "method": "Real Chrome HTMLAudio playback; loop boundary uses controlled seek; background visibility uses a controlled document.hidden fixture.",
   "playing": {
     "paused": false,
-    "time": 2.26,
+    "muted": false,
+    "time": 3.783052,
     "duration": 120,
-    "volume": 0.47173859798807216,
+    "volume": 0.4966452210675702,
     "target": 0.5,
     "loop": true,
     "ready": 4,

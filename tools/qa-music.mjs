@@ -25,7 +25,7 @@ try{
  await page.keyboard.press('Escape');await page.getByRole('button',{name:'Settings & controls',exact:true}).click();
  await page.locator('#music-volume').fill('27');await page.locator('#music-volume').dispatchEvent('input');
  check('independent_music_slider',await page.locator('#music-volume-value').textContent()==='27%');
- await page.selectOption('#sound-setting','off');await page.waitForTimeout(1800);check('master_sound_off',(await state()).volume<.01);
+ await page.selectOption('#sound-setting','off');await page.waitForTimeout(1800);check('master_sound_off',(await state()).muted&&(await state()).target===0);
  await page.selectOption('#sound-setting','on');await page.getByRole('button',{name:'Done',exact:true}).click();await page.waitForTimeout(1700);check('volume_applies_in_play',(await state()).volume>.25&&(await state()).volume<.29);
  await page.screenshot({path:out+'Forest_Music_Play.png'});
  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});

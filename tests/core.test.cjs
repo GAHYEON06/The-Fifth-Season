@@ -26,7 +26,7 @@ test('17 seasonal mechanisms, real tutorial crossing, seven chapters and ending'
   assert.equal(g.getCompletion(),1);assert.equal(g.guidance().requiredSeason,null);
   assert.equal(g.interact().type,'chapter-complete');
  }
- g.state.position={x:CHAPTERS[6].x,z:CHAPTERS[6].z};assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);
+ g.state.position={x:CHAPTERS[6].x,z:CHAPTERS[6].z};assert.equal(g.interact().type,'hint');g.chooseSeason(0);assert.equal(g.applySeason('heartwood').grew,true);assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);
  assert.equal(g.tryMove(55,32).reason,'paused');
 });
 
@@ -79,9 +79,11 @@ test('battery inventory, paused clocks, empty/full item conservation, save valid
  assert.equal(GameCore.load('{broken').state.age,15);
 });
 
-test('post-tutorial guidance never reveals a target season, even with old guided saves',async()=>{
- const {GameCore,CHAPTERS}=await modulePromise;const g=new GameCore();g.state.tutorialStep=2;assert.equal(g.guidance().requiredKey,4);
- for(let chapter=1;chapter<=6;chapter++){g.state.chapter=chapter;assert.equal(g.guidance().requiredSeason,null);assert.equal(g.guidance().requiredKey,null);assert.doesNotMatch(g.guidance().action,/Press [1-4]|binding|snow-flower/i);assert.doesNotMatch(g.hint(),/Press [1-4]/);}
+test('default route guidance names a useful season at every entrance; exploration can hide it',async()=>{
+ const {GameCore,CHAPTERS,NODES}=await modulePromise;const g=new GameCore();g.state.tutorialStep=2;assert.equal(g.guidance().requiredKey,4);
+ for(let chapter=1;chapter<=5;chapter++){g.state.chapter=chapter;const n=NODES.find(n=>n.chapter===chapter);g.state.position={x:n.x,z:n.z-2};const guide=g.guidance();assert.ok(guide.requiredKey>=1&&guide.requiredKey<=4);assert.match(guide.action,/Press/);assert.ok(Number.isFinite(guide.distance));}
+ g.state.chapter=6;g.state.position={x:CHAPTERS[6].x,z:CHAPTERS[6].z};assert.equal(g.guidance().requiredKey,1);g.state.assist=false;
+ for(let chapter=1;chapter<=6;chapter++){g.state.chapter=chapter;assert.equal(g.guidance().requiredSeason,null);assert.doesNotMatch(g.guidance().action,/Press [1-4]/);}
 });
 
 test('natural vegetation changes age, deduplicate 2m cells and persist alongside node and water footprints',async()=>{

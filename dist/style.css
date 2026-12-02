@@ -45,3 +45,19 @@ body:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;box-s
   font:normal 1rem/1.6 Georgia,serif;
   color:#e2e1ce;
 }
+.exploring.route-guided #objective {
+  width:min(330px,36vw);
+  background:linear-gradient(105deg,#102219ec,#102219b5);
+}
+.exploring.route-guided #objective #action {
+  display:block;
+  margin:.5rem 0 .35rem;
+  font-size:14px;
+  line-height:1.45;
+  text-wrap:pretty;
+}
+.exploring.route-guided #objective h2 {font-size:20px;}
+@media(max-width:780px) {
+  .exploring.route-guided #objective {width:min(245px,47vw);padding:9px 10px;}
+  .exploring.route-guided #objective #action {font-size:13px;}
+}

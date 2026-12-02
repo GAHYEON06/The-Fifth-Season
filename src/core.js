@@ -7,7 +7,7 @@ export const ICE_RADIUS = 2.6;
 export const LIGHT_RADIUS = 2.6;
 export const riverX = z => 13 + 11*Math.sin(z/51) + 2.6*Math.sin(z/17.5);
 export const isWater = (x,z) => Math.abs(x-riverX(z)) < RIVER_HALF_WIDTH;
-const positions=[[31.5,28],[41,40],[56,52],[70,65],[61,82],[42,73],[34,48]];
+const positions=[[31.5,28],[41,40],[56,52],[70,65],[61,82],[42,73],[41,57]];
 const places=['The First Bank','The Buried Gate','The Sunken Cloister','The Briar Court','The Frozen Cistern','The Archive Garden','The Heartwood Sanctuary'];
 const hints=[
  'Follow the amber stones. Shine winter on the water ahead and continue the ice path as you walk.',
@@ -19,6 +19,7 @@ const hints=[
  'Return the keeper’s lantern to the tree within the oldest sanctuary.'
 ];
 export const CHAPTERS=Object.freeze(positions.map(([x,z],id)=>Object.freeze({id,x,z,name:places[id],hint:hints[id]})));
+export const FINAL_TREE=Object.freeze({...CHAPTERS[6],id:'heartwood',y:.7,requiredSeason:0,interactRadius:3.8});
 export function ruinLocalPoint(room,x,z){return {x:room.x+room.dz*x+room.dx*z,z:room.z-room.dx*x+room.dz*z};}
 export const RUIN_ROOMS=Object.freeze(CHAPTERS.slice(1,6).map(ch=>{const a=CHAPTERS[ch.id-1],length=Math.hypot(ch.x-a.x,ch.z-a.z);return Object.freeze({chapter:ch.id,x:ch.x,z:ch.z,dx:(ch.x-a.x)/length,dz:(ch.z-a.z)/length,halfWidth:6.6,frontZ:-5.5,backZ:6.6,portals:Object.freeze([{x:-2.6,halfWidth:1.5},{x:2.6,halfWidth:1.5}])});}));
 export function ruinEntryPoint(chapter){const room=RUIN_ROOMS.find(r=>r.chapter===chapter);return room?ruinLocalPoint(room,0,-9):{...CHAPTERS[chapter]};}
@@ -32,14 +33,14 @@ export const KEEPER_LETTERS=Object.freeze([
  {title:'What the water kept',body:'I found my copper patch on the old waterwheel today, almost hidden by green. The water had worn the edge smooth. The repair was holding.\n\nFor years I counted what the forest took away: a fallen roof, a washed-out path, the small coat you no longer needed. I had forgotten to count what it carried onward. A mended wheel can serve someone whose name its maker will never know.'},
  {title:'An open hand',body:'There was a season when I repaired every latch before I noticed who needed the door. You had grown taller. I was still setting your cup where a child could reach it.\n\nI cannot mend the years back into their old shape. Nor should I. Three rivets can hold two pieces of metal together; they cannot hold a person in the place where they were happiest. I am learning the difference.'},
  {title:'The marks that stay',body:'Copper darkens. Roots thicken around a stone. A name can grow difficult to read without ceasing to have belonged to someone.\n\nI used to polish every repair until it disappeared. Now I leave the band showing. A thing that has been cared for may keep the marks of that care. So may you. You do not have to look untouched to go on.'},
- {title:'A place for the light',body:'I made a rest for the lantern beneath the oldest tree. The copper band around it is an old habit; by now you will know the three crooked rivets.\n\nIf you bring the light here, leave it for the next traveler. You owe me no return to the child you were. I wanted to keep you safe. What I should have wanted was for you to have a road, and a light you could one day pass on.'}
+ {title:'A place for the light',body:'The storm took the crown of our oldest tree. This morning I found one green shoot on its stump. I set the lantern rest beside it. If you can spare one spring, the roots still know the rest. The copper band around it is an old habit; by now you will know the three crooked rivets.\n\nIf you bring the light here, leave it for the next traveler. You owe me no return to the child you were. I wanted to keep you safe. What I should have wanted was for you to have a road, and a light you could one day pass on.'}
 ].map(Object.freeze));
 export const BELL_LETTER='THE BELL GARDEN\n\nThe bell hanger broke before the tree was tall enough to hold it. I mended it with copper and three rivets. You know my work by now.\n\nI once thought I planted this garden to hear you coming home. I think I planted it so anyone arriving alone would know that someone had made a place for them.\n\nA branch may carry a bell without holding the traveler who hears it. Let it ring, then go where you wish.\n\n— The keeper';
 export function getEndingStory(state){
  const bellGardenFound=state?.bellGardenRung===true;
  return {title:'For the next traveler',caption:'The light stays. Your road goes on.',bellGardenFound,text:bellGardenFound?
-  'You set the lantern beneath the oldest tree. The copper rest bears three crooked rivets: the same small repair you found on the gate, and on the bell hanger. What looked like a pattern in the ruins was the habit of one person, making things last.\n\nSomewhere behind you, the garden bell has fallen quiet. It did not ask you to come back. It told you there was room for someone to arrive.\n\nYou turn the handle outward, where the next traveler can reach it. The light stays. Your road goes on.':
-  'You set the lantern beneath the oldest tree. The copper rest bears three crooked rivets, like the small band on its handle. You recognise the keeper\'s work: not a way to stop things changing, but a way to help them carry on.\n\nThere are paths you did not take and stories the forest has kept. You need not gather them all to understand this place. Someone cared for a light they would not always be here to carry.\n\nYou turn the handle outward, where the next traveler can reach it. The light stays. Your road goes on.'};
+  'The last leaves unfold above you. You set the lantern in the shade you have just brought back. The copper rest bears three crooked rivets: the same small repair you found on the gate, and on the bell hanger. What looked like a pattern in the ruins was the habit of one person, making things last.\n\nSomewhere behind you, the garden bell has fallen quiet. It did not ask you to come back. It told you there was room for someone to arrive.\n\nYou turn the handle outward, where the next traveler can reach it. The light stays. Your road goes on.':
+  'The last leaves unfold above you. You set the lantern in the shade you have just brought back. The copper rest bears three crooked rivets, like the small band on its handle. You recognise the keeper\'s work: not a way to stop things changing, but a way to help them carry on.\n\nThere are paths you did not take and stories the forest has kept. You need not gather them all to understand this place. Someone cared for a light they would not always be here to carry.\n\nYou turn the handle outward, where the next traveler can reach it. The light stays. Your road goes on.'};
 }
 /** Four different mechanisms carry water in a continuous underground route. */
 export const CRYPT_SEALS=Object.freeze([
@@ -87,7 +88,7 @@ const integer=(n,a,b,fallback)=>Number.isInteger(n)?clamp(n,a,b):fallback;
 const point=(p,fallback)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=BOUNDS.minX&&p.x<=BOUNDS.maxX&&p.z>=BOUNDS.minZ&&p.z<=BOUNDS.maxZ?{x:p.x,z:p.z}:fallback===null?null:{...fallback};
 const noop=reason=>({type:'noop',reason});
 function fresh(assist=true){
- return {version:1,layoutVersion:3,cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,bellGardenBloomed:false,bellGardenRung:false,bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
+ return {version:1,layoutVersion:3,cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,heartwoodGrown:false,heartwoodSeason:3,canalSeasons:[],bellGardenBloomed:false,bellGardenRung:false,bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
 }
 /** Invalid input cannot inject positions, unknown puzzle IDs, ages or NaNs into the simulation. */
 export function validateSave(input){
@@ -111,6 +112,8 @@ export function validateSave(input){
  for(const n of CRYPT_SEALS)s.cryptSeals[n.id]=integer(input.cryptSeals?.[n.id],0,3,(n.requiredSeason+2)%4);
  if(s.cryptWaterRestored){s.cryptSealSolved=CRYPT_SEALS.map(n=>n.id);s.cryptRelicCollected=true;for(const n of CRYPT_SEALS)s.cryptSeals[n.id]=n.requiredSeason;}
  s.completed=input.completed===true&&s.chapter===6;
+ s.heartwoodGrown=input.heartwoodGrown===true||s.completed;s.heartwoodSeason=integer(input.heartwoodSeason,0,3,s.heartwoodGrown?0:3);
+ if(Array.isArray(input.canalSeasons))for(const v of input.canalSeasons.slice(-2000)){const p=point(v,null);if(p&&Number.isInteger(v.season)&&v.season>=0&&v.season<4)s.canalSeasons.push({...p,season:v.season,radius:LIGHT_RADIUS});}
  s.phase=s.completed?'ending':['playing','title','opening','paused','inventory'].includes(input.phase)?input.phase:'playing';
  // Keep all progress and exact grave positions; relocate only the traveler when
  // upgrading the former long route. Chapter zero resumes on the correct side of its completed crossing.
@@ -166,6 +169,21 @@ export class GameCore {
   const s=this.state;if(s.phase!=='playing'||s.completed)return noop('paused');
   if(!s.lanternOn||s.battery<=0)return noop('lantern-off');
   let node=null,appliedPoint=null,optionalReward=false;
+  if(targetId===FINAL_TREE.id){
+   if(s.chapter!==6||s.inCrypt||distance(s.position,FINAL_TREE)>13)return noop('not-at-sanctuary');
+   if(s.heartwoodSeason===s.season)return noop('same-season');
+   s.heartwoodSeason=s.season;const firstGrowth=!s.heartwoodGrown&&s.season===0;if(firstGrowth)s.heartwoodGrown=true;
+   const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
+   return this._event({type:'season-applied',target:targetId,season:s.season,solved:s.heartwoodGrown,heartwood:true,grew:firstGrowth,age:s.age,birthday:cycleEvent?.type==='birthday'});
+  }
+  if(targetId==='ancient-canal'){
+   if(!point(at,null)||s.inCrypt||distance(s.position,at)>13)return noop('invalid-canal');
+   const key=p=>`${Math.floor(p.x/2)},${Math.floor(p.z/2)}`;const prior=s.canalSeasons.findLast(v=>key(v)===key(at));
+   if((prior?.season??0)===s.season)return noop('same-season');
+   s.canalSeasons=s.canalSeasons.filter(v=>key(v)!==key(at));s.canalSeasons.push({...at,season:s.season,radius:LIGHT_RADIUS});if(s.canalSeasons.length>2000)s.canalSeasons.splice(0,s.canalSeasons.length-2000);
+   const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
+   return this._event({type:'season-applied',target:targetId,season:s.season,canal:true,age:s.age,birthday:cycleEvent?.type==='birthday'});
+  }
   if(targetId===BELL_GARDEN.id){
    if(s.inCrypt||distance(s.position,BELL_GARDEN)>13)return noop('too-far');
    if(!s.cryptWaterRestored)return noop('dry-roots');
@@ -239,7 +257,7 @@ export class GameCore {
   s.position={x,z};this._tutorial();return {type:'moved',position:{...s.position}};
  }
  _tutorial(){const s=this.state;if(s.chapter===0&&s.tutorialStep<3&&distance(s.position,TUTORIAL_STONES[s.tutorialStep])<1.8){s.tutorialStep++;this._event({type:'tutorial',step:s.tutorialStep});}}
- isChapterSolved(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep===3;if(chapter===6)return this.state.chapter===6;const list=NODES.filter(n=>n.chapter===chapter&&!n.optional);return list.some(n=>this.isObstacleOpen(n.id));}
+ isChapterSolved(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep===3;if(chapter===6)return this.state.chapter===6&&this.state.heartwoodGrown;const list=NODES.filter(n=>n.chapter===chapter&&!n.optional);return list.some(n=>this.isObstacleOpen(n.id));}
  getCompletion(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep/3;if(chapter===6)return this.isChapterSolved(6)?1:0;return this.isChapterSolved(chapter)?1:0;}
  getRequiredSeason(id){const n=nodeMap.get(id);return n?n.memory?Math.min(this.state.sequence[id]||0,2):n.requiredSeason:-1;}
  getCryptProgress(){let count=0;for(const n of CRYPT_SEALS){if(!this.state.cryptSealSolved.includes(n.id))break;count++;}return count;}
@@ -272,14 +290,64 @@ isNearBell(){return !this.state.inCrypt&&distance(this.state.position,BELL_GARDE
  rechargeFromSupply(){return this.collectSupply();}
  useBattery(){const s=this.state;if(s.batteryItems<=0)return noop('empty-inventory');if(s.battery>=180)return noop('battery-full');s.batteryItems--;s.battery=Math.min(180,s.battery+60);return this._event({type:'battery-used',battery:s.battery,count:s.batteryItems});}
  guidance(){
-  if(this.state.inCrypt)return {target:{...this.state.position},place:'The Buried Waterworks',action:this.cryptHint(),progress:this.state.cryptSealSolved.length/4,requiredSeason:null,requiredKey:null,distance:0};
-  const s=this.state,ch=CHAPTERS[s.chapter];let target={x:ch.x,z:ch.z},place=ch.name,action=ch.hint,requiredSeason=null,requiredKey=null;
-  const list=NODES.filter(n=>n.chapter===s.chapter),done=list.filter(n=>s.solved.includes(n.id)).length;
-  if(s.chapter===0){target=s.tutorialStep<3?{...TUTORIAL_STONES[s.tutorialStep]}:target;action=['WASD: walk to the first glowing moss stone. Mouse: look.','Walk to the next glowing stone beside the stream. Stay on dry land.','4: Winter. F: lantern on. Aim at the stream; cross only frozen water to the far stone.','Press E beside the far-bank stone to read the keeper\'s letter.'][s.tutorialStep];}
-  else {place=ch.name;action='Explore the buried ruins. Read the stonework, water and living roots.';}
-  if(s.chapter===0&&s.tutorialStep===2){requiredSeason=3;requiredKey=4;}
-  return {target,place,action,progress:this.getCompletion(),requiredSeason,requiredKey,distance:distance(s.position,target)};
+  const s=this.state,ch=CHAPTERS[s.chapter];
+  let target={x:ch.x,z:ch.z,y:1.1},place=ch.name,action='Explore the ruins. Your lantern changes what it touches.',requiredSeason=null,requiredKey=null,stage='explore';
+  const aim=(p,name,verb,season=null,label='travel')=>{target={x:p.x,z:p.z,y:p.y??1.1};place=name;action=verb;requiredSeason=season;requiredKey=season==null?null:season+1;stage=label;};
+  if(s.chapter===0){
+   const stone=s.tutorialStep<3?TUTORIAL_STONES[s.tutorialStep]:ch;
+   aim(stone,'The first crossing',['Walk to the glowing moss stone. WASD moves; the mouse looks.','Walk to the next glowing stone beside the stream.','Press 4 (Winter), keep F lantern ON and aim at the water ahead. Extend the ice path as you cross.','Press E beside the far-bank letter-stone.'][s.tutorialStep],s.tutorialStep===2?3:null,'tutorial');
+  }else if(s.assist){
+   if(s.inCrypt){
+    if(s.cryptWaterRestored){
+     const q=cryptCoordinates(s.position),top=q.z<1.8;
+     aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'The stair to daylight','Walk up the stone stairs. The restored watercourse waits above.',null,'crypt-exit');
+    }else{
+     const next=CRYPT_SEALS.find(n=>!s.cryptSealSolved.includes(n.id));
+     if(next)aim(next,next.name,`Waterworks ${s.cryptSealSolved.length}/4. Press ${next.requiredSeason+1} (${SEASONS[next.requiredSeason]}) and aim at this mechanism.`,next.requiredSeason,'crypt-mechanism');
+     else aim({...ruinLocalPoint(CRYPT.room,CRYPT.relicLocal.x,CRYPT.relicLocal.z),y:-2.43},'The seed valve','Step beside the pedestal and press E to release the watercourse.',null,'crypt-release');
+    }
+   }else if(s.chapter===6){
+    if(!s.heartwoodGrown)aim(FINAL_TREE,'The waiting shoot','Press 1 (Spring). Keep F lantern ON and shine on the small shoot to grow the oldest tree.',0,'heartwood-grow');
+    else aim({...FINAL_TREE,y:1.4},'The oldest tree','Step back to the grown tree and press E to leave the lantern for the next traveler.',null,'heartwood-return');
+   }else if(s.cryptWaterRestored&&!s.bellGardenRung&&distance(s.position,BELL_GARDEN)<12){
+    aim(BELL_GARDEN,'The Bell Garden',s.bellGardenBloomed?'Step close and press E to ring the garden bell.':'Press 1 (Spring) and shine on the roots beneath the sleeping bell.',s.bellGardenBloomed?null:0,'bell-garden');
+   }else{
+    const room=RUIN_ROOMS[s.chapter-1],dx=s.position.x-room.x,dz=s.position.z-room.z;
+    const localX=dx*room.dz-dz*room.dx,localZ=dx*room.dx+dz*room.dz;
+    const entrances=NODES.filter(n=>n.chapter===s.chapter&&!n.optional);
+    const opened=entrances.filter(n=>this.isObstacleOpen(n.id));
+    const selected=(opened.length?opened:entrances).slice().sort((a,b)=>distance(s.position,a)-distance(s.position,b))[0];
+    const portalX=room.portals[selected.index].x;
+    const inside=Math.abs(localX)<room.halfWidth-.55&&localZ>room.frontZ+.8&&localZ<room.backZ+.1;
+    if(inside&&opened.length)aim(ch,'The keeper’s letter-stone','Walk beside the moss letter-stone and press E to read the next letter.',null,'letter');
+    else if(Math.abs(localX)>room.halfWidth-.4&&localZ>room.frontZ-1.2){
+     aim(ruinLocalPoint(room,Math.sign(localX||1)*(room.halfWidth+1.4),room.frontZ-2.2),'Around the courtyard wall','Follow the outside wall around to the front entrance.',null,'approach');
+    }else if(localZ>room.backZ+.1){
+     aim(ruinLocalPoint(room,(localX>=0?1:-1)*(room.halfWidth+1.4),room.backZ+1.4),'Outside the courtyard','Walk around the rear corner toward the front entrance.',null,'approach');
+    }else if(opened.length){
+     aim({...selected,y:.8},'The open passage','Walk through this open doorway, then find the letter-stone inside.',null,'entry');
+    }else{
+     const season=this.getRequiredSeason(selected.id);
+     aim({...selected,y:1.2},'The sealed courtyard entrance',`Press ${season+1} (${SEASONS[season]}). Keep F lantern ON and aim at the obstacle in this doorway.`,season,'door');
+    }
+   }
+  }else if(s.inCrypt){target={...s.position,y:CRYPT.floorY+1.3};place='The Buried Waterworks';action=this.cryptHint();}
+  else if(s.chapter===6){action=s.heartwoodGrown?'The lantern can rest beneath this tree. E: leave it for another traveler.':'A small shoot waits within the sanctuary.';}
+  // Read a letter, then leave its courtyard through the unlocked rear opening.
+  // Pointing straight at the next region could otherwise lead through a side wall.
+  if(s.assist&&!s.inCrypt&&s.chapter>=2){
+   const previous=RUIN_ROOMS[s.chapter-2];
+   if(previous){const dx=s.position.x-previous.x,dz=s.position.z-previous.z;
+    const x=dx*previous.dz-dz*previous.dx,z=dx*previous.dx+dz*previous.dz;
+    if(Math.abs(x)<previous.halfWidth+.18&&z>previous.frontZ+.3&&z<previous.backZ+.4)
+     aim(ruinLocalPoint(previous,0,previous.backZ+1.4),'The open rear arch','Walk through the open rear arch to continue to the next clearing.',null,'courtyard-exit');
+   }
+  }
+  if(s.assist&&s.battery<=0)action='Tab: open your bag and use a battery cell. Close the bag, then press F to light the lantern.';
+  else if(s.assist&&!s.lanternOn&&requiredSeason!=null)action='Press F to light the lantern. '+action;
+  target.groundY=getPlayerElevation(s,target);
+  return {target,place,action,progress:s.inCrypt?s.cryptSealSolved.length/4:this.getCompletion(),requiredSeason,requiredKey,distance:distance(s.position,target),stage};
  }
  getGuide(){return this.guidance();}
- hint(){if(this.state.inCrypt)return this.cryptHint();const g=this.guidance();if(this.state.chapter>0)return 'Read the landscape. Your lantern changes only the place it touches. 1–4: seasons · F: lantern · E: read nearby letters · Tab: bag.';return `${g.place} · ${Math.ceil(g.distance)}m\n${g.action}\n\n${CHAPTERS[this.state.chapter].hint}\n\n1 Spring / 2 Summer / 3 Autumn / 4 Winter. F: lantern. Aim at a tree or water; no click needed. Solve every carving, then E at the letter-stone. Tab: bag; use a cell for 60 seconds.`;}
+ hint(){const g=this.guidance();return `${g.place} · ${Math.ceil(g.distance)}m\n${g.action}\n\nSpace: face the next target · R: select its season\nWASD: walk · 1–4: seasons · F: lantern · E: interact · Tab: bag.\nGuided journey can be turned off in Settings.`;}
 }

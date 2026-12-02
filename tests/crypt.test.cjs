@@ -39,7 +39,7 @@ test('four distinct water mechanisms require actual underground seasonal changes
  g.chooseSeason(3);g.applySeason('flora',{...g.state.position});g.state.age=59;g.state.cycleStep=3;g.chooseSeason(0);g.applySeason('flora',{...g.state.position});assert.equal(g.state.age,15);assert.equal(g.state.cryptWaterRestored,true);assert.equal(g.state.cryptRelicCollected,true);
 });
 test('watercourse legacy compatibility, sanitization and exploration hints never disclose next season',async()=>{
- const m=await api,g=fixture(m);g.state.inCrypt=true;position(g,local(m,0,3));
+ const m=await api,g=fixture(m);g.state.assist=false;g.state.inCrypt=true;position(g,local(m,0,3));
  assert.equal(g.guidance().requiredSeason,null);assert.equal(g.guidance().requiredKey,null);assert.equal(g.guidance().distance,0);
  assert.doesNotMatch(g.hint(),/Spring|Summer|Autumn|Winter|shoot|vine|falling leaf|frost/);
  const save=g.toJSON();save.cryptSealSolved=['forged',m.CRYPT_SEALS[0].id,m.CRYPT_SEALS[0].id];save.cryptSeals={[m.CRYPT_SEALS[0].id]:999};

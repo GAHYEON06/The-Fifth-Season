@@ -14,7 +14,7 @@ test('final actual E yields distinct, complete epilogues for a heard and unheard
  const m=await api;
  for(const found of [false,true]){
   const g=new m.GameCore();g.state.chapter=6;g.state.solved=m.NODES.map(n=>n.id);g.state.bellGardenRung=found;g.state.position={x:m.CHAPTERS[6].x,z:m.CHAPTERS[6].z};
-  const event=g.interact();assert.equal(event.type,'ending');assert.equal(event.bellGardenFound,found);assert.equal(event.text,m.getEndingStory(g.state).text);
+  g.chooseSeason(0);assert.equal(g.applySeason('heartwood').grew,true);const event=g.interact();assert.equal(event.type,'ending');assert.equal(event.bellGardenFound,found);assert.equal(event.text,m.getEndingStory(g.state).text);
   assert.match(event.text,/next traveler/);assert.match(event.text,/three crooked rivets/);assert.equal(event.caption,'The light stays. Your road goes on.');
   if(found)assert.match(event.text,/bell hanger/);else{assert.match(event.text,/paths you did not take/);assert.doesNotMatch(event.text,/you rang|bell hanger/);}
   assert.equal(g.state.completed,true);

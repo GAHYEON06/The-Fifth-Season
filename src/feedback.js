@@ -115,5 +115,13 @@ export function createGameFeedback(){
   counts.bellStrikes=(counts.bellStrikes||0)+1;
   return true;
  }
- return {unlock,sync,step,season,lantern,mechanism,waterRelease,gardenBell,status};
+ function heartwoodGrowth(){
+  if(!usable())return false;
+  texture({duration:1.15,level:.075,frequency:530,type:'bandpass'});
+  tone(196,.045,1.5,.05);
+  tone(294,.033,1.25,.31);
+  tone(392,.023,1.65,.64);
+  return true;
+ }
+ return {unlock,sync,step,season,lantern,mechanism,waterRelease,gardenBell,heartwoodGrowth,status};
 }

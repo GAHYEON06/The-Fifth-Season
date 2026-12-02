@@ -47,7 +47,7 @@ test('legacy layout relocates outside courtyard while preserving chapter, graves
 });
 test('five alternative entries lead to a valid final interaction and serializable completed save',async()=>{
  const m=await api,g=fixture(m,1);for(let ch=1;ch<=5;ch++){open(m,g,m.NODES.find(n=>n.chapter===ch));at(g,m.CHAPTERS[ch]);assert.equal(g.interact().type,'chapter-complete');}
- at(g,m.CHAPTERS[6]);assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);assert.equal(m.GameCore.load(g.save()).state.completed,true);
+ at(g,m.CHAPTERS[6]);g.chooseSeason(0);assert.equal(g.applySeason('heartwood').grew,true);assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);assert.equal(m.GameCore.load(g.save()).state.completed,true);
 });
 
 

@@ -13,7 +13,7 @@
     "test:organic": "node tools/qa-organic.mjs",
     "test:ruins": "node tools/qa-ruins.mjs",
     "test:art": "node tools/qa-art-direction.mjs",
-    "test:crypt": "node tools/qa-crypt.mjs"
+    "test:crypt": "node tools/qa-ruins-update.mjs"
   },
   "dependencies": {
     "esbuild": "0.28.2",

@@ -91,5 +91,14 @@ export function createGameFeedback(){
  }
  function status(){return {...counts,enabled,unlocked,contextState:ctx?.state??'uninitialized',activeVoices:voices.size,gaitSeconds:gait};}
  function mechanism(){if(!usable())return false;counts.mechanismSounds++;texture({duration:.65,level:.10,frequency:210,type:'lowpass'});texture({duration:.48,level:.024,frequency:1100,type:'bandpass'});return true;}
- return {unlock,sync,step,season,lantern,mechanism,status};
+ function waterRelease(){
+  if(!mechanism())return false;
+  // The opening valve loosens before the water spills over the stone lip.
+  texture({duration:1.25,level:.09,frequency:1850,type:'bandpass',pan:-.22});
+  for(const [delay,frequency] of [[.24,710],[.44,530],[.76,840]]){
+   tone(frequency,.024,.12,delay);
+  }
+  return true;
+ }
+ return {unlock,sync,step,season,lantern,mechanism,waterRelease,status};
 }

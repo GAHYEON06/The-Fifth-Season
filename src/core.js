@@ -23,6 +23,13 @@ export function ruinLocalPoint(room,x,z){return {x:room.x+room.dz*x+room.dx*z,z:
 export const RUIN_ROOMS=Object.freeze(CHAPTERS.slice(1,6).map(ch=>{const a=CHAPTERS[ch.id-1],length=Math.hypot(ch.x-a.x,ch.z-a.z);return Object.freeze({chapter:ch.id,x:ch.x,z:ch.z,dx:(ch.x-a.x)/length,dz:(ch.z-a.z)/length,halfWidth:6.6,frontZ:-5.5,backZ:6.6,portals:Object.freeze([{x:-2.6,halfWidth:1.5},{x:2.6,halfWidth:1.5}])});}));
 export function ruinEntryPoint(chapter){const room=RUIN_ROOMS.find(r=>r.chapter===chapter);return room?ruinLocalPoint(room,0,-9):{...CHAPTERS[chapter]};}
 export const CRYPT=Object.freeze({room:RUIN_ROOMS[0],stairMinX:2.1,stairMaxX:4.7,stairMinZ:-3.2,stairMaxZ:1.35,floorY:-3.1,chamberMinX:-1.8,chamberMaxX:4.8,chamberMinZ:1.35,chamberMaxZ:5.6,relicLocal:Object.freeze({x:-.5,z:4.3})});
+/** Four different mechanisms carry water in a continuous underground route. */
+export const CRYPT_SEALS=Object.freeze([
+ {id:'crypt-spring',name:'Root cradle',requiredSeason:0,localX:-1.35,localZ:1.9,clue:'A dry root bridges the broken intake. A new shoot could reach the other side.'},
+ {id:'crypt-summer',name:'Dormant waterwheel',requiredSeason:1,localX:-1.35,localZ:2.95,clue:'The small wheel is bound in pale vines. A long warm day could lift the sluice.'},
+ {id:'crypt-autumn',name:'Leaf-filled grate',requiredSeason:2,localX:-1.35,localZ:4.0,clue:'A tangle of green leaves holds the grate shut. Let the leaves finish their year.'},
+ {id:'crypt-winter',name:'Cracked pressure channel',requiredSeason:3,localX:1.35,localZ:4.95,clue:'Water escapes through a broken joint. A quiet frost could seal the crack.'}
+].map(v=>Object.freeze({...v,...ruinLocalPoint(CRYPT.room,v.localX,v.localZ),y:CRYPT.floorY+.85})));
 export const cryptCoordinates=p=>({x:(p.x-CRYPT.room.x)*CRYPT.room.dz-(p.z-CRYPT.room.z)*CRYPT.room.dx,z:(p.x-CRYPT.room.x)*CRYPT.room.dx+(p.z-CRYPT.room.z)*CRYPT.room.dz});
 export const isCryptStairs=p=>{const q=cryptCoordinates(p);return q.x>=CRYPT.stairMinX&&q.x<=CRYPT.stairMaxX&&q.z>=CRYPT.stairMinZ&&q.z<=CRYPT.stairMaxZ;};
 export const isCryptChamber=p=>{const q=cryptCoordinates(p);return q.x>=CRYPT.chamberMinX&&q.x<=CRYPT.chamberMaxX&&q.z>=CRYPT.chamberMinZ&&q.z<=CRYPT.chamberMaxZ;};
@@ -56,7 +63,7 @@ const integer=(n,a,b,fallback)=>Number.isInteger(n)?clamp(n,a,b):fallback;
 const point=(p,fallback)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=BOUNDS.minX&&p.x<=BOUNDS.maxX&&p.z>=BOUNDS.minZ&&p.z<=BOUNDS.maxZ?{x:p.x,z:p.z}:fallback===null?null:{...fallback};
 const noop=reason=>({type:'noop',reason});
 function fresh(assist=true){
- return {version:1,layoutVersion:3,cryptOpen:false,inCrypt:false,cryptRelicCollected:false,assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
+ return {version:1,layoutVersion:3,cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
 }
 /** Invalid input cannot inject positions, unknown puzzle IDs, ages or NaNs into the simulation. */
 export function validateSave(input){
@@ -74,6 +81,10 @@ export function validateSave(input){
  if(Array.isArray(input.ice))for(const v of input.ice.slice(-2000)){if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.z)||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.ice.push({...p,season:v.season,radius:ICE_RADIUS});}
  if(Array.isArray(input.vegetation))for(const v of input.vegetation.slice(-2000)){if(!v||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.vegetation.push({...p,season:v.season,radius:LIGHT_RADIUS});}
  s.cryptOpen=input.cryptOpen===true||s.chapter>=2;s.cryptRelicCollected=input.cryptRelicCollected===true;
+ s.cryptWaterRestored=input.cryptWaterRestored===true||s.cryptRelicCollected;
+ s.cryptSealSolved=Array.isArray(input.cryptSealSolved)?[...new Set(input.cryptSealSolved.filter(id=>CRYPT_SEALS.some(n=>n.id===id)))]:[];
+ for(const n of CRYPT_SEALS)s.cryptSeals[n.id]=integer(input.cryptSeals?.[n.id],0,3,(n.requiredSeason+2)%4);
+ if(s.cryptWaterRestored){s.cryptSealSolved=CRYPT_SEALS.map(n=>n.id);s.cryptRelicCollected=true;for(const n of CRYPT_SEALS)s.cryptSeals[n.id]=n.requiredSeason;}
  s.completed=input.completed===true&&s.chapter===6;
  s.phase=s.completed?'ending':['playing','title','opening','paused','inventory'].includes(input.phase)?input.phase:'playing';
  // Keep all progress and exact grave positions; relocate only the traveler when
@@ -115,7 +126,7 @@ export class GameCore {
  }
  _rebirth(){
   const old=this.state,grave={...old.position,generation:old.generation,age:60,...(old.inCrypt?{inCrypt:true}:{})};
-  const next=fresh(old.assist);next.graves=[...old.graves,grave];next.generation=old.generation+1;this.state=next;
+  const next=fresh(old.assist);next.graves=[...old.graves,grave];next.generation=old.generation+1;next.cryptWaterRestored=old.cryptWaterRestored;next.cryptRelicCollected=old.cryptRelicCollected;if(old.cryptWaterRestored){next.cryptSealSolved=CRYPT_SEALS.map(n=>n.id);for(const n of CRYPT_SEALS)next.cryptSeals[n.id]=n.requiredSeason;}this.state=next;
   return {type:'rebirth',grave,generation:next.generation};
  }
  _recordVegetation(at){
@@ -130,6 +141,17 @@ export class GameCore {
   const s=this.state;if(s.phase!=='playing'||s.completed)return noop('paused');
   if(!s.lanternOn||s.battery<=0)return noop('lantern-off');
   let node=null,appliedPoint=null,optionalReward=false;
+  const cryptSeal=CRYPT_SEALS.find(n=>n.id===targetId);
+  if(cryptSeal){
+   if(!s.cryptOpen||!s.inCrypt)return noop('not-underground');
+   if(distance(s.position,cryptSeal)>8)return noop('too-far');
+   if(s.cryptSeals[targetId]===s.season)return noop('same-season');
+   s.cryptSeals[targetId]=s.season;
+   const solved=s.season===cryptSeal.requiredSeason;
+   if(solved&&!s.cryptSealSolved.includes(targetId))s.cryptSealSolved.push(targetId);
+   const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
+   return this._event({type:'season-applied',target:targetId,season:s.season,solved,crypt:true,waterStage:this.getCryptProgress(),age:s.age,birthday:cycleEvent?.type==='birthday'});
+  }
   if(targetId==='flora'){
    if(!point(at,null))return noop('invalid-point');
    const last=s.vegetation.findLast(v=>Math.floor(v.x/2)===Math.floor(at.x/2)&&Math.floor(v.z/2)===Math.floor(at.z/2));
@@ -185,10 +207,18 @@ export class GameCore {
  isChapterSolved(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep===3;if(chapter===6)return this.state.chapter===6;const list=NODES.filter(n=>n.chapter===chapter&&!n.optional);return list.some(n=>this.isObstacleOpen(n.id));}
  getCompletion(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep/3;if(chapter===6)return this.isChapterSolved(6)?1:0;return this.isChapterSolved(chapter)?1:0;}
  getRequiredSeason(id){const n=nodeMap.get(id);return n?n.memory?Math.min(this.state.sequence[id]||0,2):n.requiredSeason:-1;}
+ getCryptProgress(){let count=0;for(const n of CRYPT_SEALS){if(!this.state.cryptSealSolved.includes(n.id))break;count++;}return count;}
+ isCryptSolved(){return CRYPT_SEALS.every(n=>this.state.cryptSealSolved.includes(n.id));}
+ cryptHint(){const s=this.state;return s.cryptWaterRestored?'Water runs through the old courtyard again. The seed rests.':this.isCryptSolved()?'Water has reached the seed. Press E to release the last valve.':`The seed is dry. Water has not yet reached this chamber.\nWater mechanisms restored: ${s.cryptSealSolved.length}/4.\nYour lantern changes only what its light touches. Read the old waterworks around you.`;}
  canReadCryptRelic(){return this.state.inCrypt&&!this.state.cryptRelicCollected&&distance(this.state.position,ruinLocalPoint(CRYPT.room,CRYPT.relicLocal.x,CRYPT.relicLocal.z))<1.8;}
  interact(){
   const s=this.state;if(s.phase!=='playing'||s.completed)return noop('paused');
-  if(s.inCrypt){if(!this.canReadCryptRelic())return noop(s.cryptRelicCollected?'already-read':'too-far');s.cryptRelicCollected=true;s.batteryItems=Math.min(2147483647,s.batteryItems+2);return this._event({type:'crypt-relic',rewardCells:2,text:'Below the old stones, a keeper left a light for a traveler they would never meet. The forest remembers kindness longer than names.'});}
+  if(s.inCrypt){
+   if(!this.canReadCryptRelic())return noop(s.cryptRelicCollected?'already-read':'too-far');
+   if(!this.isCryptSolved())return this._event({type:'hint',text:this.cryptHint()});
+   s.cryptRelicCollected=true;s.cryptWaterRestored=true;s.batteryItems=Math.min(2147483647,s.batteryItems+2);
+   return this._event({type:'crypt-relic',waterRestored:true,rewardCells:2,text:'The seed releases the last stone valve. Water runs beneath the stair, through the old courtyard and back into the forest. The keeper did not leave a treasure to hold. They left a way for life to return.'});
+  }
   if(distance(s.position,CHAPTERS[s.chapter])>3.8)return noop('too-far');
   if(!this.isChapterSolved())return this._event({type:'hint',text:this.hint()});
   if(s.chapter===6){s.completed=true;s.phase='ending';return this._event({type:'ending'});}
@@ -199,6 +229,7 @@ export class GameCore {
  rechargeFromSupply(){return this.collectSupply();}
  useBattery(){const s=this.state;if(s.batteryItems<=0)return noop('empty-inventory');if(s.battery>=180)return noop('battery-full');s.batteryItems--;s.battery=Math.min(180,s.battery+60);return this._event({type:'battery-used',battery:s.battery,count:s.batteryItems});}
  guidance(){
+  if(this.state.inCrypt)return {target:{...this.state.position},place:'The Buried Waterworks',action:this.cryptHint(),progress:this.state.cryptSealSolved.length/4,requiredSeason:null,requiredKey:null,distance:0};
   const s=this.state,ch=CHAPTERS[s.chapter];let target={x:ch.x,z:ch.z},place=ch.name,action=ch.hint,requiredSeason=null,requiredKey=null;
   const list=NODES.filter(n=>n.chapter===s.chapter),done=list.filter(n=>s.solved.includes(n.id)).length;
   if(s.chapter===0){target=s.tutorialStep<3?{...TUTORIAL_STONES[s.tutorialStep]}:target;action=['WASD: walk to the first glowing moss stone. Mouse: look.','Walk to the next glowing stone beside the stream. Stay on dry land.','4: Winter. F: lantern on. Aim at the stream; cross only frozen water to the far stone.','Press E beside the far-bank stone to read the keeper\'s letter.'][s.tutorialStep];}
@@ -207,5 +238,5 @@ export class GameCore {
   return {target,place,action,progress:this.getCompletion(),requiredSeason,requiredKey,distance:distance(s.position,target)};
  }
  getGuide(){return this.guidance();}
- hint(){const g=this.guidance();if(this.state.chapter>0)return 'Read the landscape. Your lantern changes only the place it touches. 1–4: seasons · F: lantern · E: read nearby letters · Tab: bag.';return `${g.place} · ${Math.ceil(g.distance)}m\n${g.action}\n\n${CHAPTERS[this.state.chapter].hint}\n\n1 Spring / 2 Summer / 3 Autumn / 4 Winter. F: lantern. Aim at a tree or water; no click needed. Solve every carving, then E at the letter-stone. Tab: bag; use a cell for 60 seconds.`;}
+ hint(){if(this.state.inCrypt)return this.cryptHint();const g=this.guidance();if(this.state.chapter>0)return 'Read the landscape. Your lantern changes only the place it touches. 1–4: seasons · F: lantern · E: read nearby letters · Tab: bag.';return `${g.place} · ${Math.ceil(g.distance)}m\n${g.action}\n\n${CHAPTERS[this.state.chapter].hint}\n\n1 Spring / 2 Summer / 3 Autumn / 4 Winter. F: lantern. Aim at a tree or water; no click needed. Solve every carving, then E at the letter-stone. Tab: bag; use a cell for 60 seconds.`;}
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {CRYPT_SEALS} from './core.js';
 
 const getBasis=room=>{const length=Math.hypot(room.dx??0,room.dz??1)||1,dx=(room.dx??0)/length,dz=(room.dz??1)/length;return {dx,dz,yaw:Math.atan2(dx,dz)};};
 /** Cut only the ground-level hatch surface. Existing shader customizations and instancing are preserved. */
@@ -59,8 +60,56 @@ export function createCrypt({room,stoneMaterial}={}){
  const sconceGeo=new THREE.CylinderGeometry(.10,.055,.21,8);for(const [x,z] of [[-1.82,2.55],[4.82,4.75]]){const sconce=new THREE.Mesh(sconceGeo,brass);sconce.position.set(x,-1.15,z);group.add(sconce);const light=new THREE.PointLight(0xffcd89,5.5,8,2);light.position.set(x,-.98,z);light.castShadow=false;group.add(light);const ember=new THREE.Mesh(new THREE.SphereGeometry(.042,6,4),warm);ember.position.copy(light.position);group.add(ember);}
  function batch(items,material,name,solid=false){if(!items.length)return;const mesh=new THREE.InstancedMesh(geo,material,items.length),dummy=new THREE.Object3D();mesh.name=name;items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.a,0);dummy.scale.set(p.sx,p.sy,p.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.receiveShadow=true;mesh.frustumCulled=false;group.add(mesh);if(solid)occluders.push(mesh);}
  batch(stonePieces,stone,'Crypt stairs and carved stone',true);batch(floorPieces,floorMaterial,'Crypt floor',true);batch(shadowPieces,dark,'Crypt recessed niche shadows');
+ const targets=[],devices=[],waterSegments=[];
+ const rootMat=new THREE.MeshStandardMaterial({color:0x604b36,roughness:1});
+ const leafMat=new THREE.MeshStandardMaterial({color:0x70955b,roughness:.95,side:THREE.DoubleSide});
+ const waterMat=new THREE.MeshStandardMaterial({color:0x6c9c9b,roughness:.28,metalness:.1,transparent:true,opacity:.8});
+ const iceMat=new THREE.MeshStandardMaterial({color:0xb2d7d2,roughness:.36,transparent:true,opacity:.88});
+ function tube(parent,points,radius,material){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,12,radius,6,false),material);parent.add(mesh);return mesh;}
+ function leaf(parent,x,y,z,angle=0){const mesh=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),leafMat);mesh.position.set(x,y,z);mesh.scale.set(.38,1,.65);mesh.rotation.z=angle;parent.add(mesh);return mesh;}
+ for(const seal of CRYPT_SEALS){
+  const device=new THREE.Group();device.name=seal.name;device.position.set(seal.localX,-3.1,seal.localZ);device.userData.targetId=seal.id;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.37,.43,.24,10),stone);base.position.y=.12;device.add(base);
+  // A carved backplate catches light even when leaves or a wheel leave gaps.
+  const plate=new THREE.Mesh(geo,stone);plate.position.set(-.2,.72,0);plate.scale.set(.16,1,.72);device.add(plate);
+  const moving=new THREE.Group();device.add(moving);
+  if(seal.requiredSeason===0){
+   tube(device,[[0,.23,-.34],[-.1,.3,-.14],[0,.25,.35]],.065,rootMat);
+   moving.position.y=.27;tube(moving,[[0,0,-.15],[.06,.35,0],[0,.62,.18]],.035,rootMat);
+   leaf(moving,-.08,.34,0,-.7);leaf(moving,.11,.49,.1,.8);leaf(moving,-.04,.64,.16,-.4);
+  }else if(seal.requiredSeason===1){
+   moving.position.set(.12,.7,0);moving.rotation.y=Math.PI/2;
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.30,.035,6,16),rootMat);moving.add(ring);
+   for(let i=0;i<8;i++){const spoke=new THREE.Mesh(geo,rootMat);spoke.scale.set(.58,.035,.055);spoke.rotation.z=i*Math.PI/4;moving.add(spoke);}
+   tube(device,[[-.14,.24,-.3],[-.05,.58,-.21],[-.13,1.05,.2]],.035,rootMat);
+   leaf(device,-.06,.7,-.15,.4);
+  }else if(seal.requiredSeason===2){
+   for(let i=0;i<5;i++){const bar=new THREE.Mesh(geo,brass);bar.position.set(.13,.32,(i-2)*.11);bar.scale.set(.40,.035,.035);device.add(bar);}
+   for(let i=0;i<8;i++)leaf(moving,.1+(i%2)*.08,.41+(i%3)*.08,(i-4)*.065,(i%2?1:-1)*.6);
+  }else{
+   const joint=new THREE.Mesh(new THREE.TorusGeometry(.22,.07,6,12),stone);joint.rotation.x=Math.PI/2;joint.position.y=.4;device.add(joint);
+   const frost=new THREE.Mesh(new THREE.SphereGeometry(.24,12,8),iceMat);frost.position.y=.39;frost.scale.set(1,.25,1);moving.add(frost);
+   tube(device,[[.1,.15,-.3],[.05,.3,-.08],[.14,.36,.25]],.045,dark);
+  }
+  device.traverse(o=>{if(o.isMesh){o.userData.targetId=seal.id;o.receiveShadow=true;}});group.add(device);targets.push(device);devices.push({seal,moving,progress:0});
+ }
+ const channelPoints=[[-1.35,1.4],[-1.35,1.9],[-1.35,2.95],[-1.35,4.0],[1.35,4.95],[-.5,4.3]];
+ for(let i=0;i<channelPoints.length-1;i++){
+  const a=channelPoints[i],b=channelPoints[i+1],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const bed=new THREE.Mesh(geo,dark);bed.position.set((a[0]+b[0])/2,-3.055,(a[1]+b[1])/2);bed.scale.set(.22,.035,length);bed.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);group.add(bed);
+  const flow=new THREE.Mesh(new THREE.PlaneGeometry(.13,length),waterMat);flow.rotation.set(-Math.PI/2,0,bed.rotation.y);flow.position.copy(bed.position);flow.position.y=-3.026;group.add(flow);waterSegments.push(flow);
+ }
  const openingUniform={value:0};let initialized=false;
- function update(core,dt=0){if(stoneMaterial?.map&&stone.map!==stoneMaterial.map){for(const m of [stone,floorMaterial]){m.map=stoneMaterial.map;m.normalMap=stoneMaterial.normalMap;m.bumpMap=stoneMaterial.bumpMap;m.bumpScale=stoneMaterial.bumpScale;m.needsUpdate=true;}}const state=core?.state||core||{},target=state.cryptOpen?1:0;const step=Math.max(0,Math.min(.10,Number.isFinite(dt)?dt:0));if(!initialized){openingUniform.value=target;initialized=true;}else openingUniform.value=THREE.MathUtils.damp(openingUniform.value,target,5,step);if(Math.abs(openingUniform.value-target)<.002)openingUniform.value=target;for(const entry of hatchPanels)entry.mesh.position.x=entry.startX+entry.side*1.45*openingUniform.value;relic.visible=!state.cryptRelicCollected;}
- const stats=Object.freeze({cryptRoom:true,stairs:12,stairWidth:2.4,stairDrop:3.1,roomBounds:Object.freeze({minX:-2,maxX:5,minZ:1.2,maxZ:5.8,floorY:-3.1}),hatchBounds:Object.freeze({minX:2.1,maxX:4.7,minZ:-3.2,maxZ:1.35}),hatchPanels:2,stoneDetails:stonePieces.length,niches:2,pedestal:true,originalSeedRelic:true,lights:2,occludingMeshes:occluders.length,source:'Original crypt, staircase, stone hatch and seed relic geometry; supplied shared stone material'});
- return {group,occluders,update,openingUniform,stats};
+ function update(core,dt=0){if(stoneMaterial?.map&&stone.map!==stoneMaterial.map){for(const m of [stone,floorMaterial]){m.map=stoneMaterial.map;m.normalMap=stoneMaterial.normalMap;m.bumpMap=stoneMaterial.bumpMap;m.bumpScale=stoneMaterial.bumpScale;m.needsUpdate=true;}}const state=core?.state||core||{},target=state.cryptOpen?1:0;const step=Math.max(0,Math.min(.10,Number.isFinite(dt)?dt:0));if(!initialized){openingUniform.value=target;initialized=true;}else openingUniform.value=THREE.MathUtils.damp(openingUniform.value,target,5,step);if(Math.abs(openingUniform.value-target)<.002)openingUniform.value=target;for(const entry of hatchPanels)entry.mesh.position.x=entry.startX+entry.side*1.45*openingUniform.value;relic.visible=!state.cryptRelicCollected;
+ const solved=state.cryptSealSolved||[];let stage=0;for(const item of CRYPT_SEALS){if(!solved.includes(item.id))break;stage++;}
+ for(const entry of devices){const released=solved.includes(entry.seal.id);entry.progress=initialized?THREE.MathUtils.damp(entry.progress,released?1:0,5,step):released?1:0;const t=entry.progress;
+  if(entry.seal.requiredSeason===0)entry.moving.scale.setScalar(.08+.92*t);
+  if(entry.seal.requiredSeason===1&&released)entry.moving.rotation.z+=step*.7;
+  if(entry.seal.requiredSeason===2){entry.moving.scale.setScalar(1-.95*t);entry.moving.position.y=-.22*t;}
+  if(entry.seal.requiredSeason===3)entry.moving.scale.setScalar(.03+.97*t);
+ }
+ waterSegments.forEach((flow,i)=>{flow.visible=state.cryptWaterRestored||i<=stage&&stage>0;});
+ }
+ const stats=Object.freeze({cryptRoom:true,seasonMechanisms:4,distinctMechanisms:['growing root intake','vine waterwheel','falling leaf grate','frost pressure joint'],waterSegments:5,stairs:12,stairWidth:2.4,stairDrop:3.1,roomBounds:Object.freeze({minX:-2,maxX:5,minZ:1.2,maxZ:5.8,floorY:-3.1}),hatchBounds:Object.freeze({minX:2.1,maxX:4.7,minZ:-3.2,maxZ:1.35}),hatchPanels:2,stoneDetails:stonePieces.length,niches:2,pedestal:true,originalSeedRelic:true,lights:2,occludingMeshes:occluders.length,source:'Original crypt, staircase, stone hatch and seed relic geometry; supplied shared stone material'});
+ return {group,occluders,targets,update,openingUniform,stats};
 }

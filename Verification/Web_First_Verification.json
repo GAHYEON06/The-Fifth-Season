@@ -3,11 +3,13 @@
   "modal": "inventory",
   "state": {
     "version": 1,
+    "layoutVersion": 2,
+    "assist": true,
     "chapter": 0,
     "age": 15,
     "generation": 1,
-    "battery": 178.0798999999999,
-    "batteryItems": 0,
+    "battery": 179.34578000000036,
+    "batteryItems": 2,
     "lanternOn": true,
     "season": 0,
     "cycleStep": 0,
@@ -48,8 +50,8 @@
     "completed": false
   },
   "render": {
-    "drawCalls": 55,
-    "triangles": 2213899
+    "drawCalls": 32,
+    "triangles": 1450456
   },
   "errors": []
 }

@@ -1,55 +1,58 @@
 # The Fifth Season
 
-A browser-based puzzle game in development for **OpenGame Game Jam #1**.
+게임 제작자 **kelly**의 OpenGame Game Jam #1 개인 프로젝트입니다. ASVF 팀 프로젝트와 별개입니다. PC 브라우저에서 플레이하는 일인칭 숲 탐험 게임으로, 계절 랜턴으로 물길과 나무를 변화시키며7장·17개 매개체를 해결합니다.
 
-Explore a miniature world where spring, summer, autumn, and winter exist side by side. Move the boundaries between seasons to transform the environment and discover unexpected paths.
+## 실행
 
-## The Concept
+GitHub Pages에서는 저장소의 공개 게임 주소를 엽니다. 저장소 루트 진입 페이지는 dist/index.html로 연결하는 용도입니다. 로컬에서는 전체 파일을 내려받아 압축을 풀고 dist/index.html을 더블클릭합니다. dist/assets의영상·이미지와app.js를함께유지하세요. 설치나플레이어로그인은필요하지않습니다. 자동재생/마우스잠금은브라우저정책에따라첫클릭이필요할수있습니다.
 
-Guide a traveler through rooms divided into four seasonal regions. Dragging a boundary changes the season around objects, transforming their appearance and behavior.
+## 조작과 목표
 
-Move winter over a pond to create an icy crossing. Bring spring to a tree to begin its growth. Experiment at the boundaries to discover how different seasonal states interact.
-
-Some transformations disappear when the season changes. Others leave lasting effects. Finding the right sequence is part of the puzzle.
-
-## Planned Gameplay
-
-- Move seasonal boundaries to reshape each room.
-- Freeze and thaw water to create or remove paths.
-- Grow trees and vines to reach new areas.
-- Combine temporary and lasting transformations.
-- Discover interactions between objects spanning multiple seasons.
-- Undo actions and reset rooms to experiment freely.
-
-One planned puzzle involves freezing a waterfall, then thawing its base so the ice column falls into place as a bridge.
-
-## Visual Direction
-
-Stylized 3D environments viewed through a fixed, elevated camera. Each season has a distinct palette, vegetation, lighting, and soundscape.
-
-The visual design focuses on readable paths, tactile interactions, and satisfying environmental transformations.
-
-## Planned Controls
-
-| Input | Action |
+| 입력 | 동작 |
 | --- | --- |
-| Drag a boundary handle | Move a seasonal boundary |
-| Click a reachable location | Move the traveler |
-| Undo button | Reverse an action |
-| Restart button | Reset the current room |
+| WASD | 걷기 |
+| 마우스 / 방향키 | 바라보기 |
+| F | 랜턴 전원 |
+| 1 / 2 / 3 / 4 | 봄 / 여름 / 가을 / 겨울 |
+| E | 기록·다음장 상호작용 / 가방 배터리 사용 |
+| Tab | 인벤토리 |
+| H | 다음 행동 도움말 |
+| J | 발견한 편지 |
+| Escape | 일시정지·마우스잠금해제 |
 
-## Platform
+첫장에서는겨울을선택해물길을얼리고건넙니다. 이후장에서는목표카드와나무주변단서를읽고계절매개체를해결하세요. 해당장매개체를모두풀면큰편지돌에서E로진행합니다. 마지막고목에서랜턴을돌려주면엔딩이이어집니다. 계절경계드래그나사계절구역분할방식은사용하지않습니다.
 
-Designed for desktop web browsers with mouse and keyboard controls, with no installation or player login required.
+보급은가방에보관합니다. 배터리아이템하나는60초를채우고최대180초를넘지않습니다. 이미가득차있으면아이템을소모하지않습니다. 실제적용한계절한바퀴마다한살증가하며60세에는묘비를남기고15세의다음생으로돌아갑니다.
 
-## Development Status
+## 진행 저장과 백업
 
-Early planning and visual exploration.
+localStorage에진행·묘비·아이템을저장합니다. 같은브라우저·주소또는로컬파일위치에서이어하기를사용하세요. 로컬파일의저장정책,개인정보모드,사이트데이터삭제,파일위치변경은저장접근에영향을줄수있습니다. 메뉴의Export save로JSON백업을내보내고Import save로가져올수있습니다. 버전·좌표·묘비구조를검사하며Unreal.sav와자동호환되지는않습니다.
 
-The first milestone is one complete puzzle room featuring boundary movement, environmental transformations, character navigation, and a reachable exit.
+## 이야기와 그래픽
 
-Gameplay details, controls, and visual design may evolve during development.
+오프닝은그림12장을각5초보여주는60초,엔딩은8장을각6초보여주는48초영상입니다. 따뜻한2D그림책삽화와영어남성나레이션·원본음악을사용합니다. 영상에전신연속애니메이션이나줌/흔들림효과를추가하지않았습니다. 브라우저숲은웹성능에맞춘별도Three.js장면이며Unreal화면과동일하지않습니다.
 
-## Credits
+상업게임참고는분위기와안내설계를비교하기위한자료입니다. [Ember Lab의Kena공식소개](https://emberlab.com/bridge/)가설명하는이야기중심숲탐험·환경복원과,[Sky공식지도도움말](https://thatgamecompany.helpshift.com/hc/en/17-sky-children-of-the-light/faq/1104-what-is-the-sky-map/)의현재위치·목표와지역정보안내를참고합니다. 이는본게임의접근성개선방향에대한해석이며해당게임의그림·캐릭터·지도·음원을복사하지않습니다.
 
-Development tools, AI-assisted contributions, and third-party assets will be documented as they are used.
+## 소스와 확인
+
+Three.js0.187.0/esbuild0.28.2,검사용playwright-core1.65.2를package-lock.json에고정합니다. 소스재빌드때만Node/npm이필요합니다. npm ci, npm test, npm run build순으로확인합니다. src는편집소스,dist는실행본,assets는내장모델데이터와manifest,tools는변환·검증도구입니다. 실제사용자료와AI도구는CREDITS.md를확인하세요.
+
+이전웹빌드는Chrome실제키/마우스28검사·코어8검사·17노드실제raycast검사를통과했습니다. 위치·나이·튜토리얼·배터리에제어fixture를사용했고전체동선수동완주는아닙니다. 이번안내·그래픽개선은새검증결과로구분해야하며과거통과결과를자동승계하지않습니다. PC범위이며휴대폰터치조작과다양한하드웨어성능은전수검사하지않았습니다.
+
+현재개선작업의권한범위는기존GitHub프로젝트수정입니다. 제작보조AI와출처를공개하고대회출품자체는별도작업입니다.
+
+## 편안한 여행과 직접 탐험
+
+기본 언어는 한국어이며 설정에서 English로 바꿀 수 있습니다. 기본 ‘편안하게’ 모드는 모든 장의 방향 안내·필요 계절·가벼운 조준 보조를 제공합니다. Space로 다음 목표를 바라보고 R로 필요한 계절을 고를 수 있습니다. 일반1~4키도 그대로 동작합니다. ‘직접 탐험하기’는 단서를 스스로 읽으며 H 도움말 뒤30초 동안만 방향 보조를 표시합니다.
+
+편안한 여행은 배터리2개로 시작하고 켜진 랜턴 소모를 기존의35%로 줄입니다. 한 장을 마칠 때 배터리1개를 더 받습니다. 동선은 약120m와 첫 물길로 압축했습니다. 이전 배치의 저장은 같은 장의 새 안전 위치로 옮기며 장 진행·묘비·아이템을 유지합니다. 실제 최종 동작 검증은 Web_Refresh_Verification.json을 기준으로 합니다.
+
+최신 영상은 RyanNeural 속도−38%·피치−8Hz입니다. 이전−45%보다 실제 음성 구간이 약10% 빠르며 오프닝60초·엔딩48초와H.264영상은 유지합니다. 영어 음성 구간은42.58356초/30.47176초입니다. 한국어는 UI와 이야기 안내이며 영어 음성을 한국어 성우로 바꾼 것은 아닙니다.
+
+
+## 이번 개선 검증
+
+코어 테스트 12개와 Chrome 브라우저 검사 50개가 통과했습니다. 실제 WASD로 첫 두 돌과 겨울 한 번의 강 횡단을 확인했고, 이후 지역은 위치 fixture로 이동하며 17개 퍼즐을 실제 Space/R/계절 키와 빛 조준으로 해결했습니다. 모드·언어 전환, Tab 가방과 마우스/E 사용, 기존 저장 이전, 묘비·보급품 복원, 최종 엔딩도 확인했습니다. 전체 동선 수동 완주와 장시간 GPU 벤치마크는 수행하지 않았습니다. 자세한 결과는 Verification/Web_Refresh_Verification.json에 있습니다.
+
+나레이션은 이전 믹스보다 약 10% 빨라졌습니다. 동일 RyanNeural 음성, 같은 음 높이와 원래 음악을 사용하며 오프닝 60초·엔딩 48초와 H264 그림 스트림은 유지했습니다. tools/audio에는 이후 수정 가능한 음성과 음악 생성 소스가 있습니다.

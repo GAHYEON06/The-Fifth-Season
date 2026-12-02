@@ -1,0 +1,210 @@
+[
+  {
+    "status": "PASS",
+    "file": "opening.mp4",
+    "seconds": 60,
+    "rate": "-38%",
+    "previous_rate": "-45%",
+    "voice": "en-GB-RyanNeural",
+    "pitch": "-8Hz",
+    "video_bitstream_unchanged": true,
+    "full_decode": "PASS",
+    "all_words_fit": true,
+    "previous_recorded_spoken_seconds": 46.77,
+    "spoken_seconds": 42.583562499999985,
+    "effective_speed_multiplier": 1.0983111147640598,
+    "decoded_true_peak_dbfs": -1.7356609748291427,
+    "clipped_samples": 0,
+    "music": "Same original deterministic score; tempo unchanged; re-ducked under new voice",
+    "music_sha256": "ad16e887a1548dc56662e96e08a0e592a3ecd3e0773c064d495bb65729f0a40a",
+    "segments": [
+      {
+        "shot": 1,
+        "text": "Every life begins with a small light.",
+        "start": 0.35,
+        "duration": 3.332666666666667,
+        "end": 3.6826666666666665,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 2,
+        "text": "Yours was sheltered beneath the ancient trees.",
+        "start": 5.35,
+        "duration": 3.7472916666666665,
+        "end": 9.097291666666667,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 3,
+        "text": "The keeper wished the years would slow.",
+        "start": 10.35,
+        "duration": 2.871125,
+        "end": 13.221125,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 4,
+        "text": "Outside your window, the seasons carried on.",
+        "start": 15.35,
+        "duration": 4.136041666666666,
+        "end": 19.486041666666665,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 5,
+        "text": "Summer brought warmth to the sleeping wood.",
+        "start": 20.35,
+        "duration": 3.1490625,
+        "end": 23.4990625,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 6,
+        "text": "Autumn taught its branches how to let go.",
+        "start": 25.35,
+        "duration": 3.4261666666666666,
+        "end": 28.776166666666665,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 7,
+        "text": "Then one spring... the seasons stopped turning.",
+        "start": 30.35,
+        "duration": 3.9429166666666666,
+        "end": 34.29291666666666,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 8,
+        "text": "At fifteen, you were given an orange cloak.",
+        "start": 35.35,
+        "duration": 3.7246875,
+        "end": 39.0746875,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 9,
+        "text": "A little bag. A promise to keep.",
+        "start": 40.35,
+        "duration": 4.3375625,
+        "end": 44.6875625,
+        "tempo_for_fit": 1.0261666666666667
+      },
+      {
+        "shot": 10,
+        "text": "Carry this lantern to the oldest tree.",
+        "start": 45.35,
+        "duration": 3.2765625,
+        "end": 48.6265625,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 11,
+        "text": "Let each season go, so another may begin.",
+        "start": 50.35,
+        "duration": 4.0027083333333335,
+        "end": 54.35270833333333,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 12,
+        "text": "Leave a light for those who follow.",
+        "start": 55.35,
+        "duration": 2.6367708333333333,
+        "end": 57.98677083333333,
+        "tempo_for_fit": 1
+      }
+    ],
+    "bytes": 9839684,
+    "sha256": "570a7e83420b51e895491d292c7bf8710d48ea8f96a1d9238ee4ebe1ba23a887",
+    "human_listening_verified": false
+  },
+  {
+    "status": "PASS",
+    "file": "ending.mp4",
+    "seconds": 48,
+    "rate": "-38%",
+    "previous_rate": "-45%",
+    "voice": "en-GB-RyanNeural",
+    "pitch": "-8Hz",
+    "video_bitstream_unchanged": true,
+    "full_decode": "PASS",
+    "all_words_fit": true,
+    "previous_recorded_spoken_seconds": 33.61,
+    "spoken_seconds": 30.473604166666668,
+    "effective_speed_multiplier": 1.102921722556338,
+    "decoded_true_peak_dbfs": -1.511032893704434,
+    "clipped_samples": 0,
+    "music": "Same original deterministic score; tempo unchanged; re-ducked under new voice",
+    "music_sha256": "33e0c49a698de7e094d08396f7ee2801bcb8e4ee7b637788dc79782145025290",
+    "segments": [
+      {
+        "shot": 1,
+        "text": "The oldest tree stood beneath four silent seasons.",
+        "start": 0.35,
+        "duration": 4.0575625,
+        "end": 4.4075625,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 2,
+        "text": "The keeper's last letter waited in its roots.",
+        "start": 6.35,
+        "duration": 3.519645833333333,
+        "end": 9.869645833333333,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 3,
+        "text": "I tried to keep your childhood from ending.",
+        "start": 12.35,
+        "duration": 3.1968958333333335,
+        "end": 15.546895833333334,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 4,
+        "text": "But a spring that cannot end... cannot begin again.",
+        "start": 18.35,
+        "duration": 4.159520833333334,
+        "end": 22.509520833333333,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 5,
+        "text": "You set the lantern down, and let its light go.",
+        "start": 24.35,
+        "duration": 4.1464375,
+        "end": 28.4964375,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 6,
+        "text": "The wood remembered how to change.",
+        "start": 30.35,
+        "duration": 2.5884583333333335,
+        "end": 32.93845833333334,
+        "tempo_for_fit": 1
+      },
+      {
+        "shot": 7,
+        "text": "Seasons would pass. Your footsteps would fade.",
+        "start": 36.35,
+        "duration": 5.342708333333333,
+        "end": 41.692708333333336,
+        "tempo_for_fit": 1.058623831775701
+      },
+      {
+        "shot": 8,
+        "text": "But the light you left... would guide another.",
+        "start": 42.35,
+        "duration": 3.462375,
+        "end": 45.812375,
+        "tempo_for_fit": 1
+      }
+    ],
+    "bytes": 7030661,
+    "sha256": "b83fc0b751ca79a283937a88a7a1812c329edcf24d40948007838e4375383249",
+    "human_listening_verified": false
+  }
+]

@@ -1,0 +1,8 @@
+node_modules/
+*.log
+__pycache__/
+outputs/
+tools/audio/deps/
+tools/audio/*.wav
+tools/audio/*.mp3
+tools/audio/*_old.mp4

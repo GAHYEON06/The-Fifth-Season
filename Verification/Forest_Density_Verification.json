@@ -22,10 +22,10 @@
         1.4,
         24.5
       ],
-      "frame": 148,
-      "at": 7154.5,
-      "drawCalls": 68,
-      "triangles": 4092033,
+      "frame": 151,
+      "at": 11518.5,
+      "drawCalls": 71,
+      "triangles": 4107813,
       "canvas": {
         "width": 1280,
         "height": 800
@@ -44,6 +44,8 @@
           "east x88..153"
         ],
         "mediumSaplings": 33,
+        "canopyLeafFans": 2366,
+        "understoreyClusters": 744,
         "scannedTutorialRocks": true,
         "tutorialScannedRocks": true,
         "tutorialRockCount": 3,
@@ -56,9 +58,9 @@
         ],
         "geometryLayout": "Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added"
       },
-      "observed_seconds": 3.0146999999880792,
-      "render_frame_delta": 91,
-      "observed_render_frames_per_second": 30.185424752167656
+      "observed_seconds": 3.047300000011921,
+      "render_frame_delta": 93,
+      "observed_render_frames_per_second": 30.51881993884297
     },
     {
       "name": "Background",
@@ -67,10 +69,10 @@
         3,
         35
       ],
-      "frame": 260,
-      "at": 11038.800000011921,
-      "drawCalls": 187,
-      "triangles": 4169807,
+      "frame": 282,
+      "at": 16407.5,
+      "drawCalls": 190,
+      "triangles": 4185587,
       "canvas": {
         "width": 1280,
         "height": 800
@@ -89,6 +91,8 @@
           "east x88..153"
         ],
         "mediumSaplings": 33,
+        "canopyLeafFans": 2366,
+        "understoreyClusters": 744,
         "scannedTutorialRocks": true,
         "tutorialScannedRocks": true,
         "tutorialRockCount": 3,
@@ -101,9 +105,9 @@
         ],
         "geometryLayout": "Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added"
       },
-      "observed_seconds": 3.010599999964237,
-      "render_frame_delta": 90,
-      "observed_render_frames_per_second": 29.894373214996712
+      "observed_seconds": 3.036699999988079,
+      "render_frame_delta": 92,
+      "observed_render_frames_per_second": 30.296045049020698
     },
     {
       "name": "Left",
@@ -112,10 +116,10 @@
         4,
         50
       ],
-      "frame": 375,
-      "at": 14879,
-      "drawCalls": 60,
-      "triangles": 4090909,
+      "frame": 420,
+      "at": 20972.19999998808,
+      "drawCalls": 63,
+      "triangles": 4106689,
       "canvas": {
         "width": 1280,
         "height": 800
@@ -134,6 +138,8 @@
           "east x88..153"
         ],
         "mediumSaplings": 33,
+        "canopyLeafFans": 2366,
+        "understoreyClusters": 744,
         "scannedTutorialRocks": true,
         "tutorialScannedRocks": true,
         "tutorialRockCount": 3,
@@ -146,18 +152,18 @@
         ],
         "geometryLayout": "Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added"
       },
-      "observed_seconds": 3.0062999999523163,
-      "render_frame_delta": 90,
-      "observed_render_frames_per_second": 29.93713202322706
+      "observed_seconds": 3.019699999988079,
+      "render_frame_delta": 91,
+      "observed_render_frames_per_second": 30.135443918388994
     }
   ],
   "errors": [],
   "consoleErrors": [],
   "remote": [],
   "passed": true,
-  "date": "2026-12-02T06:00:40.565Z",
+  "date": "2026-12-02T07:02:34.007Z",
   "source": {
-    "world_sha256": "a5fa9cdcdda5299e4669f56a89612f2437d1826032cf5c073beda38b41b4521a",
+    "world_sha256": "840e693cd5f41a4a36b37fb3b41376d6ad9913569a2f24b3b24c6d98afda8b94",
     "model_data_sha256": "0e01deac26795cd0e7d42ca5ebb951909fd9a83b603cbcc06d3bb15427104d71"
   },
   "forestStats": {
@@ -174,6 +180,8 @@
       "east x88..153"
     ],
     "mediumSaplings": 33,
+    "canopyLeafFans": 2366,
+    "understoreyClusters": 744,
     "scannedTutorialRocks": true,
     "tutorialScannedRocks": true,
     "tutorialRockCount": 3,

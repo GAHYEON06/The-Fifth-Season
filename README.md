@@ -57,3 +57,5 @@ Region transfers and selected age/state conditions are controlled test fixtures.
 The forest now adds 205 scanned background trees in four outer bands and 33 accepted medium saplings. The three tutorial stones use the original scanned moss-rock geometry, UVs and material maps, with only a faint active rune. The riverbank uses 125 individual scanned-rock placements with varied scale, rotation and burial. The original Grove/fir silhouettes, clear paths, seasonal puzzles and English interface are retained.
 
 `npm run test:forest` captures three controlled views and records render-frame counters, draw calls and scene statistics. Its short observations are not a representative GPU benchmark. Results are in Verification/Forest_Density_Verification.json.
+
+Canopy update: 2,366 irregular leaf fans and 744 understorey fans fill the existing scanned forest. Seasonal changes preserve anisotropic foliage proportions. Routes and puzzle clearances are retained. Generated foliage texture uses Canvas code; no additional downloaded assets or paid AI media tools.

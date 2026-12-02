@@ -1,0 +1,18 @@
+{
+  "title": "Where the Seasons Rest",
+  "creator": "kelly",
+  "composition_assistance": "OpenAI Codex",
+  "render_tools": [
+    "Python",
+    "NumPy",
+    "FFmpeg/libmp3lame"
+  ],
+  "external_samples": false,
+  "paid_generation": false,
+  "duration_seconds": 120.0,
+  "bpm": 64,
+  "bars": 32,
+  "format": "stereo MP3 128 kbps",
+  "sha256": "b9d7afca1e065c3aa9e5eb27fd2bbc6143a85e8ab40be7618dd895556bac8123",
+  "loop": "Circular note tails and room delays; HTMLAudio loop playback; compressed boundary is browser-dependent."
+}

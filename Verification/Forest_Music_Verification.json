@@ -1,0 +1,32 @@
+{
+  "checks": {
+    "initially_silent": true,
+    "opening_has_no_added_music": true,
+    "decoded_stereo_music_playing": true,
+    "playback_clock_advances": true,
+    "actual_loop_wraps": true,
+    "inventory_ducks_music": true,
+    "closing_bag_restores_music": true,
+    "independent_music_slider": true,
+    "master_sound_off": true,
+    "volume_applies_in_play": true,
+    "background_tab_pauses": true,
+    "return_resumes": true,
+    "volume_preference_persisted": true,
+    "no_page_errors": true
+  },
+  "errors": [],
+  "passed": true,
+  "method": "Real Chrome HTMLAudio playback; loop boundary uses controlled seek; background visibility uses a controlled document.hidden fixture.",
+  "playing": {
+    "paused": false,
+    "time": 2.26,
+    "duration": 120,
+    "volume": 0.47173859798807216,
+    "target": 0.5,
+    "loop": true,
+    "ready": 4,
+    "failed": false,
+    "source": "file:///C:/Users/%EC%A0%95%EA%B0%80%ED%98%84/Documents/Codex/2026-12-01/opengame-game-jam-1-the-fifth/work/music/dist/assets/forest-music.mp3?v=20261202-music"
+  }
+}

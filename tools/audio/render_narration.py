@@ -1,4 +1,4 @@
-"""Slightly quicker English narration; preserve the existing H264 pictures and score.
+"""Natural English narration revision; preserve the existing H264 pictures and score.
 Install: pip install edge-tts==7.4.2 numpy scipy
 Run from workspace root after downloading GitHub's opening_old.mp4 / ending_old.mp4.
 """
@@ -11,8 +11,8 @@ BASE=Path(__file__).resolve().parent;OUT=BASE.parents[1]/'outputs';OUT.mkdir(exi
 sys.path.insert(0,str(BASE/'deps'))
 import edge_tts
 FF='C:/ffmpeg/bin/ffmpeg.exe';PROBE='C:/ffmpeg/bin/ffprobe.exe';SR=48000
-RATE='-38%';VOICE='en-GB-RyanNeural';PITCH='-8Hz'
-FILMS=[{'name':'opening','duration':60,'slot':5,'lines':json.loads((BASE/'OpeningLines.json').read_text()),'old_spoken':46.77},{'name':'ending','duration':48,'slot':6,'lines':json.loads((BASE/'EndingLines.json').read_text()),'old_spoken':33.61}]
+RATE='-15%';VOICE='en-GB-RyanNeural';PITCH='-3Hz'
+FILMS=[{'name':'opening','duration':60,'slot':5,'lines':json.loads((BASE/'OpeningLines.json').read_text()),'old_spoken':42.5835625},{'name':'ending','duration':48,'slot':6,'lines':json.loads((BASE/'EndingLines.json').read_text()),'old_spoken':30.47176}]
 def run(args,**kw):return subprocess.run([str(x) for x in args],check=True,**kw)
 def capture(args):return subprocess.check_output([str(x) for x in args])
 def audio(path,channels=1):return np.frombuffer(capture([FF,'-v','error','-i',path,'-ar',SR,'-ac',channels,'-f','f32le','-']),dtype='<f4').reshape(-1,channels).astype(np.float64)
@@ -35,8 +35,10 @@ async def synthesize():
      await asyncio.sleep(2**attempt)
  await asyncio.gather(*(one(f,i,t) for f in FILMS for i,t in enumerate(f['lines'])))
 def build(f):
+ print("BUILD",f["name"],flush=True)
  count=f['duration']*SR;voice=np.zeros(count);gain=np.full(count,.30);segments=[]
  for i,text in enumerate(f['lines']):
+  print('DECODE',f['name'],i+1,flush=True)
   clip=audio(BASE/f"{f['name']}_{i+1:02}.mp3")[:,0];active=np.flatnonzero(np.abs(clip)>.003)
   assert active.size,'empty speech'
   clip=clip[max(0,int(active[0]-.02*SR)):min(len(clip),int(active[-1]+.08*SR))]
@@ -63,7 +65,9 @@ def build(f):
  assert abs(float(info['format']['duration'])-f['duration'])<.05 and int(v['nb_read_frames'])==f['duration']*24
  unchanged=vhash(dest)==vhash(BASE/(f['name']+'_old.mp4'));assert unchanged
  spoken=sum(s['duration'] for s in segments)
- report={'status':'PASS','file':dest.name,'seconds':f['duration'],'rate':RATE,'previous_rate':'-45%','voice':VOICE,'pitch':PITCH,'video_bitstream_unchanged':unchanged,'full_decode':'PASS','all_words_fit':True,'previous_recorded_spoken_seconds':f['old_spoken'],'spoken_seconds':spoken,'effective_speed_multiplier':f['old_spoken']/spoken,'decoded_true_peak_dbfs':tp,'clipped_samples':0,'music':'Same original deterministic score; tempo unchanged; re-ducked under new voice','music_sha256':sha(BASE/(f['name']+'_music.wav')),'segments':segments,'bytes':dest.stat().st_size,'sha256':sha(dest),'human_listening_verified':False}
+ report={'status':'PASS','file':dest.name,'seconds':f['duration'],'rate':RATE,'previous_rate':'-38%','voice':VOICE,'pitch':PITCH,'video_bitstream_unchanged':unchanged,'full_decode':'PASS','all_words_fit':True,'previous_recorded_spoken_seconds':f['old_spoken'],'spoken_seconds':spoken,'effective_speed_multiplier':f['old_spoken']/spoken,'decoded_true_peak_dbfs':tp,'clipped_samples':0,'music':'Same original deterministic score; tempo unchanged; re-ducked under new voice','music_sha256':sha(BASE/(f['name']+'_music.wav')),'segments':segments,'bytes':dest.stat().st_size,'sha256':sha(dest),'human_listening_verified':False}
  print('DONE',f['name'],'speech',round(spoken,2),'speed',round(f['old_spoken']/spoken,3),flush=True);return report
 if __name__=='__main__':
- asyncio.run(synthesize());reports=[build(f) for f in FILMS];(OUT/'Narration_Speed_Verification.json').write_text(json.dumps(reports,indent=2),encoding='utf-8');print('ALL_PASS',flush=True)
+ cached=all((BASE/f"{f['name']}_{i+1:02}.mp3").is_file() and (BASE/f"{f['name']}_{i+1:02}.json").is_file() and json.loads((BASE/f"{f['name']}_{i+1:02}.json").read_text())=={'text':t,'voice':VOICE,'rate':RATE,'pitch':PITCH} for f in FILMS for i,t in enumerate(f['lines']))
+ if not cached:asyncio.run(synthesize())
+ reports=[build(f) for f in FILMS];(OUT/'Narration_Speed_Verification.json').write_text(json.dumps(reports,indent=2),encoding='utf-8');print('ALL_PASS',flush=True)

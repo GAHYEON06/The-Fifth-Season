@@ -1,3 +1,18 @@
+# Current game rules — local seasons and environmental passages
+
+Chapter 1 is the only guided tutorial. From Chapter 2 onward, there are no destination lights, direction arrows, answer glyphs, recommended season keys, or automatic target-facing shortcuts. H explains controls; it does not restore guidance. Old Guided preferences cannot override this chapter boundary.
+
+Keys 1–4 select a season; selection alone does not transform the scene. With F lantern on, the actual ray hit changes a local 2.6-metre footprint. The river never snaps to a whole crossing band. Keep illuminating water ahead to extend a winter ice path. Unlit surroundings remain unchanged. Old oversized ice saves are clamped to the local footprint; thaw returns the traveler to safe land.
+
+The 17 former symbol-tree targets are now physical passages along the route: growing root bridges, wilting thorn thickets, melting snowdrifts and winter ice over flooded paths. The memory orchard retains its spring–summer–autumn growth sequence. Closed passages block WASD movement. A useful season changes their structure and enables passage; changing a reversible passage again can close it. E beside each letter-stone advances a chapter only after its passages are opened. There are seven chapters ending at the oldest tree. These passages are code-built geometry, not newly downloaded art.
+
+Run `npm test`, `npm run test:browser` and `npm run test:passages` for the current rules. Earlier `qa-polish.mjs` captures document a superseded all-chapter assistance experiment and are not the current acceptance test. Browser fixtures reposition the player for individual obstacles; they do not constitute an unassisted full-route playthrough.
+
+The existing English UI, save/graves, inventory, forest assets and original gameplay music are retained. Opening/ending narration is re-synthesized at RyanNeural -15%, pitch -3Hz; picture tracks and 60/48-second timings remain unchanged.
+
+---
+Previous implementation notes (the current rules above take precedence):
+
 # The Fifth Season
 
 A first-person forest puzzle game by **kelly**, created for OpenGame Game Jam #1.

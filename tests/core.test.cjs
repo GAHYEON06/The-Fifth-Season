@@ -12,7 +12,7 @@ test('17 fixed mixed-season bindings, real tutorial crossing, seven gated chapte
  g.tryMove(9,24.5);assert.equal(g.state.tutorialStep,1);
  g.tryMove(TUTORIAL_STONES[1].x,28);assert.equal(g.state.tutorialStep,2);
  assert.equal(g.tryMove(31.5,28).type,'blocked');assert.equal(g.state.tutorialStep,2);
- g.chooseSeason(3);for(const offset of [-4,3])g.applySeason('water',{x:riverX(28)+offset,z:28});
+ g.chooseSeason(3);for(const offset of [-5,-1,3,5])g.applySeason('water',{x:riverX(28)+offset,z:28});
  assert.equal(g.tryMove(31.5,28).type,'moved');assert.equal(g.state.tutorialStep,3);
  assert.equal(g.interact().type,'chapter-complete');assert.equal(g.state.chapter,1);
  for(let chapter=1;chapter<=5;chapter++){
@@ -23,7 +23,7 @@ test('17 fixed mixed-season bindings, real tutorial crossing, seven gated chapte
    for(const season of seasons){g.chooseSeason(season);const event=g.applySeason(n.id);assert.equal(event.type,'season-applied');}
    assert.ok(g.state.solved.includes(n.id));
   }
-  assert.equal(g.getCompletion(),1);assert.equal(g.guidance().place,"Keeper's letter-stone");
+  assert.equal(g.getCompletion(),1);assert.equal(g.guidance().requiredSeason,null);
   assert.equal(g.interact().type,'chapter-complete');
  }
  g.state.position={x:CHAPTERS[6].x,z:CHAPTERS[6].z};assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);
@@ -79,13 +79,9 @@ test('battery inventory, paused clocks, empty/full item conservation, save valid
  assert.equal(GameCore.load('{broken').state.age,15);
 });
 
-test('guidance picks nearest unfinished binding, then letter; future solutions never advance chapter',async()=>{
- const {GameCore,NODES,CHAPTERS}=await modulePromise;const g=explore(GameCore),future=NODES.find(n=>n.chapter===3);
- g.chooseSeason(future.requiredSeason);g.applySeason(future.id);assert.equal(g.state.chapter,0);
- g.state.chapter=1;g.state.position={x:CHAPTERS[1].x,z:CHAPTERS[1].z};const first=g.guidance();assert.match(first.place,/Root binding/);
- const nearest=NODES.filter(n=>n.chapter===1).sort((a,b)=>Math.hypot(a.x-g.state.position.x,a.z-g.state.position.z)-Math.hypot(b.x-g.state.position.x,b.z-g.state.position.z))[0];
- assert.deepEqual(first.target,{x:nearest.x,z:nearest.z});assert.match(first.action,/Press/);
- g.state.solved.push(...NODES.filter(n=>n.chapter===1).map(n=>n.id));assert.match(g.guidance().action,/press E/);
+test('post-tutorial guidance never reveals a target season, even with old guided saves',async()=>{
+ const {GameCore,CHAPTERS}=await modulePromise;const g=new GameCore();g.state.tutorialStep=2;assert.equal(g.guidance().requiredKey,4);
+ for(let chapter=1;chapter<=6;chapter++){g.state.chapter=chapter;assert.equal(g.guidance().requiredSeason,null);assert.equal(g.guidance().requiredKey,null);assert.doesNotMatch(g.guidance().action,/Press [1-4]|binding|snow-flower/i);assert.doesNotMatch(g.hint(),/Press [1-4]/);}
 });
 
 test('natural vegetation changes age, deduplicate 2m cells and persist alongside node and water footprints',async()=>{
@@ -99,29 +95,22 @@ test('natural vegetation changes age, deduplicate 2m cells and persist alongside
  g.chooseSeason(3);const water={x:riverX(28),z:28};g.applySeason('water',water);assert.ok(g.state.vegetation.some(v=>v.x===water.x&&v.z===water.z));
  const loaded=GameCore.load(g.save());assert.deepEqual(loaded.state.vegetation,g.state.vegetation);assert.equal(loaded.state.age,g.state.age);
  const data=g.toJSON();data.vegetation=Array.from({length:2200},()=>({x:40,z:20,season:2,radius:999}));data.ice=Array.from({length:2200},()=>({x:water.x,z:28,season:3}));
- const capped=GameCore.load(data);assert.equal(capped.state.vegetation.length,2000);assert.equal(capped.state.vegetation[0].radius,8);assert.equal(capped.state.ice.length,2000);
+ const capped=GameCore.load(data);assert.equal(capped.state.vegetation.length,2000);assert.equal(capped.state.vegetation[0].radius,2.6);assert.equal(capped.state.ice.length,2000);
  assert.equal(g.applySeason('flora',{x:Infinity,z:0}).reason,'invalid-point');
 });
 
-test('default easy guidance gives explicit nearest target and memory next key at any distance',async()=>{
- const {GameCore,NODES}=await modulePromise;const g=new GameCore();
- assert.equal(g.state.assist,true);assert.equal(g.state.batteryItems,2);assert.equal(g.state.layoutVersion,2);
- g.state.chapter=2;let guide=g.guidance();assert.ok(guide.requiredKey>=1&&guide.requiredKey<=4);assert.ok(guide.distance>18);assert.match(guide.action,/Press/);
- assert.ok(NODES.some(n=>n.chapter===2&&n.x===guide.target.x&&n.z===guide.target.z));
- g.state.chapter=5;const memory=NODES.find(n=>n.memory);g.state.position={x:memory.x,z:memory.z};
- for(const next of [0,1,2]){guide=g.getGuide();assert.equal(guide.requiredSeason,next);assert.equal(guide.requiredKey,next+1);assert.match(g.hint(),new RegExp(`Press ${next+1}`));g.chooseSeason(next);g.applySeason(memory.id);}
- assert.ok(g.state.solved.includes(memory.id));
- g.state.assist=false;g.state.chapter=2;g.state.position={x:7.8,z:28};assert.equal(g.guidance().requiredKey,null);
+test('every mode freezes only the illuminated footprint and migrates oversized old ice',async()=>{
+ const {GameCore,riverX,ICE_RADIUS}=await modulePromise,cx=riverX(28);
+ for(const assist of [true,false]){const g=new GameCore();g.state.assist=assist;g.chooseSeason(3);const p={x:cx-5,z:28};g.applySeason('water',p);assert.equal(g.state.ice[0].x,p.x);assert.equal(g.state.ice[0].radius,ICE_RADIUS);assert.equal(g.isFrozenAt(cx+4,28),false);assert.equal(g.tryMove(31.5,28).type,'blocked');const raw=g.toJSON();raw.ice[0].radius=10;assert.equal(GameCore.load(raw).state.ice[0].radius,ICE_RADIUS);}
 });
 
-test('easy freezes one full crossing band, explore keeps local ice, saved radii match collision',async()=>{
- const {GameCore,riverX}=await modulePromise;const cx=riverX(28),g=new GameCore();
- g.state.tutorialStep=2;g.chooseSeason(3);g.applySeason('water',{x:cx-5.5,z:28});
- assert.equal(g.state.ice[0].x,cx);assert.equal(g.state.ice[0].radius,10);assert.equal(g.tryMove(31.5,28).type,'moved');
- const loaded=GameCore.load(g.save());assert.equal(loaded.state.ice[0].radius,10);assert.equal(loaded.isFrozenAt(cx+5.9,28),true);
- g.chooseSeason(0);g.applySeason('water',{x:cx+5,z:28});assert.equal(g.isFrozenAt(cx-5,28),false);
- const hard=explore(GameCore);hard.chooseSeason(3);hard.applySeason('water',{x:cx-5.5,z:28});
- assert.equal(hard.state.ice[0].radius,5);assert.equal(hard.state.ice[0].x,cx-5.5);assert.equal(hard.tryMove(31.5,28).type,'blocked');
+test('physical seasonal obstacles block actual steps, open in useful seasons and can close again',async()=>{
+ const {GameCore,OBSTACLES}=await modulePromise;
+ for(const o of OBSTACLES){const g=new GameCore();g.state.chapter=o.chapter;const before={x:o.x-o.dx*1.5,z:o.z-o.dz*1.5},after={x:o.x+o.dx*1.5,z:o.z+o.dz*1.5};g.state.position={...before};g.state.safe={...before};assert.equal(g.tryMove(after.x,after.z).reason,'obstacle',o.id);
+ for(const season of o.memory?[0,1,2]:[o.requiredSeason]){g.chooseSeason(season);g.applySeason(o.id);}
+ assert.equal(g.isObstacleOpen(o.id),true,o.id);assert.equal(g.tryMove(after.x,after.z).type,'moved',o.id);
+ if(!o.memory){g.state.position={...before};g.chooseSeason((o.requiredSeason+2)%4);g.applySeason(o.id);assert.equal(g.isObstacleOpen(o.id),false);assert.equal(g.tryMove(after.x,after.z).reason,'obstacle');}
+ }
 });
 
 test('easy conserves battery, rewards completed chapters and preserves mode through rebirth',async()=>{

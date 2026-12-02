@@ -18,7 +18,7 @@ Three.js0.187.0(MIT)로3D를 표시하고 esbuild0.28.2(MIT)로 앱을 로컬 �
 
 ## 음성과 음악
 
-영어 남성 나레이션은 edge-tts7.4.2를 통해 Microsoft Edge 온라인TTS의 **en-GB-RyanNeural**, 속도−38%·피치−8Hz로 제작했습니다. 표준 합성 음성이며 특정 인물의 복제나 실제 성우 녹음이 아닙니다. 음성 파일을 재생할 때 온라인TTS에 접속하지 않습니다. 음성에 CC0라이선스가 있다고 주장하지 않습니다.
+영어 남성 나레이션은 edge-tts7.4.2를 통해 Microsoft Edge 온라인TTS의 **en-GB-RyanNeural**, 속도−15%·피치−3Hz로 제작했습니다. 표준 합성 음성이며 특정 인물의 복제나 실제 성우 녹음이 아닙니다. 음성 파일을 재생할 때 온라인TTS에 접속하지 않습니다. 음성에 CC0라이선스가 있다고 주장하지 않습니다.
 
 오리지널 음악 A Light Kept Warm은 Codex가 보조 작성한 악보·DSP코드를 NumPy/SciPy로 로컬 렌더했습니다. 외부 음악·샘플·음악 생성 모델을 사용하지 않았습니다. 펠트 피아노·절제된 뮤직박스·작은 스트링 패드이며 오프닝60초·엔딩48초로 확장했습니다. FFmpeg로 영상·음성을 편집했습니다. 기존 MP4의 영상 스트림을 유지해 느린 음성만 교체했습니다. 화면은 정지 삽화 컷이며 연속 인물 동작을 생성한 영상이 아닙니다.
 
@@ -39,13 +39,18 @@ Poly Haven CC0 tree_small_02, fir_sapling, rock_moss_set_01, Lantern_01 및 fore
 
 [Kena: Bridge of Spirits 공식 소개](https://emberlab.com/bridge/)는 이야기 중심의 탐험과 숲의 복원을 설명합니다. [Sky 공식 지도 도움말](https://thatgamecompany.helpshift.com/hc/en/17-sky-children-of-the-light/faq/1104-what-is-the-sky-map/)는 현재 위치·퀘스트·지역 정보를 구분하고 일부 수집 요소는 정확한 점 대신 일반 영역으로 안내합니다. 본 프로젝트에서는 길 찾기 부담을 줄이면서 숲 탐색을 유지하는 설계 참고로 해석합니다. 두 상업게임의 아트·캐릭터·지도·모델·음악은 가져오지 않았습니다.
 
-최신 목소리 속도는 실제 최종 나레이션 manifest와 MP4를 기준으로 합니다. 이전 −45% 버전과 새 −38% 버전을 혼동하지 않도록 최종 교체 후 파일 해시와 함께 기록합니다.
+최신 목소리 속도는 실제 최종 나레이션 manifest와 MP4를 기준으로 합니다. 현재 −15%/−3Hz와 이전 −38%/−8Hz 및 −45% 음성을 파일 해시로 구분합니다.
 
-최신 음성 교체는 기존 무료 edge-tts/Microsoft RyanNeural 경로로20문장을 새로 합성하고 기존 원본 음악과 믹스했습니다. 속도−38%·피치−8Hz,실제 음성42.58356초/30.47176초이며 새 유료 도구는 사용하지 않았습니다. 영상 비트스트림은 원본과 같습니다.
+최신 음성 교체는 기존 무료 edge-tts/Microsoft RyanNeural 경로로20문장을 새로 합성하고 기존 원본 음악과 믹스했습니다. 속도−15%·피치−3Hz,실제 음성31.48004초/22.69608초이며 새 유료 도구는 사용하지 않았습니다. 영상 비트스트림은 원본과 같습니다.
 
 ## 스캔 숲 복원과 영어 전용 화면
 
-최신시각버전은기존Poly Haven CC0 스캔Grove숲의나무·바위·잎알파를복원합니다. 둥근구체/솜방울형나무를최종스타일로사용하지않습니다. UI·설정·도움말·편지·크레딧은영어전용으로정리하며최신RyanNeural−38%/−8Hz오디오를그대로유지합니다. 이번정리에서새상업게임아트나새AI그림을추가하지않습니다.
+최신시각버전은기존Poly Haven CC0 스캔Grove숲의나무·바위·잎알파를복원합니다. 둥근구체/솜방울형나무를최종스타일로사용하지않습니다. UI·설정·도움말·편지·크레딧은영어전용으로정리하며최신RyanNeural−15%/−3Hz오디오를그대로유지합니다. 이번정리에서새상업게임아트나새AI그림을추가하지않습니다.
 
 
 Additional material precision: the original tree/fir/rock normal textures are retained. Official CC0 forest_ground_04 normal and roughness maps are embedded at 512px; exact CDN URLs, hashes and conversion records are in assets/detail-manifest.json. No commercial-game artwork is used.
+
+
+최신 나레이션: Microsoft 표준 RyanNeural,속도−15%·피치−3Hz로20문장을 합성한 캐시를 사용했습니다. 이전−38%/−8Hz보다 자연스러운 높이와 빠르기를 목표로 하며 실제 청취 선호도 평가 완료를 뜻하지 않습니다. H.264영상은 정확히 보존하고60초/48초·24fps·전체디코드·문장슬롯·클리핑0 검사를 통과했습니다. 실제 수치는 Verification/Narration_Speed_Verification.json을 기준으로 합니다. 외부유료도구나음성복제를 사용하지 않았습니다.
+
+Current gameplay restores local lantern-only seasonal footprints (2.6m) and Chapter 1-only guidance. Seventeen code-built environmental passages replace the former symbol-tree puzzle presentation; root bridges, thorns, snowdrifts and flooded paths have actual movement collision. No new external art, samples or paid generation were used for these passages. Earlier all-chapter Guided UI and broad 10m ice-band descriptions are superseded. See Season_Intent_Verification.json and Passage_Visual_Verification.json for controlled browser checks and their limits.

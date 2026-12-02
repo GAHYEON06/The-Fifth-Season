@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {models} from '../assets/model-data.js';
 import {groundURL} from '../assets/ground-data.js';
 import {detailData} from '../assets/detail-data.js';
-import {NODES,CHAPTERS,TUTORIAL_STONES,riverX,isWater} from './core.js';
+import {NODES,OBSTACLES,CHAPTERS,TUTORIAL_STONES,LIGHT_RADIUS,riverX,isWater} from './core.js';
 
 const palette=[0x83b46e,0x3f874b,0xd98b38,0xd3e2df];
 const loader=new GLTFLoader();
@@ -107,19 +107,52 @@ export async function createWorld(scene){
 
  const puzzleMeshes=new Map(),puzzleData=[];
  function symbol(season){const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#192c20';ctx.beginPath();ctx.arc(64,64,58,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e8cf87';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#fff0c5';ctx.font='bold 65px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(['✿','☀','❧','❄'][season]||'↻',64,67);const t=new THREE.CanvasTexture(c);return new THREE.SpriteMaterial({map:t,depthTest:true});}
- for(const n of NODES){const root=new THREE.Group();root.position.set(n.x,0,n.z);root.userData.targetId=n.id;const plant=tree.clone(true);plant.scale.multiplyScalar(n.memory?.42:.26);plant.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.userData.targetId=n.id;}});root.add(plant);const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.75,.9,.45,9),stone);pedestal.position.y=.225;root.add(pedestal);const badge=new THREE.Sprite(symbol(n.requiredSeason));badge.position.set(0,2.7,0);badge.scale.set(1.05,1.05,1);root.add(badge);group.add(root);puzzleMeshes.set(n.id,root);puzzleData.push({node:n,root,plant});}
+ // Physical seasonal passages, with no answer glyphs or decorative switch trees.
+ for(const n of OBSTACLES){
+  const root=new THREE.Group();root.position.set(n.x,0,n.z);root.rotation.y=Math.atan2(n.dx,n.dz);root.userData.targetId=n.id;
+  const moving=new THREE.Group();root.add(moving);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(n.halfWidth*2,.1,1.8),mat(n.kind==='flooded-path'?0x294e50:0x302d23));base.position.y=.015;root.add(base);
+  if(n.kind.includes('roots')||n.kind==='root-bridge'){
+   for(let i=0;i<9;i++){const x=-3.8+i*.95,curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,.05,-1.1),new THREE.Vector3(x+.18,.3,-.35),new THREE.Vector3(x-.12,.32,.4),new THREE.Vector3(x,.06,1.1)]);const o=new THREE.Mesh(new THREE.TubeGeometry(curve,10,.14,5,false),mat(i%2?0x667645:0x7f764e));moving.add(o);}
+  }else if(n.kind==='thorns'){
+   for(let i=0;i<23;i++){const x=-4+i*.36+(rng()-.5)*.22,height=1.2+rng()*1.5,lean=(rng()-.5)*1.1;
+    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,0,(rng()-.5)*.5),new THREE.Vector3(x+lean,.45+height*.2,-.18),new THREE.Vector3(x-lean*.4,height*.7,.2),new THREE.Vector3(x+lean*.8,height,.05)]);
+    const vineMaterial=bark.clone();vineMaterial.color.setHex(0x556044);moving.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,.045+rng()*.03,6,false),vineMaterial));
+    for(let k=0;k<3;k++){const thorn=new THREE.Mesh(new THREE.ConeGeometry(.035,.17,5),bark.clone());thorn.position.set(x+lean*.2,.4+k*height*.25,0);thorn.rotation.z=(k%2?1:-1)*.9;moving.add(thorn);}
+    if(i%2===0){const leaf=new THREE.Mesh(crownParts[0].geometry,crownMat.clone());leaf.position.set(x+lean*.3,height*.6,0);leaf.scale.set(.38,.35,.38);leaf.rotation.y=rng()*3;moving.add(leaf);}
+   }
+   base.visible=false;
+  }else if(n.kind==='snowdrift'){
+   for(let i=0;i<7;i++){const snow=new THREE.Mesh(new THREE.SphereGeometry(1,10,7),mat(0xdde7e1));snow.scale.set(.85,1.1+(i%3)*.3,.8);snow.position.set(-3.6+i*1.2,.35,0);moving.add(snow);}
+  }else{
+   const ice=new THREE.Mesh(new THREE.BoxGeometry(8.4,.08,1.8),new THREE.MeshStandardMaterial({color:0xbbe5e3,roughness:.22,metalness:.12}));ice.position.y=.1;moving.add(ice);
+  }
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(8.4,2.8,1.8),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=1.2;root.add(hit);
+  root.traverse(o=>{if(o.isMesh)o.userData.targetId=n.id;});group.add(root);puzzleMeshes.set(n.id,root);puzzleData.push({node:n,root,moving,base,openness:0});
+ }
+ // Low-cost invisible picking volumes let the lantern actually hit forest trees above the horizon.
+ const floraMeshes=[];const pickPositions=[...trees,...firs,...farTrees,...farFirs,...saplings,...trunks];
+ const pick=new THREE.InstancedMesh(new THREE.CylinderGeometry(1.7,1.1,12,5),new THREE.MeshBasicMaterial({visible:false}),pickPositions.length);
+ pickPositions.forEach((p,i)=>{dummy.position.set(p.x,6*p.s,p.z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(p.s);dummy.updateMatrix();pick.setMatrixAt(i,dummy.matrix);});pick.userData.targetId='flora';group.add(pick);floraMeshes.push(pick);
+
  const guide=new THREE.Group();const guideOrbs=[];for(let i=0;i<8;i++){const o=new THREE.Mesh(new THREE.SphereGeometry(.045,6,4),new THREE.MeshBasicMaterial({color:0xffdd94}));guide.add(o);guideOrbs.push(o);}group.add(guide);guide.visible=false;let guideTarget=null;
  const guideStones=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0xb7ad7b,emissive:0x7d6030,emissiveIntensity:.2,roughness:1}),14);guideStones.visible=false;guideStones.frustumCulled=false;group.add(guideStones);
  const particlesGeo=new THREE.BufferGeometry(),particlePos=[];for(let i=0;i<110;i++)particlePos.push(-20+rng()*135,1+rng()*13,-45+rng()*190);particlesGeo.setAttribute('position',new THREE.Float32BufferAttribute(particlePos,3));const particles=new THREE.Points(particlesGeo,new THREE.PointsMaterial({color:0xffefbe,size:.06,transparent:true,opacity:.65}));group.add(particles);
- function applySeason(point,season,radius=8){if(!point)return;const z=point.z??point.y;for(const batch of seasonal){let dirty=false;batch.positions.forEach((p,i)=>{if(Math.hypot(p.x-point.x,p.z-z)<radius){const color=new THREE.Color(batch.leaves||batch.mesh.material.name===''?palette[season]:season===3?0xb6bcb0:0xffffff);if(batch.evergreen&&season!==3)color.set(0x7a9d6d);batch.mesh.setColorAt(i,color);if(batch.leaves&&!batch.evergreen){const coverage=season===3?.05:season===2?.7:1;dummy.position.set(p.x,p.y||0,p.z);dummy.rotation.set(0,p.angle||0,0);dummy.scale.set((p.s||1)*(p.sx||1)*coverage,(p.s||1)*(p.sy||1)*coverage,(p.s||1)*(p.sz||1)*coverage);dummy.updateMatrix();batch.mesh.setMatrixAt(i,dummy.matrix);batch.mesh.instanceMatrix.needsUpdate=true;}dirty=true;}});if(dirty&&batch.mesh.instanceColor)batch.mesh.instanceColor.needsUpdate=true;}}
+ function applySeason(point,season,radius=LIGHT_RADIUS){if(!point)return;const z=point.z??point.y;for(const batch of seasonal){let dirty=false;batch.positions.forEach((p,i)=>{if(Math.hypot(p.x-point.x,p.z-z)<radius){const color=new THREE.Color(batch.leaves||batch.mesh.material.name===''?palette[season]:season===3?0xb6bcb0:0xffffff);if(batch.evergreen&&season!==3)color.set(0x7a9d6d);batch.mesh.setColorAt(i,color);if(batch.leaves&&!batch.evergreen){const coverage=season===3?.05:season===2?.7:1;dummy.position.set(p.x,p.y||0,p.z);dummy.rotation.set(0,p.angle||0,0);dummy.scale.set((p.s||1)*(p.sx||1)*coverage,(p.s||1)*(p.sy||1)*coverage,(p.s||1)*(p.sz||1)*coverage);dummy.updateMatrix();batch.mesh.setMatrixAt(i,dummy.matrix);batch.mesh.instanceMatrix.needsUpdate=true;}dirty=true;}});if(dirty&&batch.mesh.instanceColor)batch.mesh.instanceColor.needsUpdate=true;}}
 
  let elapsed=0,lastWater=-1;
- function update(dt,core){elapsed+=dt;waterClock.value=elapsed;const state=core?.state||core||{};tutorialStones.forEach((o,i)=>{const active=state.chapter===0&&state.tutorialStep===i;o.material.emissive.setHex(0x684a22);o.material.emissiveIntensity=active?.18:0;o.userData.rune.material.opacity=active?.65:0;});for(const p of puzzleData){const season=state.nodeSeasons?.[p.node.id]??0;p.plant.traverse(o=>{if(o.isMesh&&/leav|twig/i.test(o.material.name)){o.material.color.setHex(palette[season]);o.visible=season!==3||p.node.memory;}});p.root.userData.solved=state.solved?.includes(p.node.id)||false;}
+ function update(dt,core){elapsed+=dt;waterClock.value=elapsed;const state=core?.state||core||{};tutorialStones.forEach((o,i)=>{const active=state.chapter===0&&state.tutorialStep===i;o.material.emissive.setHex(0x684a22);o.material.emissiveIntensity=active?.18:0;o.userData.rune.material.opacity=active?.65:0;});for(const p of puzzleData){const open=core?.isObstacleOpen?.(p.node.id)||false;p.openness=THREE.MathUtils.lerp(p.openness,open?1:0,1-Math.exp(-dt*6));const t=p.openness;
+   if(p.node.kind==='thorns'){p.moving.scale.y=1-t*.94;p.moving.traverse(o=>{if(o.isMesh)o.material.color.setHex(open?0x8b744a:0x65734f);});}
+   else if(p.node.kind==='snowdrift'){p.moving.scale.y=Math.max(.015,1-t);p.base.material.color.setHex(open?0x586451:0xabbcb6);}
+   else if(p.node.kind==='flooded-path'){p.moving.scale.y=Math.max(.001,t);p.moving.visible=t>.01;p.base.material.color.setHex(open?0xa5cfd2:0x294e50);}
+   else {p.moving.scale.z=.08+t*.92;p.moving.position.y=-.12+t*.12;if(p.node.memory&&!open){const stage=state.sequence?.[p.node.id]||0;p.moving.scale.z=.08+stage*.2;}}
+   p.root.userData.open=open;
+  }
   if(elapsed-lastWater>.25){lastWater=elapsed;const colors=waterGeo.attributes.color;for(let i=0;i<wp.length/3;i++){const frozen=core?.isFrozenAt?.(wp[i*3],wp[i*3+2]);const c=new THREE.Color(frozen?0xb8e7e8:0x356c6c);if(!frozen)c.multiplyScalar(.94+Math.sin(elapsed*1.3+wp[i*3+2]*2)*.06);colors.setXYZ(i,c.r,c.g,c.b);}colors.needsUpdate=true;}
   if(guide.visible&&guideTarget){const p=state.position||{x:7.8,z:28},dx=guideTarget.x-p.x,dz=(guideTarget.z??guideTarget.y)-p.z,len=Math.hypot(dx,dz);guideOrbs.forEach((o,i)=>{const a=elapsed*.35+i*.785;o.position.set(Math.cos(a)*.5,.75+(i%3)*.18+Math.sin(elapsed+i)*.1,Math.sin(a)*.5);});for(let i=0;i<14;i++){const d=Math.min(len,1.3+i*1.5);dummy.position.set(p.x+dx/(len||1)*d,.045,p.z+dz/(len||1)*d);dummy.rotation.set(0,i,0);dummy.scale.set(.12,.04,.17);dummy.updateMatrix();guideStones.setMatrixAt(i,dummy.matrix);}guideStones.instanceMatrix.needsUpdate=true;}particles.rotation.y=Math.sin(elapsed*.035)*.025;
  }
  function setGuide(target,visible=true){guideTarget=target;guide.visible=!!target&&visible;guideStones.visible=guide.visible;if(target)guide.position.set(target.x,0,target.z??target.y);}
  function dispose(){scene.remove(group);group.traverse(o=>{o.geometry?.dispose();if(o.material){for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});groundTexture.dispose();groundNormal.dispose();groundRoughness.dispose();leafTexture.dispose();contactTexture.dispose();}
  const forestStats=Object.freeze({originalTreeInstances:trees.length+firs.length+trunks.length,addedBackgroundTrees:farTrees.length+farFirs.length,backgroundTrees:farTrees.length+farFirs.length,backgroundBroadleaf:farTrees.length,backgroundFirs:farFirs.length,backgroundLayers:4,backgroundBands:Object.freeze(['north z112..204','south z-85..-38','west x-62..-13','east x88..153']),mediumSaplings:saplings.length,canopyLeafFans:crowns.length,understoreyClusters:shrubs.length,scannedTutorialRocks:true,tutorialScannedRocks:true,tutorialRockCount:tutorialStones.length,shoreScannedRocks:rockPositions.length,sourceScannedAssets:Object.freeze(['tree_small_02','fir_sapling','rock_moss_set_01','Lantern_01']),geometryLayout:'Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added'});
- return {waterMeshes,puzzleMeshes,update,setGuide,lantern,groundHeight,applySeason,dispose,forestStats};
+ return {seasonColors:()=>seasonal.flatMap(b=>b.positions.map((p,i)=>{const c=new THREE.Color();b.mesh.getColorAt(i,c);return {x:p.x,z:p.z,color:c.getHex()};})),guideVisible:()=>guide.visible,waterMeshes,floraMeshes,puzzleMeshes,update,setGuide,lantern,groundHeight,applySeason,dispose,forestStats};
 }

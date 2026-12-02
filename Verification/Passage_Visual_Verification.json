@@ -1,0 +1,27 @@
+{
+  "checks": {
+    "root-bridge_ray_and_animation": true,
+    "root-bridge_no_answer_glyphs": true,
+    "thorns_ray_and_animation": true,
+    "thorns_no_answer_glyphs": true,
+    "snowdrift_ray_and_animation": true,
+    "snowdrift_no_answer_glyphs": true,
+    "flooded-path_ray_and_animation": true,
+    "flooded-path_no_answer_glyphs": true,
+    "opening_new_narration_and_normal_playback": true,
+    "ending_new_narration_and_normal_playback": true,
+    "no_page_errors": true
+  },
+  "errors": [],
+  "passed": true,
+  "opening": {
+    "src": "file:///C:/Users/%EC%A0%95%EA%B0%80%ED%98%84/Documents/Codex/2026-12-01/opengame-game-jam-1-the-fifth/work/voice/dist/assets/opening.mp4?v=20261202-narration15",
+    "duration": 60,
+    "rate": 1
+  },
+  "ending": {
+    "src": "file:///C:/Users/%EC%A0%95%EA%B0%80%ED%98%84/Documents/Codex/2026-12-01/opengame-game-jam-1-the-fifth/work/voice/dist/assets/ending.mp4?v=20261202-narration15",
+    "duration": 48,
+    "rate": 1
+  }
+}

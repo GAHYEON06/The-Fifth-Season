@@ -7,8 +7,9 @@
     "build": "node tools/build.mjs",
     "test": "node --test tests/core.test.cjs",
     "serve": "node tools/serve.mjs",
-    "test:browser": "node tools/qa-polish.mjs",
-    "test:forest": "node tools/qa-forest.mjs"
+    "test:browser": "node tools/qa-intent.mjs",
+    "test:forest": "node tools/qa-forest.mjs",
+    "test:passages": "node tools/qa-passages.mjs"
   },
   "dependencies": {
     "esbuild": "0.28.2",

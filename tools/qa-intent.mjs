@@ -24,14 +24,14 @@ try{
  await page.screenshot({path:out+'Local_Season_Stream.png'});
  await page.keyboard.down('KeyW');await page.waitForTimeout(5400);await page.keyboard.up('KeyW');check('actual_WASD_extends_local_ice_and_crosses',await page.evaluate(cx=>window.__test.core.state.position.x>cx+6,riverX(28)));
  for(const o of OBSTACLES){
-  await page.evaluate(({o,nodes})=>{const t=window.__test,v=t.core.toJSON();v.chapter=o.chapter;v.solved=[];v.sequence={};v.age=15;v.cycleStep=0;v.lanternOn=false;v.phase='playing';v.position={x:o.x-o.dx*1.7,z:o.z-o.dz*1.7};v.safe={...v.position};v.nodeSeasons=Object.fromEntries(nodes.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4]));t.setCore(v);t.aimAt(o.x,.7,o.z);}, {o,nodes:NODES});await page.waitForTimeout(250);
+  await page.evaluate(({o,nodes})=>{const t=window.__test,v=t.core.toJSON();v.chapter=o.chapter;v.solved=[];v.sequence={};v.age=15;v.cycleStep=0;v.lanternOn=false;v.phase='playing';v.position={x:o.x-o.dx*1.7,z:o.z-o.dz*1.7};v.safe={...v.position};v.nodeSeasons=Object.fromEntries(nodes.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4]));t.setCore(v);t.aimAt(o.x,o.kind.includes('root')?.18:.7,o.z);}, {o,nodes:NODES});await page.waitForTimeout(250);
   check(o.id+'_no_guides',!await page.locator('#direction').isVisible()&&!await page.locator('#focus-button').isVisible()&&!await page.locator('#suggested-season').isVisible()&&!await page.evaluate(()=>window.__test.world.guideVisible()));
   const camera=await page.evaluate(()=>window.__test.camera.quaternion.toArray());await page.keyboard.press('Space');await page.keyboard.press('KeyR');await page.keyboard.press('KeyH');await page.waitForTimeout(100);await page.keyboard.press('Escape');
   check(o.id+'_help_does_not_restore_guides',!await page.locator('#direction').isVisible()&&JSON.stringify(camera)===JSON.stringify(await page.evaluate(()=>window.__test.camera.quaternion.toArray())));
   await page.keyboard.down('KeyW');await page.waitForTimeout(650);await page.keyboard.up('KeyW');
   let distance=await page.evaluate(o=>{const p=window.__test.core.state.position;return (p.x-o.x)*o.dx+(p.z-o.z)*o.dz;},o);check(o.id+'_blocks_WASD',distance<-.6);
   if(o.kind==='thorns'&&o.chapter===1)await page.screenshot({path:out+'Season_Thorns_Blocked.png'});
-  await page.evaluate(o=>window.__test.aimAt(o.x,.7,o.z),o);await page.keyboard.press('KeyF');
+  await page.evaluate(o=>window.__test.aimAt(o.x,o.kind.includes('root')?.18:.7,o.z),o);await page.keyboard.press('KeyF');
   for(const season of o.memory?[0,1,2]:[o.requiredSeason]){await page.keyboard.press('Digit'+(season+1));await page.waitForFunction(({id,season})=>window.__test.core.state.nodeSeasons[id]===season,{id:o.id,season});}
   await page.waitForFunction(id=>window.__test.core.isObstacleOpen(id),o.id);await page.waitForTimeout(600);
   if(o.kind==='thorns'&&o.chapter===1)await page.screenshot({path:out+'Season_Thorns_Open.png'});

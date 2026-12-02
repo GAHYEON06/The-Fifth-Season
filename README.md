@@ -1,3 +1,11 @@
+## Organic passage art update
+
+Bramble canes now branch, taper and arch through neighboring plants instead of repeating solid spikes. Individual serrated, folded leaves change tone gradually; autumn leaves detach and settle on the ground, winter keeps the woody skeleton, and new spring leaves unfurl. Vines bend independently at their roots instead of squashing the whole hedge.
+
+Root passages use continuous knotted/tapered wood, lateral rootlets, uneven soil collars, subtle moss vertex tint and the existing scanned tree bark albedo/normal/roughness maps. An irregular soil patch replaces the mounting rectangle. A per-vertex growth attribute reveals root tips progressively without stretching their bark UVs. Roots are batched per passage and fine twigs use fewer segments to reduce rendering cost. No new external art, paid image model or audio change was used.
+
+The local lantern footprint, Chapter 1-only hints, collision, saves and seasonal puzzle rules are unchanged. `npm run test:organic` covers controlled seasonal rays, render state, collisions and screenshots; it is not an unassisted full-route or long GPU benchmark.
+
 # Current game rules — local seasons and environmental passages
 
 Chapter 1 is the only guided tutorial. From Chapter 2 onward, there are no destination lights, direction arrows, answer glyphs, recommended season keys, or automatic target-facing shortcuts. H explains controls; it does not restore guidance. Old Guided preferences cannot override this chapter boundary.
@@ -77,3 +85,5 @@ Canopy update: 2,366 irregular leaf fans and 744 understorey fans fill the exist
 
 
 Gameplay music: **Where the Seasons Rest**, an original 120-second instrumental loop (64 BPM). Begins after user interaction; plays throughout all chapters, ducks to 22% while menus/bag are open, fades out for opening/ending/title, pauses when the tab is hidden. Settings → Music volume is persisted independently from narration; Music & narration is the master switch. `tools/compose-forest.py` regenerates `dist/assets/forest-music.mp3` with Python/NumPy/FFmpeg; no runtime music service, external samples or paid generation. Browser MP3 loop boundaries depend on the browser; sample-accurate playback is not claimed.
+
+The adjoining trail now reuses the forest-floor albedo/normal/roughness maps with soft opacity edges, replacing its solid pale strip. This is a surface rendering change; route coordinates and water collision are unchanged.

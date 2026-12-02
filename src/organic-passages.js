@@ -1,0 +1,123 @@
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Continuous tapered wood, branching silhouettes and individual leaves.
+// Existing CC0 scanned bark maps are supplied by world.js; no new external assets.
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function wood(points,radius,rng,moss=false){
+ const curve=new THREE.CatmullRomCurve3(points),segments=radius<.012?5:radius<.03?10:radius<.08?18:32,sides=radius<.03?5:8;
+ const geo=new THREE.TubeGeometry(curve,segments,1,sides,false),p=geo.attributes.position,uv=geo.attributes.uv,colors=[];
+ for(let i=0;i<=segments;i++){
+  const t=i/segments,c=curve.getPointAt(t),taper=radius*(.10+.90*Math.pow(1-t,.68));
+  for(let j=0;j<=sides;j++){
+   const k=i*(sides+1)+j,q=V(p.getX(k),p.getY(k),p.getZ(k)).sub(c);
+   const knotted=1+.075*Math.sin(t*27+j*2.3)+.035*Math.sin(t*61+j*1.7);
+   q.multiplyScalar(taper*knotted);p.setXYZ(k,c.x+q.x,c.y+q.y,c.z+q.z);
+   uv.setXY(k,j/sides*1.5,t*curve.getLength()*1.2);
+   const green=moss&&q.y>0?(.15+.14*Math.sin(t*19+j)):.0;
+   colors.push(1-green*.5,1-green*.12,.92-green*.6);
+  }
+ }
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();geo.userData={segments,sides};return geo;
+}
+function leafGeometry(){
+ const positions=[],uvs=[],indices=[],rows=12;
+ for(let i=0;i<=rows;i++){
+  const t=i/rows,width=Math.pow(Math.sin(Math.PI*t),.8)*.055*(i%2?.87:1);
+  for(const side of [-1,0,1]){positions.push(width*side,t*.18,Math.sin(Math.PI*t)*(.014-Math.abs(side)*.018));uvs.push((side+1)/2,t);}
+  if(i){const a=(i-1)*3;for(let j=0;j<2;j++)indices.push(a+j,a+j+3,a+j+1,a+j+1,a+j+3,a+j+4);}
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();return g;
+}
+function leafMap(){
+ const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,128,0);g.addColorStop(0,'#82926c');g.addColorStop(.47,'#d2d7ac');g.addColorStop(.51,'#acb88a');g.addColorStop(1,'#87936c');x.fillStyle=g;x.fillRect(0,0,128,256);
+ x.strokeStyle='#71815f';x.globalAlpha=.5;x.lineWidth=.8;x.beginPath();x.moveTo(64,0);x.lineTo(64,256);x.stroke();
+ for(let i=0;i<11;i++){const y=15+i*23;x.beginPath();x.moveTo(64,y);x.lineTo(5,y+30);x.moveTo(64,y);x.lineTo(123,y+30);x.stroke();}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+function soilPatch(rng){
+ const s=new THREE.Shape();for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,r=1+(rng()-.5)*.12,x=Math.cos(a)*4.5*r,y=Math.sin(a)*1.0*r;i?s.lineTo(x,y):s.moveTo(x,y);}
+ const g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);
+ const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),gradient=x.createRadialGradient(64,64,12,64,64,64);gradient.addColorStop(0,'#191e18');gradient.addColorStop(.6,'#30352a');gradient.addColorStop(1,'#64634a');x.fillStyle=gradient;x.fillRect(0,0,128,128);
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+ const uv=g.attributes.uv,p=g.attributes.position;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/9+.5,p.getZ(i)/2+.5);
+ const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:tex,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));mesh.position.y=.023;return mesh;
+}
+export function createOrganicPassage(kind,{barkMaterial,rng}){
+ const group=new THREE.Group(),plants=[],roots=[],leaves=[],dummy=new THREE.Object3D();
+ const bark=barkMaterial.clone();bark.color.setHex(0xbdb9a4);bark.roughness=.97;bark.vertexColors=true;bark.normalScale?.set(.65,.65);for(const name of ['map','normalMap','roughnessMap'])if(bark[name]){bark[name]=bark[name].clone();bark[name].wrapS=bark[name].wrapT=THREE.RepeatWrapping;bark[name].needsUpdate=true;}
+ const stemsMaterial=bark.clone(),leafMaterial=new THREE.MeshStandardMaterial({map:leafMap(),color:0x99aa69,roughness:.93,side:THREE.DoubleSide});
+ let branchCount=0;
+ if(kind==='thorns'){
+  const centers=[-3.95,-3.3,-2.5,-1.9,-1.1,-.4,.3,1.15,1.8,2.6,3.4,4.0];
+  for(let i=0;i<centers.length;i++){
+   const plant=new THREE.Group();plant.position.set(centers[i]+(rng()-.5)*.35,-.065,(rng()-.5)*.85);group.add(plant);plants.push({group:plant,lean:(i%2?1:-1)*(1.23+rng()*.18),twist:(rng()-.5)*.45});
+   const geometries=[];
+   for(let j=0;j<3;j++){
+    const height=j===2?.7+rng()*.55:1.05+rng()*.85,dx=j===2?(i%2?1:-1)*(1.2+rng()*.9):(rng()-.5)*2.3,dz=(rng()-.5)*1.1;
+    const pts=[V((rng()-.5)*.4,-.08,0),V(dx*.25,height*.48,dz*.4),V(dx*.8,height,dz),V(dx+.15,height*(.38+rng()*.22),dz+.25)];
+    geometries.push(wood(pts,.027+rng()*.017,rng));branchCount++;
+    const curve=new THREE.CatmullRomCurve3(pts);
+    for(let k=0;k<3;k++){
+     const at=curve.getPoint(.28+k*.21),tip=at.clone().add(V((rng()-.5)*.7,.12+rng()*.28,(rng()-.5)*.45));
+     geometries.push(wood([at,at.clone().lerp(tip,.5).add(V(0,.10,0)),tip],.011+rng()*.008,rng));branchCount++;
+     for(let l=0;l<4;l++){const pos=at.clone().lerp(tip,(l+.6)/4);leaves.push({plant,position:pos,angle:rng()*6.28,tilt:(rng()-.5)*1.6,size:.9+rng()*.6,seed:rng()});}
+    }
+    for(let k=0;k<7;k++){
+     const at=curve.getPoint(.12+k*.105),tip=at.clone().add(V((k%2?1:-1)*(.06+rng()*.035),.015,.015));geometries.push(wood([at,at.clone().lerp(tip,.55).add(V(0,.016,0)),tip],.009,rng));branchCount++;
+    }
+   }
+   const geo=mergeGeometries(geometries,false);geometries.forEach(g=>g.dispose());const mesh=new THREE.Mesh(geo,stemsMaterial);mesh.castShadow=true;mesh.receiveShadow=true;plant.add(mesh);
+  }
+ }else{
+  group.add(soilPatch(rng));
+  for(let i=0;i<16;i++){
+   const reverse=i%2?-1:1,x=-4.0+rng()*8,span=2.4+rng()*.9;
+   const pts=[V(x,-.03,-reverse*(1.4+rng()*.5)),V(x+(rng()-.5)*.75,.08+rng()*.16,-reverse*.55),V(x+(rng()-.5)*1.1,.12+rng()*.14,reverse*.40),V(x+(rng()-.5)*1.3,.03,reverse*(span-1.5))];
+   const radius=.13+rng()*.12,geo=wood(pts,radius,rng,true),mesh=new THREE.Mesh(geo,bark);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);roots.push({mesh,total:geo.index.count,delay:rng()*.16});branchCount++;
+   const curve=new THREE.CatmullRomCurve3(pts);
+   for(let k=0;k<2;k++){const at=curve.getPoint(.42+k*.20),end=at.clone().add(V((rng()-.5)*1.4,-.05,reverse*(.4+rng()*.6))),g=wood([at,at.clone().lerp(end,.4).add(V(0,.06,0)),end],radius*.35,rng,true),m=new THREE.Mesh(g,bark);group.add(m);roots.push({mesh:m,total:g.index.count,delay:.1+rng()*.25});branchCount++;}
+  }
+  // Root collars and fine roots sit in the soil instead of a rectangular mounting board.
+  for(const side of [-1,1])for(let i=0;i<4;i++){
+   const x=-3.8+rng()*7.6,pts=[V(x,-.08,side*1.65),V(x+.3,.12,side*1.3),V(x+.6,.03,side*.9)];const m=new THREE.Mesh(wood(pts,.24+rng()*.14,rng,true),bark);m.receiveShadow=true;group.add(m);branchCount++;
+  }
+ }
+ // Batch all unique roots into one mesh; a progress attribute reveals their growth.
+ const rootGrowth={value:.12};
+ if(roots.length){
+  const rootSet=new Map(roots.map(r=>[r.mesh,r])),pieces=[];
+  for(const m of [...group.children])if(m.isMesh&&m.material===bark){
+   const g=m.geometry,r=rootSet.get(m),{sides,segments}=g.userData,values=[];
+   for(let i=0;i<g.attributes.position.count;i++)values.push(r?r.delay+(1-r.delay)*Math.floor(i/(sides+1))/segments:0);
+   g.setAttribute('aRootGrowth',new THREE.Float32BufferAttribute(values,1));pieces.push(g);group.remove(m);
+  }
+  const combined=mergeGeometries(pieces,false);pieces.forEach(g=>g.dispose());
+  bark.onBeforeCompile=shader=>{shader.uniforms.uRootGrowth=rootGrowth;shader.vertexShader='attribute float aRootGrowth; varying float vRootGrowth;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRootGrowth = aRootGrowth;');shader.fragmentShader='uniform float uRootGrowth; varying float vRootGrowth;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n if(vRootGrowth>uRootGrowth) discard;');};
+  bark.customProgramCacheKey=()=> 'organic-root-growth-v1';const mesh=new THREE.Mesh(combined,bark);mesh.receiveShadow=true;group.add(mesh);
+ }
+ const leafMesh=leaves.length?new THREE.InstancedMesh(leafGeometry(),leafMaterial,leaves.length):null;
+ if(leafMesh){leafMesh.frustumCulled=false;leafMesh.receiveShadow=true;group.add(leafMesh);}
+ const colors=[0xa8b879,0x819b61,0xc29a60,0x8c8b7b],woodColors=[0xc5c3a6,0xb7b89c,0xa39a84,0x8d938d];
+ let openness=0,fall=0,initial=true,lastSeason=-1;
+ const tint=new THREE.Color(),woodTint=new THREE.Color(),pos=new THREE.Vector3();
+ const stats=Object.freeze({kind,woodBranches:branchCount,leafCount:leaves.length,tapered:true,scannedBark:true,mergedPlantMeshes:plants.length,rootSegments:roots.length,rectangularBase:false,wholeGroupSquash:false});
+ function update(season,open,dt,memoryStage=0){
+  const target=open?1:0,drop=season>=2?1:0;
+  if(initial){openness=target;fall=drop;leafMaterial.color.setHex(colors[season]);bark.color.setHex(woodColors[season]);stemsMaterial.color.copy(bark.color);initial=false;}
+  openness=THREE.MathUtils.damp(openness,target,4,dt);fall=THREE.MathUtils.damp(fall,drop,2.7,dt);
+  tint.setHex(colors[season]);leafMaterial.color.lerp(tint,1-Math.exp(-dt*2.4));woodTint.setHex(woodColors[season]);bark.color.lerp(woodTint,1-Math.exp(-dt*2));stemsMaterial.color.copy(bark.color);
+  plants.forEach(p=>{p.group.rotation.x=p.lean*openness;p.group.rotation.z=p.twist*openness;p.group.updateMatrix();});
+  if(leafMesh){leaves.forEach((l,i)=>{
+   const growing=season===0||season===1;const shed=growing||season===2&&l.seed>.84?0:THREE.MathUtils.smoothstep(fall,l.seed*.4,.4+l.seed*.4);pos.copy(l.position).applyMatrix4(l.plant.matrix);
+   if(shed>0){pos.y=THREE.MathUtils.lerp(pos.y,.035,shed);pos.x+=Math.sin(l.angle)*shed*.36;pos.z+=Math.cos(l.angle)*shed*.42;}
+   dummy.position.copy(pos);dummy.rotation.set(shed>.95?Math.PI/2:l.tilt+shed*1.4,l.angle+shed*.7,shed*.6);dummy.scale.setScalar(l.size*(growing?Math.max(.03,1-fall):season===3&&shed>.95?.45:1));dummy.updateMatrix();leafMesh.setMatrixAt(i,dummy.matrix);
+  });leafMesh.instanceMatrix.needsUpdate=true;}
+  const growth=kind==='memory-roots'&&!open?.12+memoryStage*.23:.12+openness*.88;
+  rootGrowth.value=growth;
+  lastSeason=season;
+  return {growth:Math.round(growth*1000)/1000,openness:Math.round(openness*1000)/1000,leafFall:Math.round(fall*1000)/1000,season:lastSeason};
+ }
+ return {group,update,stats};
+}

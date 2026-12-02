@@ -1,0 +1,1281 @@
+{
+  "checks": {
+    "root-bridge_fixture_exists": true,
+    "root-bridge_0_visible_ray_found": true,
+    "root-bridge_0_actual_ray": true,
+    "root-bridge_0_organic_metadata": true,
+    "root-bridge_0_no_answer_sprite": true,
+    "root-bridge_0_renderer_open_matches_core": true,
+    "root-bridge_0_visual_season": true,
+    "root-bridge_0_collision_matches_state": true,
+    "root-bridge_1_visible_ray_found": true,
+    "root-bridge_1_actual_ray": true,
+    "root-bridge_1_organic_metadata": true,
+    "root-bridge_1_no_answer_sprite": true,
+    "root-bridge_1_renderer_open_matches_core": true,
+    "root-bridge_1_visual_season": true,
+    "root-bridge_1_collision_matches_state": true,
+    "root-bridge_2_visible_ray_found": true,
+    "root-bridge_2_actual_ray": true,
+    "root-bridge_2_organic_metadata": true,
+    "root-bridge_2_no_answer_sprite": true,
+    "root-bridge_2_renderer_open_matches_core": true,
+    "root-bridge_2_visual_season": true,
+    "root-bridge_2_collision_matches_state": true,
+    "root-bridge_3_visible_ray_found": true,
+    "root-bridge_3_actual_ray": true,
+    "root-bridge_3_organic_metadata": true,
+    "root-bridge_3_no_answer_sprite": true,
+    "root-bridge_3_renderer_open_matches_core": true,
+    "root-bridge_3_visual_season": true,
+    "root-bridge_3_collision_matches_state": true,
+    "thorns_fixture_exists": true,
+    "thorns_0_visible_ray_found": true,
+    "thorns_0_actual_ray": true,
+    "thorns_0_organic_metadata": true,
+    "thorns_0_no_answer_sprite": true,
+    "thorns_0_renderer_open_matches_core": true,
+    "thorns_0_visual_season": true,
+    "thorns_0_collision_matches_state": true,
+    "thorns_1_visible_ray_found": true,
+    "thorns_1_actual_ray": true,
+    "thorns_1_organic_metadata": true,
+    "thorns_1_no_answer_sprite": true,
+    "thorns_1_renderer_open_matches_core": true,
+    "thorns_1_visual_season": true,
+    "thorns_1_collision_matches_state": true,
+    "thorns_2_visible_ray_found": true,
+    "thorns_2_actual_ray": true,
+    "thorns_2_organic_metadata": true,
+    "thorns_2_no_answer_sprite": true,
+    "thorns_2_renderer_open_matches_core": true,
+    "thorns_2_visual_season": true,
+    "thorns_2_collision_matches_state": true,
+    "thorns_3_visible_ray_found": true,
+    "thorns_3_actual_ray": true,
+    "thorns_3_organic_metadata": true,
+    "thorns_3_no_answer_sprite": true,
+    "thorns_3_renderer_open_matches_core": true,
+    "thorns_3_visual_season": true,
+    "thorns_3_collision_matches_state": true,
+    "after_chapter1_no_direction": true,
+    "after_chapter1_no_recommended_season": true,
+    "after_chapter1_no_target_marker": true,
+    "no_page_errors": true,
+    "no_console_errors": true
+  },
+  "samples": [
+    {
+      "kind": "root-bridge",
+      "season": 0,
+      "transitions": [
+        {
+          "season": 0,
+          "transition": {
+            "growth": 1,
+            "openness": 1,
+            "leafFall": 0,
+            "season": 0
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 0,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 62,
+          "calls": 259,
+          "triangles": 4600994
+        },
+        {
+          "season": 0,
+          "transition": {
+            "growth": 1,
+            "openness": 1,
+            "leafFall": 0,
+            "season": 0
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 0,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 65,
+          "calls": 259,
+          "triangles": 4600994
+        },
+        {
+          "season": 0,
+          "transition": {
+            "growth": 1,
+            "openness": 1,
+            "leafFall": 0,
+            "season": 0
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 0,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 71,
+          "calls": 259,
+          "triangles": 4600994
+        },
+        {
+          "season": 0,
+          "transition": {
+            "growth": 1,
+            "openness": 1,
+            "leafFall": 0,
+            "season": 0
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 0,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 85,
+          "calls": 259,
+          "triangles": 4600994
+        }
+      ],
+      "stable": {
+        "season": 0,
+        "transition": {
+          "growth": 1,
+          "openness": 1,
+          "leafFall": 0,
+          "season": 0
+        },
+        "organicStats": {
+          "kind": "root-bridge",
+          "woodBranches": 56,
+          "leafCount": 0,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 0,
+          "rootSegments": 48,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": true,
+        "coreOpen": true,
+        "coreSeason": 0,
+        "sprites": 0,
+        "meshes": 4,
+        "renderFrame": 106,
+        "calls": 259,
+        "triangles": 4600994
+      },
+      "crossedDistance": 1.142160000000009,
+      "observation": {
+        "milliseconds": 545.4000000357628,
+        "renderFrameDelta": 15
+      }
+    },
+    {
+      "kind": "root-bridge",
+      "season": 1,
+      "transitions": [
+        {
+          "season": 1,
+          "transition": {
+            "growth": 0.37,
+            "openness": 0.284,
+            "leafFall": 0.658,
+            "season": 1
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 1,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 207,
+          "calls": 262,
+          "triangles": 4601831
+        },
+        {
+          "season": 1,
+          "transition": {
+            "growth": 0.63,
+            "openness": 0.58,
+            "leafFall": 0.459,
+            "season": 1
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 1,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 211,
+          "calls": 259,
+          "triangles": 4600994
+        },
+        {
+          "season": 1,
+          "transition": {
+            "growth": 0.834,
+            "openness": 0.811,
+            "leafFall": 0.267,
+            "season": 1
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 1,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 217,
+          "calls": 259,
+          "triangles": 4600994
+        },
+        {
+          "season": 1,
+          "transition": {
+            "growth": 0.971,
+            "openness": 0.967,
+            "leafFall": 0.083,
+            "season": 1
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 1,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 230,
+          "calls": 259,
+          "triangles": 4600994
+        }
+      ],
+      "stable": {
+        "season": 1,
+        "transition": {
+          "growth": 0.999,
+          "openness": 0.999,
+          "leafFall": 0.009,
+          "season": 1
+        },
+        "organicStats": {
+          "kind": "root-bridge",
+          "woodBranches": 56,
+          "leafCount": 0,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 0,
+          "rootSegments": 48,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": true,
+        "coreOpen": true,
+        "coreSeason": 1,
+        "sprites": 0,
+        "meshes": 4,
+        "renderFrame": 254,
+        "calls": 259,
+        "triangles": 4600994
+      },
+      "crossedDistance": 1.2960800000000008,
+      "observation": {
+        "milliseconds": 508.5999999642372,
+        "renderFrameDelta": 14
+      }
+    },
+    {
+      "kind": "root-bridge",
+      "season": 2,
+      "transitions": [
+        {
+          "season": 2,
+          "transition": {
+            "growth": 0.232,
+            "openness": 0.127,
+            "leafFall": 0.752,
+            "season": 2
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 2,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 323,
+          "calls": 262,
+          "triangles": 4601831
+        },
+        {
+          "season": 2,
+          "transition": {
+            "growth": 0.195,
+            "openness": 0.085,
+            "leafFall": 0.811,
+            "season": 2
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 2,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 326,
+          "calls": 259,
+          "triangles": 4600994
+        },
+        {
+          "season": 2,
+          "transition": {
+            "growth": 0.156,
+            "openness": 0.041,
+            "leafFall": 0.884,
+            "season": 2
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 2,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 332,
+          "calls": 259,
+          "triangles": 4600994
+        },
+        {
+          "season": 2,
+          "transition": {
+            "growth": 0.127,
+            "openness": 0.008,
+            "leafFall": 0.962,
+            "season": 2
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 2,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 344,
+          "calls": 259,
+          "triangles": 4600994
+        }
+      ],
+      "stable": {
+        "season": 2,
+        "transition": {
+          "growth": 0.12,
+          "openness": 0,
+          "leafFall": 0.996,
+          "season": 2
+        },
+        "organicStats": {
+          "kind": "root-bridge",
+          "woodBranches": 56,
+          "leafCount": 0,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 0,
+          "rootSegments": 48,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": false,
+        "coreOpen": false,
+        "coreSeason": 2,
+        "sprites": 0,
+        "meshes": 4,
+        "renderFrame": 368,
+        "calls": 259,
+        "triangles": 4600994
+      },
+      "crossedDistance": -0.7085799999999884,
+      "observation": {
+        "milliseconds": 512.4000000357628,
+        "renderFrameDelta": 15
+      }
+    },
+    {
+      "kind": "root-bridge",
+      "season": 3,
+      "transitions": [
+        {
+          "season": 3,
+          "transition": {
+            "growth": 0.836,
+            "openness": 0.813,
+            "leafFall": 0.286,
+            "season": 3
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 3,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 445,
+          "calls": 262,
+          "triangles": 4601831
+        },
+        {
+          "season": 3,
+          "transition": {
+            "growth": 0.601,
+            "openness": 0.546,
+            "leafFall": 0.454,
+            "season": 3
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 3,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 448,
+          "calls": 259,
+          "triangles": 4600994
+        },
+        {
+          "season": 3,
+          "transition": {
+            "growth": 0.351,
+            "openness": 0.262,
+            "leafFall": 0.667,
+            "season": 3
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 3,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 454,
+          "calls": 259,
+          "triangles": 4600994
+        },
+        {
+          "season": 3,
+          "transition": {
+            "growth": 0.165,
+            "openness": 0.051,
+            "leafFall": 0.889,
+            "season": 3
+          },
+          "organicStats": {
+            "kind": "root-bridge",
+            "woodBranches": 56,
+            "leafCount": 0,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 0,
+            "rootSegments": 48,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 3,
+          "sprites": 0,
+          "meshes": 4,
+          "renderFrame": 466,
+          "calls": 259,
+          "triangles": 4600994
+        }
+      ],
+      "stable": {
+        "season": 3,
+        "transition": {
+          "growth": 0.122,
+          "openness": 0.002,
+          "leafFall": 0.988,
+          "season": 3
+        },
+        "organicStats": {
+          "kind": "root-bridge",
+          "woodBranches": 56,
+          "leafCount": 0,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 0,
+          "rootSegments": 48,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": false,
+        "coreOpen": false,
+        "coreSeason": 3,
+        "sprites": 0,
+        "meshes": 4,
+        "renderFrame": 491,
+        "calls": 259,
+        "triangles": 4600994
+      },
+      "crossedDistance": -0.7074699999999949,
+      "observation": {
+        "milliseconds": 505.19999998807907,
+        "renderFrameDelta": 15
+      }
+    },
+    {
+      "kind": "thorns",
+      "season": 0,
+      "transitions": [
+        {
+          "season": 0,
+          "transition": {
+            "growth": 0.247,
+            "openness": 0.145,
+            "leafFall": 0.271,
+            "season": 0
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 0,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 557,
+          "calls": 261,
+          "triangles": 4599017
+        },
+        {
+          "season": 0,
+          "transition": {
+            "growth": 0.205,
+            "openness": 0.097,
+            "leafFall": 0.207,
+            "season": 0
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 0,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 560,
+          "calls": 258,
+          "triangles": 4598180
+        },
+        {
+          "season": 0,
+          "transition": {
+            "growth": 0.161,
+            "openness": 0.047,
+            "leafFall": 0.126,
+            "season": 0
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 0,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 566,
+          "calls": 258,
+          "triangles": 4598180
+        },
+        {
+          "season": 0,
+          "transition": {
+            "growth": 0.128,
+            "openness": 0.009,
+            "leafFall": 0.043,
+            "season": 0
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 0,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 578,
+          "calls": 258,
+          "triangles": 4598180
+        }
+      ],
+      "stable": {
+        "season": 0,
+        "transition": {
+          "growth": 0.12,
+          "openness": 0,
+          "leafFall": 0.005,
+          "season": 0
+        },
+        "organicStats": {
+          "kind": "thorns",
+          "woodBranches": 396,
+          "leafCount": 432,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 12,
+          "rootSegments": 0,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": false,
+        "coreOpen": false,
+        "coreSeason": 0,
+        "sprites": 0,
+        "meshes": 15,
+        "renderFrame": 602,
+        "calls": 258,
+        "triangles": 4598180
+      },
+      "crossedDistance": -0.7067299999999949,
+      "observation": {
+        "milliseconds": 510.89999997615814,
+        "renderFrameDelta": 15
+      }
+    },
+    {
+      "kind": "thorns",
+      "season": 1,
+      "transitions": [
+        {
+          "season": 1,
+          "transition": {
+            "growth": 0.772,
+            "openness": 0.741,
+            "leafFall": 0.656,
+            "season": 1
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 1,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 693,
+          "calls": 261,
+          "triangles": 4599017
+        },
+        {
+          "season": 1,
+          "transition": {
+            "growth": 0.557,
+            "openness": 0.497,
+            "leafFall": 0.5,
+            "season": 1
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 1,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 696,
+          "calls": 258,
+          "triangles": 4598180
+        },
+        {
+          "season": 1,
+          "transition": {
+            "growth": 0.33,
+            "openness": 0.239,
+            "leafFall": 0.305,
+            "season": 1
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 1,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 702,
+          "calls": 258,
+          "triangles": 4598180
+        },
+        {
+          "season": 1,
+          "transition": {
+            "growth": 0.16,
+            "openness": 0.045,
+            "leafFall": 0.099,
+            "season": 1
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 1,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 714,
+          "calls": 258,
+          "triangles": 4598180
+        }
+      ],
+      "stable": {
+        "season": 1,
+        "transition": {
+          "growth": 0.122,
+          "openness": 0.002,
+          "leafFall": 0.011,
+          "season": 1
+        },
+        "organicStats": {
+          "kind": "thorns",
+          "woodBranches": 396,
+          "leafCount": 432,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 12,
+          "rootSegments": 0,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": false,
+        "coreOpen": false,
+        "coreSeason": 1,
+        "sprites": 0,
+        "meshes": 15,
+        "renderFrame": 738,
+        "calls": 258,
+        "triangles": 4598180
+      },
+      "crossedDistance": -0.7078399999999982,
+      "observation": {
+        "milliseconds": 516.7999999523163,
+        "renderFrameDelta": 15
+      }
+    },
+    {
+      "kind": "thorns",
+      "season": 2,
+      "transitions": [
+        {
+          "season": 2,
+          "transition": {
+            "growth": 0.23,
+            "openness": 0.125,
+            "leafFall": 0.741,
+            "season": 2
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 2,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 806,
+          "calls": 258,
+          "triangles": 4598180
+        },
+        {
+          "season": 2,
+          "transition": {
+            "growth": 0.484,
+            "openness": 0.413,
+            "leafFall": 0.802,
+            "season": 2
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 2,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 809,
+          "calls": 258,
+          "triangles": 4598180
+        },
+        {
+          "season": 2,
+          "transition": {
+            "growth": 0.752,
+            "openness": 0.719,
+            "leafFall": 0.879,
+            "season": 2
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 2,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 815,
+          "calls": 258,
+          "triangles": 4598180
+        },
+        {
+          "season": 2,
+          "transition": {
+            "growth": 0.95,
+            "openness": 0.943,
+            "leafFall": 0.959,
+            "season": 2
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": true,
+          "coreOpen": true,
+          "coreSeason": 2,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 827,
+          "calls": 258,
+          "triangles": 4598180
+        }
+      ],
+      "stable": {
+        "season": 2,
+        "transition": {
+          "growth": 0.998,
+          "openness": 0.998,
+          "leafFall": 0.995,
+          "season": 2
+        },
+        "organicStats": {
+          "kind": "thorns",
+          "woodBranches": 396,
+          "leafCount": 432,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 12,
+          "rootSegments": 0,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": true,
+        "coreOpen": true,
+        "coreSeason": 2,
+        "sprites": 0,
+        "meshes": 15,
+        "renderFrame": 851,
+        "calls": 258,
+        "triangles": 4598180
+      },
+      "crossedDistance": 1.1110799999999956,
+      "observation": {
+        "milliseconds": 512.8999999761581,
+        "renderFrameDelta": 15
+      }
+    },
+    {
+      "kind": "thorns",
+      "season": 3,
+      "transitions": [
+        {
+          "season": 3,
+          "transition": {
+            "growth": 0.247,
+            "openness": 0.145,
+            "leafFall": 0.314,
+            "season": 3
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 3,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 941,
+          "calls": 258,
+          "triangles": 4598180
+        },
+        {
+          "season": 3,
+          "transition": {
+            "growth": 0.205,
+            "openness": 0.097,
+            "leafFall": 0.477,
+            "season": 3
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 3,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 944,
+          "calls": 258,
+          "triangles": 4598180
+        },
+        {
+          "season": 3,
+          "transition": {
+            "growth": 0.158,
+            "openness": 0.044,
+            "leafFall": 0.695,
+            "season": 3
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 3,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 950,
+          "calls": 258,
+          "triangles": 4598180
+        },
+        {
+          "season": 3,
+          "transition": {
+            "growth": 0.128,
+            "openness": 0.009,
+            "leafFall": 0.896,
+            "season": 3
+          },
+          "organicStats": {
+            "kind": "thorns",
+            "woodBranches": 396,
+            "leafCount": 432,
+            "tapered": true,
+            "scannedBark": true,
+            "mergedPlantMeshes": 12,
+            "rootSegments": 0,
+            "rectangularBase": false,
+            "wholeGroupSquash": false
+          },
+          "renderOpen": false,
+          "coreOpen": false,
+          "coreSeason": 3,
+          "sprites": 0,
+          "meshes": 15,
+          "renderFrame": 962,
+          "calls": 258,
+          "triangles": 4598180
+        }
+      ],
+      "stable": {
+        "season": 3,
+        "transition": {
+          "growth": 0.12,
+          "openness": 0,
+          "leafFall": 0.989,
+          "season": 3
+        },
+        "organicStats": {
+          "kind": "thorns",
+          "woodBranches": 396,
+          "leafCount": 432,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 12,
+          "rootSegments": 0,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": false,
+        "coreOpen": false,
+        "coreSeason": 3,
+        "sprites": 0,
+        "meshes": 15,
+        "renderFrame": 986,
+        "calls": 258,
+        "triangles": 4598180
+      },
+      "crossedDistance": -0.6763900000000165,
+      "observation": {
+        "milliseconds": 506.39999997615814,
+        "renderFrameDelta": 15
+      }
+    }
+  ],
+  "errors": [],
+  "consoleErrors": [],
+  "passed": true,
+  "method": "Chrome d3d11 1440x900; controlled camera/state resets; actual Digit/F rays and WASD passage movement. Not an unassisted route or representative hardware benchmark."
+}

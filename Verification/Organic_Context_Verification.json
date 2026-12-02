@@ -1,0 +1,148 @@
+{
+  "checks": {
+    "context_no_page_errors": true,
+    "context_no_console_errors": true
+  },
+  "samples": [
+    {
+      "kind": "root-bridge",
+      "season": 0,
+      "image": "Organic_Context_Root_Spring.png",
+      "fixture": "direct seasonal context snapshot, not actual ray test",
+      "metadata": {
+        "season": 0,
+        "transition": {
+          "growth": 1,
+          "openness": 1,
+          "leafFall": 0,
+          "season": 0
+        },
+        "organicStats": {
+          "kind": "root-bridge",
+          "woodBranches": 56,
+          "leafCount": 0,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 0,
+          "rootSegments": 48,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": true,
+        "coreOpen": true,
+        "coreSeason": 0,
+        "sprites": 0,
+        "meshes": 4,
+        "renderFrame": 98,
+        "calls": 255,
+        "triangles": 4608104
+      }
+    },
+    {
+      "kind": "root-bridge",
+      "season": 2,
+      "image": "Organic_Context_Root_Autumn.png",
+      "fixture": "direct seasonal context snapshot, not actual ray test",
+      "metadata": {
+        "season": 2,
+        "transition": {
+          "growth": 0.12,
+          "openness": 0,
+          "leafFall": 0.999,
+          "season": 2
+        },
+        "organicStats": {
+          "kind": "root-bridge",
+          "woodBranches": 56,
+          "leafCount": 0,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 0,
+          "rootSegments": 48,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": false,
+        "coreOpen": false,
+        "coreSeason": 2,
+        "sprites": 0,
+        "meshes": 4,
+        "renderFrame": 175,
+        "calls": 255,
+        "triangles": 4608104
+      }
+    },
+    {
+      "kind": "thorns",
+      "season": 0,
+      "image": "Organic_Context_Thorns_Spring.png",
+      "fixture": "direct seasonal context snapshot, not actual ray test",
+      "metadata": {
+        "season": 0,
+        "transition": {
+          "growth": 0.12,
+          "openness": 0,
+          "leafFall": 0.002,
+          "season": 0
+        },
+        "organicStats": {
+          "kind": "thorns",
+          "woodBranches": 396,
+          "leafCount": 432,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 12,
+          "rootSegments": 0,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": false,
+        "coreOpen": false,
+        "coreSeason": 0,
+        "sprites": 0,
+        "meshes": 15,
+        "renderFrame": 240,
+        "calls": 247,
+        "triangles": 4606665
+      }
+    },
+    {
+      "kind": "thorns",
+      "season": 2,
+      "image": "Organic_Context_Thorns_Autumn.png",
+      "fixture": "direct seasonal context snapshot, not actual ray test",
+      "metadata": {
+        "season": 2,
+        "transition": {
+          "growth": 1,
+          "openness": 1,
+          "leafFall": 0.999,
+          "season": 2
+        },
+        "organicStats": {
+          "kind": "thorns",
+          "woodBranches": 396,
+          "leafCount": 432,
+          "tapered": true,
+          "scannedBark": true,
+          "mergedPlantMeshes": 12,
+          "rootSegments": 0,
+          "rectangularBase": false,
+          "wholeGroupSquash": false
+        },
+        "renderOpen": true,
+        "coreOpen": true,
+        "coreSeason": 2,
+        "sprites": 0,
+        "meshes": 15,
+        "renderFrame": 319,
+        "calls": 247,
+        "triangles": 4606665
+      }
+    }
+  ],
+  "errors": [],
+  "consoleErrors": [],
+  "passed": true,
+  "method": "Chrome d3d11 1440x900; controlled camera/state resets; actual Digit/F rays and WASD passage movement. Not an unassisted route or representative hardware benchmark."
+}

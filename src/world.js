@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {createOrganicPassage} from './organic-passages.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {models} from '../assets/model-data.js';
 import {groundURL} from '../assets/ground-data.js';
@@ -25,9 +26,15 @@ export async function createWorld(scene){
  const box=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(1,1,1,8);
  // A connected ribbon of worn earth leads between all seven clearings.
  const route=[{x:7.8,z:28},...CHAPTERS];
- const pathCurve=new THREE.CatmullRomCurve3(route.map(p=>new THREE.Vector3(p.x,.009,p.z)),false,'centripetal');const pathP=[],pathI=[];
- for(let i=0;i<=430;i++){const p=pathCurve.getPoint(i/430),d=pathCurve.getTangent(i/430),w=1.25+.12*Math.sin(i*.27);pathP.push(p.x-d.z*w,p.y,p.z+d.x*w,p.x+d.z*w,p.y,p.z-d.x*w);if(i&&!isWater(p.x,p.z)){const a=(i-1)*2;pathI.push(a,a+2,a+1,a+1,a+2,a+3);}}
- const pathGeo=new THREE.BufferGeometry();pathGeo.setAttribute('position',new THREE.Float32BufferAttribute(pathP,3));pathGeo.setIndex(pathI);pathGeo.computeVertexNormals();pathMat.side=THREE.DoubleSide;group.add(new THREE.Mesh(pathGeo,pathMat));
+ const pathCurve=new THREE.CatmullRomCurve3(route.map(p=>new THREE.Vector3(p.x,.009,p.z)),false,'centripetal');const pathP=[],pathI=[],pathUV=[],pathColor=[];
+ const lanes=[-1,-.72,0,.72,1],opacity=[0,.65,.93,.65,0];
+ for(let i=0;i<=430;i++){
+  const p=pathCurve.getPoint(i/430),d=pathCurve.getTangent(i/430),w=1.25+.12*Math.sin(i*.27);
+  lanes.forEach((lane,j)=>{const x=p.x-d.z*w*lane,z=p.z+d.x*w*lane;pathP.push(x,p.y,z);pathUV.push((x-42)/250+.5,-(z-45)/320+.5);pathColor.push(1,1,1,opacity[j]);});
+  if(i&&!isWater(p.x,p.z))for(let j=0;j<4;j++){const a=(i-1)*5+j;pathI.push(a,a+5,a+1,a+1,a+5,a+6);}
+ }
+ const pathGeo=new THREE.BufferGeometry();pathGeo.setAttribute('position',new THREE.Float32BufferAttribute(pathP,3));pathGeo.setAttribute('uv',new THREE.Float32BufferAttribute(pathUV,2));pathGeo.setAttribute('color',new THREE.Float32BufferAttribute(pathColor,4));pathGeo.setIndex(pathI);pathGeo.computeVertexNormals();
+ pathMat.color.setHex(0xc9ba9a);pathMat.map=groundTexture;pathMat.normalMap=groundNormal;pathMat.normalScale.set(.30,.30);pathMat.roughnessMap=groundRoughness;pathMat.vertexColors=true;pathMat.transparent=true;pathMat.depthWrite=false;pathMat.alphaTest=.01;pathMat.side=THREE.DoubleSide;const trail=new THREE.Mesh(pathGeo,pathMat);trail.receiveShadow=true;group.add(trail);
  // One continuous curved stream; each vertex can turn from water into ice independently.
  const wp=[],wi=[],wc=[];const rows=216;
  for(let i=0;i<=rows;i++){const z=-65+i;for(let j=0;j<9;j++){wp.push(riverX(z)-6+j*1.5,-.018,z);wc.push(.18,.40,.41);} }
@@ -114,23 +121,17 @@ export async function createWorld(scene){
   const root=new THREE.Group();root.position.set(n.x,0,n.z);root.rotation.y=Math.atan2(n.dx,n.dz);root.userData.targetId=n.id;
   const moving=new THREE.Group();root.add(moving);
   const base=new THREE.Mesh(new THREE.BoxGeometry(n.halfWidth*2,.1,1.8),mat(n.kind==='flooded-path'?0x294e50:0x302d23));base.position.y=.015;root.add(base);
-  if(n.kind.includes('roots')||n.kind==='root-bridge'){
-   for(let i=0;i<9;i++){const x=-3.8+i*.95,curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,.05,-1.1),new THREE.Vector3(x+.18,.3,-.35),new THREE.Vector3(x-.12,.32,.4),new THREE.Vector3(x,.06,1.1)]);const o=new THREE.Mesh(new THREE.TubeGeometry(curve,10,.14,5,false),mat(i%2?0x667645:0x7f764e));moving.add(o);}
-  }else if(n.kind==='thorns'){
-   for(let i=0;i<23;i++){const x=-4+i*.36+(rng()-.5)*.22,height=1.2+rng()*1.5,lean=(rng()-.5)*1.1;
-    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,0,(rng()-.5)*.5),new THREE.Vector3(x+lean,.45+height*.2,-.18),new THREE.Vector3(x-lean*.4,height*.7,.2),new THREE.Vector3(x+lean*.8,height,.05)]);
-    const vineMaterial=bark.clone();vineMaterial.color.setHex(0x556044);moving.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,.045+rng()*.03,6,false),vineMaterial));
-    for(let k=0;k<3;k++){const thorn=new THREE.Mesh(new THREE.ConeGeometry(.035,.17,5),bark.clone());thorn.position.set(x+lean*.2,.4+k*height*.25,0);thorn.rotation.z=(k%2?1:-1)*.9;moving.add(thorn);}
-    if(i%2===0){const leaf=new THREE.Mesh(crownParts[0].geometry,crownMat.clone());leaf.position.set(x+lean*.3,height*.6,0);leaf.scale.set(.38,.35,.38);leaf.rotation.y=rng()*3;moving.add(leaf);}
-   }
-   base.visible=false;
+  let organic=null;
+  if(n.kind.includes('roots')||n.kind==='root-bridge'||n.kind==='thorns'){
+   const sourceBark=treeParts.find(p=>/trunk/i.test(p.material.name))?.material||bark;
+   organic=createOrganicPassage(n.kind,{barkMaterial:sourceBark,rng});moving.add(organic.group);base.visible=false;root.userData.organicStats=organic.stats;
   }else if(n.kind==='snowdrift'){
    for(let i=0;i<7;i++){const snow=new THREE.Mesh(new THREE.SphereGeometry(1,10,7),mat(0xdde7e1));snow.scale.set(.85,1.1+(i%3)*.3,.8);snow.position.set(-3.6+i*1.2,.35,0);moving.add(snow);}
   }else{
    const ice=new THREE.Mesh(new THREE.BoxGeometry(8.4,.08,1.8),new THREE.MeshStandardMaterial({color:0xbbe5e3,roughness:.22,metalness:.12}));ice.position.y=.1;moving.add(ice);
   }
   const hit=new THREE.Mesh(new THREE.BoxGeometry(8.4,2.8,1.8),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=1.2;root.add(hit);
-  root.traverse(o=>{if(o.isMesh)o.userData.targetId=n.id;});group.add(root);puzzleMeshes.set(n.id,root);puzzleData.push({node:n,root,moving,base,openness:0});
+  root.traverse(o=>{if(o.isMesh)o.userData.targetId=n.id;});group.add(root);puzzleMeshes.set(n.id,root);puzzleData.push({node:n,root,moving,base,organic,openness:0});
  }
  // Low-cost invisible picking volumes let the lantern actually hit forest trees above the horizon.
  const floraMeshes=[];const pickPositions=[...trees,...firs,...farTrees,...farFirs,...saplings,...trunks];
@@ -144,10 +145,12 @@ export async function createWorld(scene){
 
  let elapsed=0,lastWater=-1;
  function update(dt,core){elapsed+=dt;waterClock.value=elapsed;const state=core?.state||core||{};tutorialStones.forEach((o,i)=>{const active=state.chapter===0&&state.tutorialStep===i;o.material.emissive.setHex(0x684a22);o.material.emissiveIntensity=active?.18:0;o.userData.rune.material.opacity=active?.65:0;});for(const p of puzzleData){const open=core?.isObstacleOpen?.(p.node.id)||false;p.openness=THREE.MathUtils.lerp(p.openness,open?1:0,1-Math.exp(-dt*6));const t=p.openness;
-   if(p.node.kind==='thorns'){p.moving.scale.y=1-t*.94;p.moving.traverse(o=>{if(o.isMesh)o.material.color.setHex(open?0x8b744a:0x65734f);});}
+   const season=state.nodeSeasons?.[p.node.id]??0;
+   if(p.organic){p.root.userData.transition=p.organic.update(season,open,dt,state.sequence?.[p.node.id]||0);}
    else if(p.node.kind==='snowdrift'){p.moving.scale.y=Math.max(.015,1-t);p.base.material.color.setHex(open?0x586451:0xabbcb6);}
    else if(p.node.kind==='flooded-path'){p.moving.scale.y=Math.max(.001,t);p.moving.visible=t>.01;p.base.material.color.setHex(open?0xa5cfd2:0x294e50);}
-   else {p.moving.scale.z=.08+t*.92;p.moving.position.y=-.12+t*.12;if(p.node.memory&&!open){const stage=state.sequence?.[p.node.id]||0;p.moving.scale.z=.08+stage*.2;}}
+   p.root.userData.season=season;
+
    p.root.userData.open=open;
   }
   if(elapsed-lastWater>.25){lastWater=elapsed;const colors=waterGeo.attributes.color;for(let i=0;i<wp.length/3;i++){const frozen=core?.isFrozenAt?.(wp[i*3],wp[i*3+2]);const c=new THREE.Color(frozen?0xb8e7e8:0x356c6c);if(!frozen)c.multiplyScalar(.94+Math.sin(elapsed*1.3+wp[i*3+2]*2)*.06);colors.setXYZ(i,c.r,c.g,c.b);}colors.needsUpdate=true;}

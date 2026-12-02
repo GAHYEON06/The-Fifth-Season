@@ -9,7 +9,8 @@
     "serve": "node tools/serve.mjs",
     "test:browser": "node tools/qa-intent.mjs",
     "test:forest": "node tools/qa-forest.mjs",
-    "test:passages": "node tools/qa-passages.mjs"
+    "test:passages": "node tools/qa-passages.mjs",
+    "test:organic": "node tools/qa-organic.mjs"
   },
   "dependencies": {
     "esbuild": "0.28.2",

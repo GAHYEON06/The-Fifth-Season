@@ -59,8 +59,8 @@ export function validateSave(input){
  s.completed=input.completed===true&&s.chapter===6&&NODES.every(n=>s.solved.includes(n.id));
  s.phase=s.completed?'ending':['playing','title','opening','paused','inventory'].includes(input.phase)?input.phase:'playing';
  // Keep all progress and exact grave positions; relocate only the traveler when
- // upgrading the former long route. Chapter zero still begins before the river.
- if(input.layoutVersion!==2){const at=s.chapter===0?START:CHAPTERS[s.chapter];s.position={x:at.x,z:at.z};s.safe={...s.position};}
+ // upgrading the former long route. Chapter zero resumes on the correct side of its completed crossing.
+ if(input.layoutVersion!==2){const at=s.chapter===0?(s.tutorialStep>=3?CHAPTERS[0]:s.tutorialStep===2?TUTORIAL_STONES[1]:START):CHAPTERS[s.chapter];s.position={x:at.x,z:at.z};s.safe={...s.position};}
  return s;
 }
 

@@ -145,3 +145,9 @@ test('compact route remains dry after crossing and migrates old saves without er
  assert.equal(migrated.age,32);assert.deepEqual(migrated.solved,old.solved);assert.deepEqual(migrated.graves,old.graves);assert.equal(migrated.batteryItems,4);
  const current=GameCore.load({...old,layoutVersion:2,assist:false});assert.equal(current.state.assist,false);assert.deepEqual(current.state.position,old.position);
 });
+
+
+test('legacy tutorial resumes at its bank instead of stranding a completed crossing',async()=>{
+ const {GameCore,CHAPTERS,TUTORIAL_STONES,isWater}=await modulePromise;
+ for(const step of [2,3]){const old=new GameCore().toJSON();delete old.layoutVersion;old.tutorialStep=step;old.batteryItems=4;old.graves=[{x:11,z:24,generation:1,age:60}];const g=GameCore.load(old),want=step===3?CHAPTERS[0]:TUTORIAL_STONES[1];assert.deepEqual(g.state.position,{x:want.x,z:want.z});assert.equal(isWater(want.x,want.z),false);assert.equal(g.state.tutorialStep,step);assert.equal(g.state.batteryItems,4);assert.equal(g.state.graves.length,1);if(step===3)assert.equal(g.interact().type,'chapter-complete');}
+});

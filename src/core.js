@@ -23,6 +23,8 @@ export function ruinLocalPoint(room,x,z){return {x:room.x+room.dz*x+room.dx*z,z:
 export const RUIN_ROOMS=Object.freeze(CHAPTERS.slice(1,6).map(ch=>{const a=CHAPTERS[ch.id-1],length=Math.hypot(ch.x-a.x,ch.z-a.z);return Object.freeze({chapter:ch.id,x:ch.x,z:ch.z,dx:(ch.x-a.x)/length,dz:(ch.z-a.z)/length,halfWidth:6.6,frontZ:-5.5,backZ:6.6,portals:Object.freeze([{x:-2.6,halfWidth:1.5},{x:2.6,halfWidth:1.5}])});}));
 export function ruinEntryPoint(chapter){const room=RUIN_ROOMS.find(r=>r.chapter===chapter);return room?ruinLocalPoint(room,0,-9):{...CHAPTERS[chapter]};}
 export const CRYPT=Object.freeze({room:RUIN_ROOMS[0],stairMinX:2.1,stairMaxX:4.7,stairMinZ:-3.2,stairMaxZ:1.35,floorY:-3.1,chamberMinX:-1.8,chamberMaxX:4.8,chamberMinZ:1.35,chamberMaxZ:5.6,relicLocal:Object.freeze({x:-.5,z:4.3})});
+/** Water-powered side gate. This geometry contract is shared with the visual wall. */
+export const WATER_SHORTCUT=Object.freeze({room:RUIN_ROOMS[0],chapter:1,localX:6.6,localZ:2.6,width:2.4,halfWidth:1.2,inner:Object.freeze(ruinLocalPoint(RUIN_ROOMS[0],5.3,2.6)),center:Object.freeze(ruinLocalPoint(RUIN_ROOMS[0],6.6,2.6)),outer:Object.freeze(ruinLocalPoint(RUIN_ROOMS[0],8.1,2.6))});
 /** Four different mechanisms carry water in a continuous underground route. */
 export const CRYPT_SEALS=Object.freeze([
  {id:'crypt-spring',name:'Root cradle',requiredSeason:0,localX:-1.35,localZ:1.9,clue:'A dry root bridges the broken intake. A new shoot could reach the other side.'},
@@ -38,7 +40,13 @@ const walls=[];
 for(const r of RUIN_ROOMS){
  const add=(id,x,z,halfWidth,halfDepth)=>walls.push(Object.freeze({id:`ruin${r.chapter}-${id}`,chapter:r.chapter,...ruinLocalPoint(r,x,z),dx:r.dx,dz:r.dz,halfWidth,halfDepth}));
  add('left-front',-5.35,r.frontZ,1.25,.5);add('middle-pier',0,r.frontZ,1.1,.5);add('right-front',5.35,r.frontZ,1.25,.5);
- add('left-wall',-r.halfWidth,.55,.5,6.05);add('right-wall',r.halfWidth,.55,.5,6.05);add('back-left',-4.05,r.backZ,2.55,.5);add('back-right',4.05,r.backZ,2.55,.5);walls.push(Object.freeze({id:`ruin${r.chapter}-exit`,chapter:r.chapter,...ruinLocalPoint(r,0,r.backZ),dx:r.dx,dz:r.dz,halfWidth:1.5,halfDepth:.5,exitDoor:true}));
+ add('left-wall',-r.halfWidth,.55,.5,6.05);
+ if(r.chapter===1){
+  add('right-wall-front',r.halfWidth,-2.05,.5,3.45);
+  add('right-wall-back',r.halfWidth,5.2,.5,1.4);
+  walls.push(Object.freeze({id:'ruin1-water-shortcut',chapter:1,...WATER_SHORTCUT.center,dx:r.dx,dz:r.dz,halfWidth:.5,halfDepth:1.2,shortcutDoor:true}));
+ }else add('right-wall',r.halfWidth,.55,.5,6.05);
+ add('back-left',-4.05,r.backZ,2.55,.5);add('back-right',4.05,r.backZ,2.55,.5);walls.push(Object.freeze({id:`ruin${r.chapter}-exit`,chapter:r.chapter,...ruinLocalPoint(r,0,r.backZ),dx:r.dx,dz:r.dz,halfWidth:1.5,halfDepth:.5,exitDoor:true}));
 }
 export const RUIN_WALLS=Object.freeze(walls);
 export const ruinWallAt=(p,blocks=()=>true)=>RUIN_WALLS.find(w=>blocks(w)&&Math.abs((p.x-w.x)*w.dx+(p.z-w.z)*w.dz)<w.halfDepth+.18&&Math.abs((p.x-w.x)*w.dz-(p.z-w.z)*w.dx)<w.halfWidth+.18);
@@ -114,7 +122,7 @@ export class GameCore {
  chooseSeason(index){if(!Number.isInteger(index)||index<0||index>3)return noop('invalid-season');this.state.season=index;return {type:'selected',season:index};}
  toggleLantern(){const s=this.state;if(!s.lanternOn&&s.battery<=0)return noop('battery-empty');s.lanternOn=!s.lanternOn;return this._event({type:'lantern',on:s.lanternOn});}
  isObstacleOpen(id){const n=nodeMap.get(id);if(!n)return false;if(n.memory)return this.state.solved.includes(id);const season=this.state.nodeSeasons[id];return n.requiredSeason===0?(season===0||season===1):n.requiredSeason===1?(season===0||season===1):season===n.requiredSeason;}
- isRuinWallBlocking(w){return !w.exitDoor||this.state.chapter<=w.chapter;}
+ isRuinWallBlocking(w){if(w.shortcutDoor)return !this.state.cryptWaterRestored;return !w.exitDoor||this.state.chapter<=w.chapter;}
  waterSeasonAt(p){for(let i=this.state.ice.length-1;i>=0;i--){const v=this.state.ice[i];if(distance(p,v)<=(v.radius??ICE_RADIUS))return v.season;}return 0;}
  isFrozenAt(x,z){const p=typeof x==='object'?x:{x,z};return isWater(p.x,p.z)&&this.waterSeasonAt(p)===3;}
  _recoverIfThawed(){const s=this.state;if(s.inCrypt)return false;if((isWater(s.position.x,s.position.z)&&!this.isFrozenAt(s.position))||(obstacleAt(s.position)&&!this.isObstacleOpen(obstacleAt(s.position).id))){s.position={...s.safe};return true;}return false;}

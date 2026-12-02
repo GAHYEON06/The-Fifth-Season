@@ -98,6 +98,11 @@ export function createGameFeedback(){
   for(const [delay,frequency] of [[.24,710],[.44,530],[.76,840]]){
    tone(frequency,.024,.12,delay);
   }
+  // The courtyard winch catches, then its iron counterweight settles overhead.
+  for(const delay of [.5,.66,.81]){
+   tone(156,.018,.075,delay,'triangle');
+  }
+  tone(74,.045,.38,1.05);
   return true;
  }
  return {unlock,sync,step,season,lantern,mechanism,waterRelease,status};

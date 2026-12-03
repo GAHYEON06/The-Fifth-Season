@@ -1,3 +1,4 @@
+import {createKeeperStation} from './keeper-stations.js';
 import {createSillStones} from './sill-stones.js';
 import {createSnowdrift,loadSnowMaps} from './snowdrift.js';
 import {createMemoryKeepsake} from './memory-keepsake.js';
@@ -194,7 +195,14 @@ export async function createWorld(scene){
 
  const puzzleMeshes=new Map(),puzzleData=[];
  // Unlit letter-stones are physical landmarks, never floating answer markers.
- for(const station of CHAPTERS.slice(1)){const variant=rockVariants[station.id%rockVariants.length];const rock=add(variant.geometry,variant.material,station.x,-.025,station.z,1.45,1.45,1.45);rock.rotation.y=station.id*1.71;const letter=add(new THREE.BoxGeometry(.36,.018,.25),mat(0xc8c4a3),station.x,1.04,station.z,.9,1,1);letter.rotation.y=.24;}
+ for(const station of CHAPTERS.slice(0,6)){
+  const room=RUIN_ROOMS.find(r=>r.chapter===station.id);
+  const nx=room?.dx??1,nz=room?.dz??0;
+  const letterStand=createKeeperStation(station.id,cryptStone);
+  letterStand.rotation.y=Math.atan2(nx,nz);
+  letterStand.position.set(station.x+.91*nz,0,station.z-.91*nx);
+  group.add(letterStand);
+ }
 
  // The passage threshold uses the same dirt and leaf texture as the approach.
  const sillSnowMaps=loadSnowMaps();

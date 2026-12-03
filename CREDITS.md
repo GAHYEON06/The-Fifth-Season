@@ -72,3 +72,5 @@ Ruin journey revision. Kelly’s game uses original seasonal mechanisms, chapter
 Snowdrifts. Asymmetric wind-packed sill deposits and their thawing shapes are original procedural Three.js geometry, developed with OpenAI Codex. Colour and roughness are generated in code.
 
 Winter sill. Snow surface colour, OpenGL normal and roughness maps use Snow 001 by ambientCG (https://ambientcg.com/view?id=Snow001), licensed CC0 (https://ambientcg.com/license). The 1K JPG set was converted to 512px WebP for the offline web build. The sculpted banks, melt pattern, threshold stones and wetness response are original Three.js work by the project with OpenAI Codex assistance.
+
+Keeper stations and sanctuary revision. The illustrated field journals, letter keepsakes, weathered arches, cistern buttresses, and archive vault are original procedural models and drawings made for Kelly's game with OpenAI Codex. Mechanism observations and the nursery watercourse story were written for this edition.

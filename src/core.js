@@ -1,3 +1,4 @@
+import {readRuinMechanism} from './ruin-observations.js';
 /** Deterministic gameplay, in metres. No rendering, storage, clock or random dependencies. */
 export const SEASONS = Object.freeze(['Spring', 'Summer', 'Autumn', 'Winter']);
 export const START = Object.freeze({x:7.8,z:28});
@@ -29,10 +30,10 @@ export const WATER_SHORTCUT=Object.freeze({room:RUIN_ROOMS[0],chapter:1,localX:6
 export const BELL_GARDEN=Object.freeze({id:'bell-garden',...ruinLocalPoint(RUIN_ROOMS[0],12,5),localX:12,localZ:5,y:1.2,requiredSeason:0,interactRadius:3});
 export const KEEPER_LETTERS=Object.freeze([
  {title:'A small repair',body:'The first time this lantern fell, you were small enough to sleep through the noise. I bent a strip of copper around the broken handle and fastened it with three rivets. I could have bought a new one. I wanted this one to last.\n\nYou used to find that little band with your thumb whenever the dark felt too large. If the metal is warm now, the lantern has done its work. You have brought it farther than I could carry you.'},
- {title:"The hinge",body:"Three rivets ought to lie in a straight line. The middle one wandered when you sneezed. I left it there.\n\nI had the hinge off this gate for most of a morning. When I went to fetch the oil, you put your lantern in the empty doorway and charged the wrens a toll. Two seeds to enter. No bird ever paid."},
- {title:"Flood marks",body:"You can still see the high-water line inside the cloister. I stood you on the dry bench and handed you the cups, one at a time. You poured each one back into the flood.\n\nThere is a blue cup in my cupboard with a chip in the rim. I used it this morning."},
- {title:"A strip of cloth",body:"Your sleeve caught here. A square of blue wool stayed on the briar and you went on down the path with one elbow showing.\n\nI brought needle and thread the next day. A wren had already picked the wool apart. Through the crack in the west wall I could see a little blue lining in her nest."},
- {title:"The hollow step",body:"In cold weather the cistern made a noise like someone knocking from below. You always knocked back.\n\nI lifted the cover once. A loose pin was striking the stone, so I wedged it with a scrap of leather. You looked so disappointed that the next morning, on my way to work, I took the leather out."},
+ {title:"The hinge",body:"Three rivets ought to lie in a straight line. The middle one wandered when you sneezed. I left it there.\n\nI had the hinge off this gate for most of a morning. When I went to fetch the oil, you put your lantern in the empty doorway and charged the wrens a toll. Two seeds to enter. No bird ever paid.\n\nUnder the hinge I found a thin white root, running uphill along the water pipe. I put the stone back loosely over it."},
+ {title:"Flood marks",body:"You can still see the high-water line inside the cloister. I stood you on the dry bench and handed you the cups, one at a time. You poured each one back into the flood.\n\nThere is a blue cup in my cupboard with a chip in the rim. I used it this morning. There was grit in the last mouthful. Up at the nursery, where the pipe ends, the drinking hollow has been dry for weeks."},
+ {title:"A strip of cloth",body:"Your sleeve caught here. A square of blue wool stayed on the briar and you went on down the path with one elbow showing.\n\nI brought needle and thread the next day. A wren had already picked the wool apart. Through the crack in the west wall I could see a little blue lining in her nest.\n\nShe flew up to the nursery at dusk. For the first time since the storm I could hear water moving under that path."},
+ {title:"The hollow step",body:"In cold weather the cistern made a noise like someone knocking from below. You always knocked back.\n\nI lifted the cover once. A loose pin was striking the stone, so I wedged it with a scrap of leather. You looked so disappointed that the next morning, on my way to work, I took the leather out.\n\nThis morning I heard the same knock under the nursery floor. I swept the leaves from the four beds. Something there is drinking again."},
  {title:"Under the bark",body:"The crown came down in the storm. I had the saw halfway through the first cut when I saw green under the bark. You would have told me to look sooner.\n\nI carried the saw home. The lantern rest is still there. If the next traveler comes through after dark, turn the handle toward the path. It is hard to find by feel."}
 ].map(Object.freeze));
 export const BELL_LETTER='THE BELL GARDEN\n\nThe bell hanger broke before the tree was tall enough to hold it. I mended it with copper and three rivets. You know my work by now.\n\nI once thought I planted this garden to hear you coming home. I think I planted it so anyone arriving alone would know that someone had made a place for them.\n\nA branch may carry a bell without holding the traveler who hears it. Let it ring, then go where you wish.\n\n— The keeper';
@@ -44,7 +45,7 @@ export function getEndingStory(state){
  const keepsake=state?.keeperMemory==='planted'?' A fleck of copper shows between the roots, right where you planted it.':
   state?.keeperMemory==='garden'?' Back at the bell, the seed-case sits where you chose to leave it.':'';
  return {title:'For the next traveler',caption:'The light stays. Your road goes on.',bellGardenFound,
-  text:'The first drop falls from the new leaves onto your wrist. The next one hits the lantern hood. You set it in the old rest and wait until it stops rocking.\n\n'+detail+keepsake+'\n\nAt the edge of the clearing you remember the handle. You go back and turn it out toward the path for the next traveler.'};
+  text:'The first drop falls from the new leaves onto your wrist. The next one hits the lantern hood. You set it in the old rest and wait until it stops rocking.\n\n'+detail+keepsake+'\n\nAt the edge of the clearing you remember the handle. A second drop falls into the old drinking hollow. You go back and turn it out toward the path for the next traveler.'};
 }
 /** Four different mechanisms carry water in a continuous underground route. */
 export const CRYPT_SEALS=Object.freeze([
@@ -184,7 +185,11 @@ export class GameCore {
    if(node.id===expected[0]&&season===expected[1])m.releaseStep++;
    // Wrong or repeated light never erases an already completed joint of this sequence.
   }
-  if(node.chapter===4&&node.index===1&&season===1&&m.frostCrossed){const r=RUIN_ROOMS[3],dx=s.position.x-r.x,dz=s.position.z-r.z;if(dx*r.dx+dz*r.dz>r.frontZ+.9&&!s.inCrypt)m.frostComplete=true;}
+  if(node.chapter===4&&node.index===1&&season===1&&m.frostCrossed){
+   const r=RUIN_ROOMS[3],dx=s.position.x-r.x,dz=s.position.z-r.z;
+   const localZ=dx*r.dx+dz*r.dz,localX=dx*r.dz-dz*r.dx;
+   if(localZ>r.frontZ+.9&&localZ<r.backZ&&Math.abs(localX)<r.halfWidth&&!s.inCrypt)m.frostComplete=true;
+  }
   return this.getChapterMechanic(node.chapter).step>before;
  }
  isObstacleOpen(id){
@@ -342,8 +347,10 @@ export class GameCore {
    const obstacle=obstacleAt(p);if(obstacle&&!this.isObstacleOpen(obstacle.id)){s.position=last;return {type:'blocked',reason:'obstacle',obstacle:obstacle.id,position:{...last}};}
    if(s.chapter===4&&!s.chapterMechanics.frostComplete){
     const r=RUIN_ROOMS[3],dx=p.x-r.x,dz=p.z-r.z,lx=dx*r.dz-dz*r.dx,lz=dx*r.dx+dz*r.dz;
-    if(s.nodeSeasons['ch4-node0']===3&&Math.abs(lx-r.portals[0].x)<1.25&&lz<=r.frontZ-.65)s.chapterMechanics.frostEntrySeen=true;
-    if(s.chapterMechanics.frostEntrySeen&&lz>r.frontZ+.9&&!s.chapterMechanics.frostCrossed){s.chapterMechanics.frostCrossed=true;this._event({type:'mechanic-progress',chapter:4,mechanicAdvanced:true,mechanic:this.getChapterMechanic(4)});}
+    const inLane=Math.abs(lx-r.portals[0].x)<=r.portals[0].halfWidth;
+    if(!inLane||s.nodeSeasons['ch4-node0']!==3)s.chapterMechanics.frostEntrySeen=false;
+    else if(lz<=r.frontZ-.65)s.chapterMechanics.frostEntrySeen=true;
+    else if(s.chapterMechanics.frostEntrySeen&&lz>r.frontZ+.9&&!s.chapterMechanics.frostCrossed){s.chapterMechanics.frostCrossed=true;this._event({type:'mechanic-progress',chapter:4,mechanicAdvanced:true,mechanic:this.getChapterMechanic(4)});}
    }
    last=p;if(!isWater(p.x,p.z)&&!obstacle)s.safe={...p};
   }
@@ -376,6 +383,17 @@ export class GameCore {
  isNearBell(){return !this.state.inCrypt&&distance(this.state.position,BELL_GARDEN)<=BELL_GARDEN.interactRadius;}
  canRingBell(){return this.isNearBell()&&this.state.cryptWaterRestored&&this.state.bellGardenBloomed&&!this.state.bellGardenRung;}
  canReadCryptRelic(){return this.state.inCrypt&&!this.state.cryptRelicCollected&&distance(this.state.position,ruinLocalPoint(CRYPT.room,CRYPT.relicLocal.x,CRYPT.relicLocal.z))<1.8;}
+ nearbyObservation(){
+  const s=this.state;
+  if(s.inCrypt||s.chapter<1||s.chapter>5||this.isChapterSolved())return null;
+  let closest=null,limit=2.7;
+  for(const node of NODES){
+   if(node.chapter!==s.chapter||(node.optional&&s.chapter!==5))continue;
+   const d=distance(s.position,node);
+   if(d<limit){closest=node;limit=d;}
+  }
+  return closest?readRuinMechanism(s,closest):null;
+ }
  interact(){
   const s=this.state;if(s.phase!=='playing'||s.completed)return noop('paused');
   if(this.isNearBell()){
@@ -390,6 +408,8 @@ export class GameCore {
    s.cryptRelicCollected=true;s.cryptWaterRestored=true;s.batteryItems=Math.min(2147483647,s.batteryItems+2);
    return this._event({type:'crypt-relic',waterRestored:true,rewardCells:2,text:'A copper mending band holds the old valve together. Three rivets, set a little crooked; even here, you recognise the keeper’s hand.\n\nThe seed releases the valve. Water runs beneath the stair, through the courtyard and back into the forest. What was left below these stones was not a treasure to hold. It was a way for life to return.'});
   }
+  const observation=this.nearbyObservation();
+  if(observation)return this._event({type:'hint',...observation});
   if(distance(s.position,CHAPTERS[s.chapter])>3.8)return noop('too-far');
   if(s.chapter===6&&s.keeperMemory==='carry'){s.keeperMemory='planted';s.battery=Math.min(180,s.battery+60);return this._event({type:'memory-planted',text:'You set the seed-case among the roots. Its old warmth reaches the lantern. Now shine Spring on the shoot.',restoredSeconds:60});}
   if(!this.isChapterSolved())return this._event({type:'hint',text:this.hint()});

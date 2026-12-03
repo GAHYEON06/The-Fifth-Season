@@ -133,6 +133,46 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  function extrudedShape(points,depth=.65){const shape=new THREE.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.055,bevelThickness:.045,curveSegments:8});}
  function heroPlace(r,geo,x,y,z,angle=0){const p=world(r,x,z),matrix=new THREE.Matrix4(),q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw(r),0));matrix.compose(new THREE.Vector3(p.x,y,p.z),q,new THREE.Vector3(1,1,1));if(angle){const rot=new THREE.Matrix4().makeRotationZ(angle);geo.applyMatrix4(rot);}geo.applyMatrix4(matrix);heroParts.push(geo);heroElements++;}
  function ringWedge(inner,outer,a0,a1,depth){const shape=new THREE.Shape();shape.absarc(0,0,outer,a0,a1,false);shape.lineTo(Math.cos(a1)*inner,Math.sin(a1)*inner);shape.absarc(0,0,inner,a1,a0,true);shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.045,bevelThickness:.04,curveSegments:5});}
+ // The skyline tells the works apart from the trail. Every base stays over an existing rear wall.
+ // Leave the central rear exit and the sightline to the mechanism at the left completely clear.
+ for(const room of rooms.filter(room=>room.chapter>1)){
+  const back=room.backZ-.28;
+  const piece=(poly,x,y,d=.49)=>heroPlace(room,extrudedShape(poly,d),x,y,back);
+  const shaft=(x,y,h,w)=>piece([[-w*.65,0],[w*.65,0],[w*.50,.22],[w*.36,h-.22],[w*.59,h-.12],[w*.59,h],[-w*.59,h],[-w*.59,h-.13],[-w*.38,h-.23],[-w*.48,.20]],x,y);
+  if(room.chapter===2){
+   // Two clear arches and the sheared-off end of the elevated aqueduct.
+   const spring=4.35,radius=1.04;
+   for(const x of [1.54,3.92,6.30])shaft(x,1.65,spring-1.65,.59);
+   for(const x of [2.73,5.11])for(let i=0;i<7;i++){
+    heroPlace(room,ringWedge(radius,radius+.31,i*Math.PI/7+.01,(i+1)*Math.PI/7-.01,.46),x,spring,back);
+   }
+   piece([[-2.66,0],[2.68,0],[2.55,.16],[2.61,.29],[2.40,.34],[-2.56,.34],[-2.74,.20]],3.92,5.63,.51);
+  }else if(room.chapter===3){
+   // A split lancet has survived the briar: two curved ribs meet high above its open centre.
+   const lancet=(x,y,w,h)=>{
+    for(const sign of [-1,1]){const rib=new THREE.Shape();rib.moveTo(sign*w,0);rib.bezierCurveTo(sign*w,h*.59,sign*w*.46,h*.86,0,h);
+     rib.lineTo(0,h-.27);rib.bezierCurveTo(sign*w*.37,h*.77,sign*(w-.19),h*.54,sign*(w-.19),0);rib.closePath();
+     heroPlace(room,new THREE.ExtrudeGeometry(rib,{depth:.39,bevelSize:.028,bevelThickness:.025,bevelSegments:1,curveSegments:10}),x,y,back);}
+   };
+   for(const x of [2.1,3.9,5.7])shaft(x,1.65,2.45,.58);
+   lancet(3.9,4.1,1.8,2.9);lancet(3.0,4.1,.9,1.34);lancet(4.8,4.1,.9,1.34);
+   rootedCurve(room,[[2.08,3.32,back-.05],[2.1,4.0,back-.11],[2.3,4.93,back-.10],[2.91,5.86,back-.03],[3.62,6.64,back+.02]],.14);
+  }else if(room.chapter===4){
+   // Paired buttresses hold a deep, notched spill lip. The notch is a real gap in the stone.
+   for(const sign of [-1,1]){
+    piece([[-.56,0],[.56,0],[.47,.44],[.27,2.82],[.35,3.50],[-.35,3.50],[-.27,2.78],[-.47,.40]],3.95+1.51*sign,1.80,.78);
+    piece([[-1.02,0],[1.02,0],[1.16,.46],[1.06,.67],[-1.11,.67],[-1.16,.47]],3.95+1.16*sign,5.28,.85);
+   }
+  }else{
+   // A fan of stone ribs used to shelter the seed archive. One outside rib ends at a fracture.
+   shaft(3.78,1.65,2.48,.89);
+   for(const [i,a]of [-.96,-.59,-.21,.18,.54,.91].entries()){
+    const h=i===5?1.55:2.36,dx=Math.sin(a)*h,dy=Math.cos(a)*h;
+    piece([[-.12,0],[.11,.02],[dx+.09,dy-.05],[dx+.07,dy+.13],[dx-.15,dy+.03],[dx-.1,dy-.18]],3.78,4.11,.36);
+   }
+   for(let i=0;i<6;i++)heroPlace(room,ringWedge(2.26,2.52,1.02+i*.259,1.02+(i+1)*.259-.015,.43),3.78,4.10,back);
+  }
+ }
  // Roots are authored against surviving masonry: thick load-bearing bends split into finer
  // tendrils, penetrate joints and alter the ruin silhouette without crossing any human doorway.
  function rootedCurve(room,points,radius,array=greatRootParts){const curve=new THREE.CatmullRomCurve3(points.map(p=>{const q=world(room,p[0],p[2]);return new THREE.Vector3(q.x,p[1],q.z);})),segments=24,sides=8,geometry=new THREE.TubeGeometry(curve,segments,radius,sides,false),position=geometry.attributes.position;

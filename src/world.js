@@ -1,4 +1,5 @@
-import {createSnowdrift} from './snowdrift.js';
+import {createSillStones} from './sill-stones.js';
+import {createSnowdrift,loadSnowMaps} from './snowdrift.js';
 import {createMemoryKeepsake} from './memory-keepsake.js';
 import {createSeasonSurfaceField} from './season-surface.js';
 import {createWoodlandSky} from './woodland-sky.js';
@@ -196,6 +197,7 @@ export async function createWorld(scene){
  for(const station of CHAPTERS.slice(1)){const variant=rockVariants[station.id%rockVariants.length];const rock=add(variant.geometry,variant.material,station.x,-.025,station.z,1.45,1.45,1.45);rock.rotation.y=station.id*1.71;const letter=add(new THREE.BoxGeometry(.36,.018,.25),mat(0xc8c4a3),station.x,1.04,station.z,.9,1,1);letter.rotation.y=.24;}
 
  // The passage threshold uses the same dirt and leaf texture as the approach.
+ const sillSnowMaps=loadSnowMaps();
  const thresholdMaps=[groundTexture,groundNormal,groundRoughness].map(source=>{
   const detail=source.clone();detail.repeat.set(2.4,.85);detail.needsUpdate=true;return detail;
  });
@@ -203,17 +205,17 @@ export async function createWorld(scene){
   const root=new THREE.Group();root.position.set(n.x,0,n.z);root.rotation.y=Math.atan2(n.dx,n.dz);root.userData.targetId=n.id;
   const moving=new THREE.Group();moving.scale.x=n.halfWidth/4.2;root.add(moving);
   const base=new THREE.Mesh(new THREE.BoxGeometry(n.halfWidth*2,.1,1.8),mat(n.kind==='flooded-path'?0x294e50:0x302d23));base.material.map=thresholdMaps[0];base.material.normalMap=thresholdMaps[1];base.material.roughnessMap=thresholdMaps[2];base.material.normalScale.set(.35,.35);base.receiveShadow=true;base.position.y=.015;root.add(base);
-  let organic=null,drift=null;
+  let organic=null,drift=null,sill=null;
   if(n.kind.includes('roots')||n.kind==='root-bridge'||n.kind==='thorns'){
    const sourceBark=treeParts.find(p=>/trunk/i.test(p.material.name))?.material||bark;
    organic=createOrganicPassage(n.kind,{barkMaterial:sourceBark,rng});moving.add(organic.group);base.visible=false;root.userData.organicStats=organic.stats;
   }else if(n.kind==='snowdrift'){
-   drift=createSnowdrift(n);root.add(drift.mesh);base.visible=false;
+   drift=createSnowdrift(n,sillSnowMaps);sill=createSillStones(n,{stoneMaterial:cryptStone,thresholdMaps});root.add(drift.mesh,sill);base.visible=false;
   }else{
    const ice=new THREE.Mesh(new THREE.BoxGeometry(8.4,.08,1.8),new THREE.MeshStandardMaterial({color:0xbbe5e3,roughness:.22,metalness:.12}));ice.position.y=.1;moving.add(ice);
   }
   const hit=new THREE.Mesh(new THREE.BoxGeometry(n.halfWidth*2,2.8,1.8),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=1.2;root.add(hit);
-  root.traverse(o=>{if(o.isMesh)o.userData.targetId=n.id;});group.add(root);puzzleMeshes.set(n.id,root);puzzleData.push({node:n,root,moving,base,organic,drift,openness:0});
+  root.traverse(o=>{if(o.isMesh)o.userData.targetId=n.id;});group.add(root);puzzleMeshes.set(n.id,root);puzzleData.push({node:n,root,moving,base,organic,drift,sill,openness:0});
  }
  // Low-cost invisible picking volumes let the lantern actually hit forest trees above the horizon.
  const floraMeshes=[];const pickPositions=[...trees,...firs,...farTrees,...farFirs,...saplings,...trunks];
@@ -258,7 +260,7 @@ export async function createWorld(scene){
  function update(dt,core){chapterLandmarks.update(dt,core);plantedMemory.setMode(core.state.keeperMemory==='planted'?'settled':'claimed');seasonField.update(dt,core.state.surfaceSeasons||[]);advanceVegetation(dt);updateHeartwood(dt,core.state);bellGarden.update(dt,core);crypt.update(core,dt);dressing.update(dt,core.state);ruins.update?.(core,dt);elapsed+=dt;if(core.state.chapter!==lastShadowChapter){lastShadowChapter=core.state.chapter;shadowUntil=elapsed+1.5;}if(elapsed<shadowUntil&&elapsed-lastShadowPulse>.16){pendingShadow=true;lastShadowPulse=elapsed;}waterClock.value=elapsed;const state=core?.state||core||{};tutorialStones.forEach((o,i)=>{const active=state.chapter===0&&state.tutorialStep===i;o.material.emissive.setHex(0x684a22);o.material.emissiveIntensity=active?.18:0;o.userData.rune.material.opacity=active?.65:0;});for(const p of puzzleData){const open=core?.isObstacleOpen?.(p.node.id)||false;p.openness=THREE.MathUtils.lerp(p.openness,open?1:0,1-Math.exp(-dt*6));const t=p.openness;
    const season=state.nodeSeasons?.[p.node.id]??0;
    if(p.organic){p.root.userData.transition=p.organic.update(season,open,dt,state.sequence?.[p.node.id]||0);}
-   else if(p.drift)p.drift.update(season,open,dt);
+   else if(p.drift)p.sill.userData.setWetness(p.drift.update(season,open,dt),t);
    else if(p.node.kind==='flooded-path'){p.moving.scale.y=Math.max(.001,t);p.moving.visible=t>.01;p.base.material.color.setHex(open?0xa5cfd2:0x294e50);}
    p.root.userData.season=season;
 
@@ -273,7 +275,7 @@ export async function createWorld(scene){
   if(guide.visible&&guideTarget){const p=state.position||{x:7.8,z:28},dx=guideTarget.x-p.x,dz=(guideTarget.z??guideTarget.y)-p.z,len=Math.hypot(dx,dz);guideOrbs.forEach((o,i)=>{const a=elapsed*.24+i*2.4;o.rotation.y=a;o.position.set(Math.cos(a)*(.26+i*.035),.68+i*.075+Math.sin(elapsed+i)*.08,Math.sin(a)*.36);});let markerCount=0;for(let i=0;i<14;i++){const d=1.3+i*1.5;if(d>len-.45)break;const x=p.x+dx/(len||1)*d,z=p.z+dz/(len||1)*d;if(isWater(x,z))continue;dummy.position.set(x,.045+THREE.MathUtils.lerp(getPlayerElevation(state,p),guideTarget.groundY??0,len?d/len:0),z);dummy.rotation.set(0,i,0);dummy.scale.set(.25,.18,.22);dummy.updateMatrix();guideStones.setMatrixAt(markerCount++,dummy.matrix);}guideStones.count=markerCount;guideStones.instanceMatrix.needsUpdate=true;}particles.rotation.y=Math.sin(elapsed*.035)*.025;
  }
  function setGuide(target,visible=true){guideTarget=target;guide.visible=!!target&&visible;guideStones.visible=guide.visible;if(target)guide.position.set(target.x,target.groundY??0,target.z??target.y);}
- function dispose(){seasonField.dispose();scene.remove(group);group.traverse(o=>{o.geometry?.dispose();if(o.material){for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});for(const detail of thresholdMaps)detail.dispose();groundTexture.dispose();groundNormal.dispose();groundRoughness.dispose();leafTexture.dispose();contactTexture.dispose();}
+ function dispose(){seasonField.dispose();scene.remove(group);group.traverse(o=>{o.geometry?.dispose();if(o.material){for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});for(const detail of [...thresholdMaps,...sillSnowMaps])detail.dispose();groundTexture.dispose();groundNormal.dispose();groundRoughness.dispose();leafTexture.dispose();contactTexture.dispose();}
  const plantedMemory=createMemoryKeepsake();plantedMemory.group.position.set(FINAL_TREE.x+.85,.04,FINAL_TREE.z+.8);plantedMemory.group.visible=false;group.add(plantedMemory.group);
  const seasonField=createSeasonSurfaceField();seasonField.attach(group);
  const surfaceTargets=[];group.traverse(o=>{if(!o.isMesh||!o.visible)return;const materials=Array.isArray(o.material)?o.material:[o.material];if(materials.some(m=>m&&m.visible!==false))surfaceTargets.push(o);});

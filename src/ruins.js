@@ -1,13 +1,38 @@
 import * as THREE from 'three';
 import {templeStoneURL,canopyLeafURL} from '../assets/art-materials.js';
 import {createKeeperRepair} from './keeper-marks.js';
+import {ConvexGeometry} from 'three/addons/geometries/ConvexGeometry.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Original weathered courtyard architecture. All wall footprints come from gameplay colliders. */
 export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,barkMaterial,rng=Math.random}={}){
  const group=new THREE.Group();group.name='The Fifth Season — overgrown courtyards';
- const blockGeo=new RoundedBoxGeometry(1,1,1,1,.045);
+ // Three points replace each exposed corner. Their unequal setbacks cut a broad
+ // spall through one corner while leaving fine dressed edges on the other faces.
+ function hewnAshlar(exposed){
+  const points=[];
+  for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1]){
+   const corner=(x>0?4:0)+(y>0?2:0)+(z>0?1:0);
+   const losses=[.07,.044,.14,.06,.055,.095,.065,.195];
+   const loss=losses[corner]*(exposed?1.35:1);
+   const tilt=.011*(x+z*.6);
+   const height=y*(.5-Math.abs(tilt))+tilt;
+   points.push(new THREE.Vector3(x*(.5-loss),height,z*.5),
+    new THREE.Vector3(x*.5,height-y*loss*(.51+.09*corner),z*.5),
+    new THREE.Vector3(x*.5,height,z*(.5-loss*(1.1-.065*corner))));
+  }
+  const shape=new ConvexGeometry(points);
+  const pos=shape.attributes.position,norm=shape.attributes.normal,uv=[];
+  for(let i=0;i<pos.count;i++){
+   const ax=Math.abs(norm.getX(i)),ay=Math.abs(norm.getY(i)),az=Math.abs(norm.getZ(i));
+   if(ay>=ax&&ay>=az)uv.push(pos.getX(i)+.5,pos.getZ(i)+.5);
+   else uv.push((ax>az?pos.getZ(i):pos.getX(i))+.5,pos.getY(i)+.5);
+  }
+  shape.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  return shape;
+ }
+ const blockGeo=hewnAshlar(false);
  const slabGeo=new RoundedBoxGeometry(1,1,1,1,.035);
  // Broad, restrained mineral planes are part of the stone, not a screen filter.
  function mineralPlanes(geometry,chipped=false){
@@ -28,7 +53,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));return geometry;
  }
  mineralPlanes(blockGeo);mineralPlanes(slabGeo);
- const brokenCapGeo=mineralPlanes(new RoundedBoxGeometry(1,1,1,1,.065),true);
+ const brokenCapGeo=mineralPlanes(hewnAshlar(true),true);
  // A dedicated seamless stone material avoids applying a scanned rock UV atlas to box faces.
  const texSize=256,pixels=new Uint8Array(texSize*texSize*4),height=new Float32Array(texSize*texSize),normals=new Uint8Array(texSize*texSize*4);
  const hash=(x,y)=>{let h=Math.imul(x+6173,374761393)^Math.imul(y+107,668265263);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;};
@@ -50,7 +75,11 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   patinaBytes[4*i]=Math.min(255,field*255);
   patinaBytes[4*i+1]=noise(u,v,8)*255;
   patinaBytes[4*i+2]=noise(u+.34,v+.62,32)*255;
-  patinaBytes[4*i+3]=255;
+  // Sparse, broken hairline faults in the bedding plane; keep alpha as data.
+  const warp=noise(u+.18,v-.12,8)*.036+noise(u,v,32)*.008;
+  const fault=noise(u+warp,v+warp*.43,4);
+  const fissure=Math.max(0,1-Math.abs(fault-.48)*48);
+  patinaBytes[4*i+3]=255*fissure*smooth((Math.min(1,Math.max(0,(noise(u+.72,v-.34,8)-.34)*3.6))));
  }
  const patina=new THREE.DataTexture(patinaBytes,texSize,texSize);
  patina.wrapS=patina.wrapT=THREE.RepeatWrapping;
@@ -58,22 +87,25 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  patina.generateMipmaps=true;patina.needsUpdate=true;
  for(const material of [stone,dampStone,floor]){
   material.userData.ruinPatina=true;
-  material.customProgramCacheKey=()=>'courtyard-runoff-1';
+  material.customProgramCacheKey=()=>material===floor?'courtyard-floor-2':'aged-ashlar-2';
   material.onBeforeCompile=shader=>{
    shader.uniforms.ruinPatina={value:patina};
-   shader.vertexShader='varying vec3 ruinStonePoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+   shader.vertexShader='varying vec3 ruinStonePoint, blockPoint; varying float quarryOffset;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    blockPoint=position; quarryOffset=0.;
     vec4 stoneVertex=vec4(transformed,1.);
     #ifdef USE_INSTANCING
      stoneVertex=instanceMatrix*stoneVertex;
+     quarryOffset=fract(dot(instanceMatrix[3].xyz,vec3(.413,.317,.673)));
     #endif
     ruinStonePoint=(modelMatrix*stoneVertex).xyz;
     #include <project_vertex>`);
-   shader.fragmentShader='uniform sampler2D ruinPatina; varying vec3 ruinStonePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   shader.fragmentShader='uniform sampler2D ruinPatina; varying vec3 ruinStonePoint, blockPoint; varying float quarryOffset; float mineralHeight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     {
      vec3 p=ruinStonePoint;
      vec3 face=normalize(cross(dFdx(p),dFdy(p)));
-     vec2 uv=vec2(.73*p.x+.61*p.z,p.y+.19*p.z);
+     vec3 faceSpan=normalize(vec3(face.z+.00001,0.,-face.x));
+     vec2 uv=vec2(dot(p,faceSpan),p.y);
      uv=mix(uv,p.xz,smoothstep(.42,.86,abs(face.y)));
      vec3 flecks=texture2D(ruinPatina,uv*.36).rgb;
      float seam=texture2D(ruinPatina,vec2(uv.x*.67,uv.y*.085)).g;
@@ -81,7 +113,32 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      float crust=smoothstep(.57,.70,flecks.r+.14*(flecks.b-.5))*(.42+.58*max(0.,face.y));
      diffuseColor.rgb*=mix(vec3(1.12,1.10,1.055),vec3(.66,.77,.72),runoff);
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.255,.137)*(.68+.55*flecks.g),crust*.79);
+     ${material===floor?'':`
+     // Continuous rain streaks cross joints; the quarried grain stops at each block.
+     vec2 bedding=uv+vec2(quarryOffset*5.7,quarryOffset*3.4);
+     vec4 stoneGrain=texture2D(ruinPatina,bedding*vec2(.29,.62));
+     vec3 pits=texture2D(ruinPatina,bedding*2.8).rgb;
+     float value=dot(diffuseColor.rgb,vec3(.24,.64,.12));
+     vec3 limestone=mix(vec3(.102,.108,.098),vec3(.43,.416,.354),clamp(.25+value*.94+(stoneGrain.r-.5)*.85,0.,1.));
+     mineralHeight=.005*pits.b-.013*stoneGrain.a+.005*stoneGrain.g;
+     float layers=smoothstep(.53,.77,stoneGrain.g)*(.45+.55*pits.r);
+     limestone*=.70+.43*pits.b+.17*layers;
+     limestone*=1.-.66*stoneGrain.a;
+     float joint=1.-smoothstep(.01,.20,.5-abs(blockPoint.y));
+     float moisture=clamp(.45*runoff+joint*(.32+.42*flecks.b),0.,1.);
+     float colony=smoothstep(.48,.68, flecks.r*.50+pits.r*.27+moisture*.43);
+     vec3 dampLedge=mix(vec3(.115,.136,.085),vec3(.23,.248,.143),pits.b);
+     limestone=mix(limestone,dampLedge,colony*.85);
+     diffuseColor.rgb=mix(limestone,limestone*vec3(.50,.58,.54),moisture);
+     `}
+
     }`);
+   if(material!==floor)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);
+    vec3 tangentX=cross(py,normal),tangentY=cross(normal,px);
+    float determinant=dot(px,tangentX);
+    normal=normalize(max(abs(determinant),1.e-9)*normal-sign(determinant)*(dFdx(mineralHeight)*tangentX+dFdy(mineralHeight)*tangentY));
+   `);
   };
  }
  const dampLine=new THREE.MeshStandardMaterial({color:0x485e4c,roughness:1,transparent:true,opacity:.56,depthWrite:false,side:THREE.DoubleSide});
@@ -113,7 +170,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
     const joint=k=>k===0||k===count?k:k+((course%2&&course<3)?.40:0)+.085*Math.sin(k*5.8+course*1.2);
     const begin=joint(j),end=joint(j+1),center=-length/2+(begin+end)*pitch*.5,span=(end-begin)*pitch;
     const inset=course===0?.018:.025;
-    place(course<2?wetBlocks:blocks,w,(alongX?center:0)+upperOffset,.30+course*.61,alongX?0:center,alongX?span-inset:thick,.59,alongX?thick:span-inset,(rng()-.5)*(course>2?.11:.009),.84+rng()*.20);
+    place(course<2?wetBlocks:blocks,w,(alongX?center:0)+upperOffset,.30+course*.61,alongX?0:center,alongX?span-inset:thick,.59,alongX?thick:span-inset,(rng()-.5)*(course>2?.11:.009)+(Math.sin(center*78.31+course*4.58)>0?Math.PI:0),.84+rng()*.20);
    }
    if(oldCourt){const face=(alongX?hd:hw)+.018;place(waterStains,w,alongX?pos:face,.58,alongX?face:pos,alongX?pitch*.82:.02,.30+rng()*.4,alongX?.02:pitch*.82,0,.8+rng()*.2);}
    const top=actualCourses*.61;

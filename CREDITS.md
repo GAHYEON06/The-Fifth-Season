@@ -78,3 +78,5 @@ Keeper stations and sanctuary revision. The illustrated field journals, letter k
 The flood letters and the drinking hollow. Kelly's edition uses an original keeper story, procedural stone and water, and a three-knock call and answer synthesized with Web Audio. Developed with OpenAI Codex.
 
 Forest and stone art pass. Original folded leaf sprays, layered horizon artwork, masonry patina and carvings, and a view-dependent water shader for the drinking stone were developed for Kelly's game with OpenAI Codex.
+
+Ancient masonry finish. Original chipped masonry geometry and layered limestone, mineral fissure, rain, and lichen shading developed with OpenAI Codex.

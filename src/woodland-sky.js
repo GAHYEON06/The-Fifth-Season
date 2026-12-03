@@ -57,6 +57,11 @@ export function createWoodlandSky() {
         farRidge += treeHeight.r*.043;
         nearRidge += treeHeight.g*.072;
         sky=mix(sky,vec3(.48,.65,.69),1.-smoothstep(farRidge-.003,farRidge+.003,elevation));
+        // A low ribbon fills the notch between ridges, leaving their crests distinct.
+        float saddle=clamp((farRidge-nearRidge)*5.,0.,1.);
+        float fogCenter=nearRidge+.021+.012*sin(12.*az.y+7.*az.x);
+        float valleyMist=(1.-smoothstep(.007,.040,abs(elevation-fogCenter)))*saddle;
+        sky=mix(sky,vec3(.74,.81,.72),valleyMist*.58);
         sky=mix(sky,vec3(.33,.52,.53),1.-smoothstep(nearRidge-.004,nearRidge+.004,elevation));
         sky=mix(vec3(.45,.63,.60),sky,smoothstep(-.14,.045,elevation));
         gl_FragColor=vec4(sky,1.);

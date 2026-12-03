@@ -82,3 +82,9 @@ Forest and stone art pass. Original folded leaf sprays, layered horizon artwork,
 Ancient masonry finish. Original chipped masonry geometry and layered limestone, mineral fissure, rain, and lichen shading developed with OpenAI Codex.
 
 Cloister archaeology. The fragmentary waterbird frieze, relief stonework and exposed rubble masonry were created for Kelly's game with OpenAI Codex.
+
+Sunken Cloister art direction. Original catch tower, sluice gauge, masonry palette and distant valley haze developed for Kelly with OpenAI Codex. Design references consulted:
+
+- HoYoverse, Chenyu Vale development notes (colour transitions on rock and mist between ridges): https://blog.playstation.com/2024/01/19/genshin-impact-version-4-4-brings-new-friends-and-visual-enhancements-jan-31/
+- Guerrilla, interview with environment artist Myriam Dufrier (past use, intervening damage and current condition of a place): https://www.guerrilla-games.com/read/guerrilla-spotlight-Myriam-Dufrier
+- Japan Studio, The Last Guardian VR developer notes (perceived scale from a first-person viewpoint in ruins): https://blog.playstation.com/2017/12/08/experience-the-last-guardian-vr-demo-on-playstation-vr/

@@ -88,7 +88,7 @@ const integer=(n,a,b,fallback)=>Number.isInteger(n)?clamp(n,a,b):fallback;
 const point=(p,fallback)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=BOUNDS.minX&&p.x<=BOUNDS.maxX&&p.z>=BOUNDS.minZ&&p.z<=BOUNDS.maxZ?{x:p.x,z:p.z}:fallback===null?null:{...fallback};
 const noop=reason=>({type:'noop',reason});
 function fresh(assist=true){
- return {version:1,layoutVersion:3,cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,heartwoodGrown:false,heartwoodSeason:3,canalSeasons:[],bellGardenBloomed:false,bellGardenRung:false,bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
+ return {version:1,layoutVersion:3,cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,heartwoodGrown:false,heartwoodSeason:3,canalSeasons:[],surfaceSeasons:[],bellGardenBloomed:false,bellGardenRung:false,bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
 }
 /** Invalid input cannot inject positions, unknown puzzle IDs, ages or NaNs into the simulation. */
 export function validateSave(input){
@@ -111,6 +111,7 @@ export function validateSave(input){
  s.cryptSealSolved=Array.isArray(input.cryptSealSolved)?[...new Set(input.cryptSealSolved.filter(id=>CRYPT_SEALS.some(n=>n.id===id)))]:[];
  for(const n of CRYPT_SEALS)s.cryptSeals[n.id]=integer(input.cryptSeals?.[n.id],0,3,(n.requiredSeason+2)%4);
  if(s.cryptWaterRestored){s.cryptSealSolved=CRYPT_SEALS.map(n=>n.id);s.cryptRelicCollected=true;for(const n of CRYPT_SEALS)s.cryptSeals[n.id]=n.requiredSeason;}
+ if(Array.isArray(input.surfaceSeasons))for(const v of input.surfaceSeasons.slice(-2000)){const p=point(v,null);if(p&&Number.isFinite(v.y)&&v.y>=-12&&v.y<=80&&Number.isInteger(v.season)&&v.season>=0&&v.season<4)s.surfaceSeasons.push({...p,y:v.y,season:v.season,radius:LIGHT_RADIUS});}
  s.completed=input.completed===true&&s.chapter===6;
  s.heartwoodGrown=input.heartwoodGrown===true||s.completed;s.heartwoodSeason=integer(input.heartwoodSeason,0,3,s.heartwoodGrown?0:3);
  if(Array.isArray(input.canalSeasons))for(const v of input.canalSeasons.slice(-2000)){const p=point(v,null);if(p&&Number.isInteger(v.season)&&v.season>=0&&v.season<4)s.canalSeasons.push({...p,season:v.season,radius:LIGHT_RADIUS});}
@@ -165,14 +166,31 @@ export class GameCore {
   for(let i=stamps.length-1;i>=0;i--)if(cell(stamps[i])===key)stamps.splice(i,1);
   stamps.push({x:at.x,z:at.z,season,radius:LIGHT_RADIUS});if(stamps.length>2000)stamps.splice(0,stamps.length-2000);
  }
+ _recordSurface(at,fallback){
+  const p=point(at,point(fallback,null));if(!p)return;
+  const y=Number.isFinite(at?.y)?at.y:Number.isFinite(fallback?.y)?fallback.y:0;
+  if(y< -12||y>80)return;
+  const key=v=>`${Math.floor(v.x/.75)},${Math.floor(v.y/.75)},${Math.floor(v.z/.75)}`;
+  const stamp={...p,y,season:this.state.season,radius:LIGHT_RADIUS};
+  for(let i=this.state.surfaceSeasons.length-1;i>=0;i--)if(key(this.state.surfaceSeasons[i])===key(stamp))this.state.surfaceSeasons.splice(i,1);
+  this.state.surfaceSeasons.push(stamp);if(this.state.surfaceSeasons.length>2000)this.state.surfaceSeasons.splice(0,this.state.surfaceSeasons.length-2000);
+ }
  applySeason(targetId,at){
   const s=this.state;if(s.phase!=='playing'||s.completed)return noop('paused');
   if(!s.lanternOn||s.battery<=0)return noop('lantern-off');
   let node=null,appliedPoint=null,optionalReward=false;
+  if(targetId==='surface'){
+   if(!point(at,null)||!Number.isFinite(at.y)||at.y< -12||at.y>80||Math.hypot(s.position.x-at.x,s.position.z-at.z,at.y-(getPlayerElevation(s,s.position)+1.65))>13.05)return noop('invalid-surface');
+   const prior=s.surfaceSeasons.findLast(v=>Math.floor(v.x/.75)===Math.floor(at.x/.75)&&Math.floor(v.y/.75)===Math.floor(at.y/.75)&&Math.floor(v.z/.75)===Math.floor(at.z/.75));
+   if(prior?.season===s.season)return noop('same-season');
+   this._recordSurface(at);
+   const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
+   return this._event({type:'season-applied',target:targetId,season:s.season,surface:true,point:{x:at.x,y:at.y,z:at.z},age:s.age,birthday:cycleEvent?.type==='birthday'});
+  }
   if(targetId===FINAL_TREE.id){
    if(s.chapter!==6||s.inCrypt||distance(s.position,FINAL_TREE)>13)return noop('not-at-sanctuary');
    if(s.heartwoodSeason===s.season)return noop('same-season');
-   s.heartwoodSeason=s.season;const firstGrowth=!s.heartwoodGrown&&s.season===0;if(firstGrowth)s.heartwoodGrown=true;
+   this._recordSurface(at,FINAL_TREE);s.heartwoodSeason=s.season;const firstGrowth=!s.heartwoodGrown&&s.season===0;if(firstGrowth)s.heartwoodGrown=true;
    const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
    return this._event({type:'season-applied',target:targetId,season:s.season,solved:s.heartwoodGrown,heartwood:true,grew:firstGrowth,age:s.age,birthday:cycleEvent?.type==='birthday'});
   }
@@ -180,7 +198,7 @@ export class GameCore {
    if(!point(at,null)||s.inCrypt||distance(s.position,at)>13)return noop('invalid-canal');
    const key=p=>`${Math.floor(p.x/2)},${Math.floor(p.z/2)}`;const prior=s.canalSeasons.findLast(v=>key(v)===key(at));
    if((prior?.season??0)===s.season)return noop('same-season');
-   s.canalSeasons=s.canalSeasons.filter(v=>key(v)!==key(at));s.canalSeasons.push({...at,season:s.season,radius:LIGHT_RADIUS});if(s.canalSeasons.length>2000)s.canalSeasons.splice(0,s.canalSeasons.length-2000);
+   this._recordSurface(at);s.canalSeasons=s.canalSeasons.filter(v=>key(v)!==key(at));s.canalSeasons.push({...at,season:s.season,radius:LIGHT_RADIUS});if(s.canalSeasons.length>2000)s.canalSeasons.splice(0,s.canalSeasons.length-2000);
    const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
    return this._event({type:'season-applied',target:targetId,season:s.season,canal:true,age:s.age,birthday:cycleEvent?.type==='birthday'});
   }
@@ -189,7 +207,7 @@ export class GameCore {
    if(!s.cryptWaterRestored)return noop('dry-roots');
    if(s.bellGardenBloomed)return noop('already-awake');
    if(s.bellGardenSeason===s.season)return noop('same-season');
-   s.bellGardenSeason=s.season;
+   this._recordSurface(at,BELL_GARDEN);s.bellGardenSeason=s.season;
    const solved=s.season===0;if(solved)s.bellGardenBloomed=true;
    const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
    return this._event({type:'season-applied',target:targetId,season:s.season,solved,bellGarden:true,age:s.age,birthday:cycleEvent?.type==='birthday'});
@@ -199,7 +217,7 @@ export class GameCore {
    if(!s.cryptOpen||!s.inCrypt)return noop('not-underground');
    if(distance(s.position,cryptSeal)>8)return noop('too-far');
    if(s.cryptSeals[targetId]===s.season)return noop('same-season');
-   s.cryptSeals[targetId]=s.season;
+   this._recordSurface(at,cryptSeal);s.cryptSeals[targetId]=s.season;
    const solved=s.season===cryptSeal.requiredSeason;
    if(solved&&!s.cryptSealSolved.includes(targetId))s.cryptSealSolved.push(targetId);
    const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
@@ -225,7 +243,7 @@ export class GameCore {
     else if(this.isObstacleOpen(targetId)){s.solved.push(targetId);if(node.optional){s.batteryItems=Math.min(2147483647,s.batteryItems+1);optionalReward=true;}}
    }
   }
-  this._recordVegetation(appliedPoint);
+  this._recordSurface(at,node||appliedPoint);this._recordVegetation(appliedPoint);
   // Death records the exact spot before a thaw can return the traveler to land.
   const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
   const recovered=this._recoverIfThawed();

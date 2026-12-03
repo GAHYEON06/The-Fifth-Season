@@ -42,8 +42,22 @@ export function createForestDressing({rockParts=[],rng=Math.random,avoid=()=>fal
  instanced(new THREE.TubeGeometry(stemCurve,5,.012,4,false),new THREE.MeshStandardMaterial({color:0x6b8151,roughness:1}),irisStems,'Woodland iris stems');instanced(geometryFrom(irisLeafPoints),new THREE.MeshStandardMaterial({color:0x738f65,roughness:.9,side:THREE.DoubleSide}),irisLeaves,'Sword leaves of woodland iris');instanced(geometryFrom(irisPetalPoints),new THREE.MeshStandardMaterial({color:0x8b82b1,roughness:.86,side:THREE.DoubleSide,emissive:0x4c4266,emissiveIntensity:.14}),irisPetals,'Original three-fold woodland iris');
  const throatGeo=new THREE.SphereGeometry(.028,7,5);throatGeo.scale(1,.5,1);throatGeo.translate(0,.607,0);instanced(throatGeo,new THREE.MeshStandardMaterial({color:0xc9aa61,roughness:.85}),irisGold,'Iris saffron throats');
  const seasonalColors=[0xb0c49a,0x799e6c,0xc7a16c,0xb5beb2];
- function applySeason(point,season,radius){for(const b of plantBatches)b.items.forEach((p,i)=>{if(Math.hypot(p.x-point.x,p.z-(point.z??point.y))>=radius)return;if(/iris/i.test(b.batch.name)){const petals=/three-fold|throat/i.test(b.batch.name),coverage=petals?[1,.9,.25,.035][season]:[1,1,.8,.45][season];dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set((p.s||1)*(p.sx||1)*coverage,(p.s||1)*(p.sy||1)*coverage,(p.s||1)*(p.sz||1)*coverage);dummy.updateMatrix();b.batch.setMatrixAt(i,dummy.matrix);b.batch.instanceMatrix.needsUpdate=true;}const prior=transitions.find(t=>t.batch===b.batch&&t.index===i),target=new THREE.Color(seasonalColors[season]).multiplyScalar(p.tint||1);if(prior)prior.target=target;else transitions.push({batch:b.batch,index:i,target});});}
- function update(dt,state={}){flowerMesh.visible=!!state.cryptWaterRestored;for(let i=transitions.length-1;i>=0;i--){const t=transitions[i],c=new THREE.Color();t.batch.getColorAt(t.index,c);c.lerp(t.target,1-Math.exp(-dt*5));t.batch.setColorAt(t.index,c);t.batch.instanceColor.needsUpdate=true;if(((c.r-t.target.r)**2+(c.g-t.target.g)**2+(c.b-t.target.b)**2)<.00001)transitions.splice(i,1);}}
+ function applySeason(point,season,radius,instant=false){
+  for(const b of plantBatches)b.items.forEach((p,i)=>{
+   if(Math.hypot(p.x-point.x,p.z-(point.z??point.y))>=radius)return;
+   const iris=/iris/i.test(b.batch.name),petals=/three-fold|throat/i.test(b.batch.name),coverage=iris?(petals?[1,.9,.25,.035][season]:[1,1,.8,.45][season]):1;
+   b.coverages??=[];const prior=transitions.find(t=>t.batch===b.batch&&t.index===i),target=new THREE.Color(seasonalColors[season]).multiplyScalar(p.tint||1);
+   if(prior){prior.target=target;prior.targetCoverage=coverage;prior.instant=instant;}
+   else transitions.push({batch:b.batch,index:i,target,coverage:b.coverages[i]??1,targetCoverage:coverage,iris,p,b,instant});
+  });if(instant)update(0);
+ }
+ function update(dt,state={}){
+  flowerMesh.visible=!!state.cryptWaterRestored;
+  for(let i=transitions.length-1;i>=0;i--){const t=transitions[i],c=new THREE.Color(),alpha=t.instant?1:1-Math.exp(-Math.max(0,dt)*4.0);t.batch.getColorAt(t.index,c);c.lerp(t.target,alpha);t.coverage=THREE.MathUtils.lerp(t.coverage,t.targetCoverage,alpha);t.batch.setColorAt(t.index,c);t.batch.instanceColor.needsUpdate=true;
+   if(t.iris){const p=t.p;dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set((p.s||1)*(p.sx||1)*t.coverage,(p.s||1)*(p.sy||1)*t.coverage,(p.s||1)*(p.sz||1)*t.coverage);dummy.updateMatrix();t.batch.setMatrixAt(t.index,dummy.matrix);t.batch.instanceMatrix.needsUpdate=true;t.b.coverages[t.index]=t.coverage;}
+   if(t.instant||((c.r-t.target.r)**2+(c.g-t.target.g)**2+(c.b-t.target.b)**2)<.00001&&Math.abs(t.coverage-t.targetCoverage)<.001)transitions.splice(i,1);
+  }
+ }
  function colorSamples(){return plantBatches.flatMap(b=>b.items.map((p,i)=>{const c=new THREE.Color();b.batch.getColorAt(i,c);return {x:p.x,z:p.z,color:c.getHex()};}));}
  const stats=Object.freeze({ecologicalClustering:true,bareGroundPockets:barePatches.length,asymmetricFernFronds:true,narrowCurvedLeaves:true,originalIrisClumps:irisStems.length,originalIrisPetalForm:true,readableFernPinnae:true,waterRestorationFlowers:riparianFlowers.length,scannedOutcropClusters:clusters.length,scannedBoulders:stoneItems.reduce((n,a)=>n+a.length,0),fernClumps:ferns.length,broadleafClumps:broadleaf.length,fallenLeaves:litter.length,fallenTwigs:twigs.length,blockingBoulders:colliders.length,drawBatches:batchCount,area:Object.freeze({minX:-6,maxX:49,minZ:14,maxZ:48}),source:'Original pinnate fern and understory geometry; supplied CC0 scanned rock geometry/materials; no new downloads'});
  return {group,stats,colliders,applySeason,update,colorSamples};

@@ -142,3 +142,24 @@ test('legacy tutorial resumes at its bank instead of stranding a completed cross
  const {GameCore,CHAPTERS,TUTORIAL_STONES,isWater}=await modulePromise;
  for(const step of [2,3]){const old=new GameCore().toJSON();delete old.layoutVersion;old.tutorialStep=step;old.batteryItems=4;old.graves=[{x:11,z:24,generation:1,age:60}];const g=GameCore.load(old),want=step===3?CHAPTERS[0]:TUTORIAL_STONES[1];assert.deepEqual(g.state.position,{x:want.x,z:want.z});assert.equal(isWater(want.x,want.z),false);assert.equal(g.state.tutorialStep,step);assert.equal(g.state.batteryItems,4);assert.equal(g.state.graves.length,1);if(step===3)assert.equal(g.interact().type,'chapter-complete');}
 });
+
+test('guided winter crossing always points forward and reaches dry land using local ice',async()=>{
+ const {GameCore,TUTORIAL_STONES,isWater}=await modulePromise;
+ const game=new GameCore();
+ game.tryMove(TUTORIAL_STONES[0].x,TUTORIAL_STONES[0].z);
+ game.tryMove(TUTORIAL_STONES[1].x,TUTORIAL_STONES[1].z);
+ assert.equal(game.state.tutorialStep,2);
+ game.chooseSeason(3);
+ for(let step=0;step<100&&game.state.tutorialStep===2;step++){
+  const {stage,target}=game.guidance(),p=game.state.position;
+  assert.ok(target.x>p.x,'focus should never turn the walker back toward midstream');
+  if(stage==='river-ice'){
+   assert.ok(isWater(target.x,target.z));
+   game.applySeason('water',target);
+  }
+  const dx=target.x-p.x,dz=target.z-p.z,length=Math.hypot(dx,dz);
+  game.tryMove(p.x+.35*dx/length,p.z+.35*dz/length);
+ }
+ assert.equal(game.state.tutorialStep,3);
+ assert.equal(isWater(game.state.position.x,game.state.position.z),false);
+});

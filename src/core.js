@@ -324,7 +324,27 @@ export class GameCore {
   const aim=(p,name,verb,season=null,label='travel')=>{target={x:p.x,z:p.z,y:p.y??1.1};place=name;action=verb;requiredSeason=season;requiredKey=season==null?null:season+1;stage=label;};
   if(s.chapter===0){
    const stone=s.tutorialStep<3?TUTORIAL_STONES[s.tutorialStep]:ch;
-   aim(stone,'The first crossing',['Walk to the glowing moss stone. WASD moves; the mouse looks.','Walk to the next glowing stone beside the stream.','Press 4 (Winter), keep F lantern ON and aim at the water ahead. Extend the ice path as you cross.','Press E beside the far-bank letter-stone.'][s.tutorialStep],s.tutorialStep===2?3:null,'tutorial');
+   if(s.tutorialStep===2){
+    const p=s.position, landing=TUTORIAL_STONES[2];
+    const dx=landing.x-p.x,dz=landing.z-p.z,length=Math.max(.01,Math.hypot(dx,dz));
+    const ahead=Math.min(2.2,length);
+    const z=p.z+dz/length*ahead, middle=riverX(z);
+    const east=middle+RIVER_HALF_WIDTH,west=middle-RIVER_HALF_WIDTH;
+    if(p.x>=riverX(p.z)+RIVER_HALF_WIDTH-.55){
+     aim(landing,'The far bank','Step onto the bank and walk to the amber stone.',null,'bank');
+    }else{
+     const patch={x:Math.min(east-.18,Math.max(west+.38,p.x+dx/length*ahead)),z,y:0};
+     let instruction='Shine Winter on the marked water to start an ice path.';
+     if(!s.lanternOn)instruction=s.battery>0?'Press F to light your lantern, then aim at the water.':'Open your bag with Tab and use a battery cell.';
+     else if(s.season!==3)instruction='Press 4 for Winter, then shine on the marked water.';
+     else if(this.isFrozenAt(patch))instruction='Walk forward on the ice. Keep your light low to freeze the next step.';
+     aim(patch,'The first crossing',instruction,3,'river-ice');
+    }
+   }else{
+    const instruction=s.tutorialStep===0?'Walk to the glowing moss stone. WASD moves; the mouse looks.':
+     s.tutorialStep===1?'Walk to the next glowing stone beside the stream.':'Press E beside the far-bank letter-stone.';
+    aim(stone,'The first crossing',instruction,null,'tutorial');
+   }
   }else if(s.assist){
    if(s.inCrypt){
     if(s.cryptWaterRestored){

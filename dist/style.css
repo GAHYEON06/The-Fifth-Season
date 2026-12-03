@@ -61,3 +61,11 @@ body:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;box-s
   .exploring.route-guided #objective {width:min(245px,47vw);padding:9px 10px;}
   .exploring.route-guided #objective #action {font-size:13px;}
 }
+/* Keep aiming instructions legible over bright ice as well as dark bark. */
+#aim-label:not(:empty) {
+  background: rgba(21, 38, 33, .88);
+  color: #f6f4e8;
+  padding: 4px 10px;
+  border-radius: 3px;
+  font-size: 12px;
+}

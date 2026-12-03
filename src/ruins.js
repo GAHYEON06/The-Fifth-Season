@@ -9,6 +9,26 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,rng=
  const group=new THREE.Group();group.name='The Fifth Season — overgrown courtyards';
  const blockGeo=new RoundedBoxGeometry(1,1,1,1,.045);
  const slabGeo=new RoundedBoxGeometry(1,1,1,1,.035);
+ // Broad, restrained mineral planes are part of the stone, not a screen filter.
+ function mineralPlanes(geometry,chipped=false){
+  const positions=geometry.attributes.position;
+  if(chipped)for(let i=0;i<positions.count;i++){
+   const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
+   // All cuts go inward: collider footprints and doorway clearances stay intact.
+   const top=Math.max(0,(y-.24)/.26),corner=Math.max(0,Math.abs(x)-.25);
+   positions.setXYZ(i,x*(1-.055*top*(z>.05?1:.4)),y-top*corner*(z>0?.34:.15),z*(1-.025*top));
+  }
+  if(chipped){positions.needsUpdate=true;geometry.computeVertexNormals();}
+  const normal=geometry.attributes.normal,colors=[];
+  for(let i=0;i<positions.count;i++){
+   const ny=normal.getY(i),nx=normal.getX(i),nz=normal.getZ(i),edge=Math.max(Math.abs(positions.getX(i)),Math.abs(positions.getZ(i)));
+   const value=.91+Math.max(0,ny)*.10-Math.max(0,-ny)*.13+(edge>.47?-.035:0);
+   colors.push(value*(1.018+nx*.018),value*(1.005+ny*.012),value*(.965+nz*.022));
+  }
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));return geometry;
+ }
+ mineralPlanes(blockGeo);mineralPlanes(slabGeo);
+ const brokenCapGeo=mineralPlanes(new RoundedBoxGeometry(1,1,1,1,.065),true);
  // A dedicated seamless stone material avoids applying a scanned rock UV atlas to box faces.
  const texSize=256,pixels=new Uint8Array(texSize*texSize*4),height=new Float32Array(texSize*texSize),normals=new Uint8Array(texSize*texSize*4);
  const hash=(x,y)=>{let h=Math.imul(x+6173,374761393)^Math.imul(y+107,668265263);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;};
@@ -18,13 +38,14 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,rng=
  for(let z=0;z<texSize;z++)for(let x=0;x<texSize;x++){const i=z*texSize+x,dx=height[z*texSize+(x+1)%texSize]-height[z*texSize+(x+texSize-1)%texSize],dz=height[((z+1)%texSize)*texSize+x]-height[((z+texSize-1)%texSize)*texSize+x],n=new THREE.Vector3(-dx*2,-dz*2,1).normalize();normals[i*4]=(n.x*.5+.5)*255;normals[i*4+1]=(n.y*.5+.5)*255;normals[i*4+2]=(n.z*.5+.5)*255;normals[i*4+3]=255;}
  const stoneTexture=new THREE.DataTexture(pixels,texSize,texSize,THREE.RGBAFormat);stoneTexture.colorSpace=THREE.SRGBColorSpace;stoneTexture.wrapS=stoneTexture.wrapT=THREE.RepeatWrapping;stoneTexture.magFilter=THREE.LinearFilter;stoneTexture.minFilter=THREE.LinearMipmapLinearFilter;stoneTexture.generateMipmaps=true;stoneTexture.needsUpdate=true;
  const stoneNormal=new THREE.DataTexture(normals,texSize,texSize,THREE.RGBAFormat);stoneNormal.wrapS=stoneNormal.wrapT=THREE.RepeatWrapping;stoneNormal.magFilter=THREE.LinearFilter;stoneNormal.minFilter=THREE.LinearMipmapLinearFilter;stoneNormal.generateMipmaps=true;stoneNormal.needsUpdate=true;
- const stone=new THREE.MeshStandardMaterial({color:0xbfc1b9,map:stoneTexture,normalMap:stoneNormal,normalScale:new THREE.Vector2(.20,.20),metalness:0,roughness:.98});
+ const stone=new THREE.MeshStandardMaterial({color:0xbfc1b9,map:stoneTexture,normalMap:stoneNormal,normalScale:new THREE.Vector2(.20,.20),metalness:0,roughness:.98,vertexColors:true});
  group.userData.stoneMaterialReady=false;const templeURL=templeStoneURL;if(typeof document!=='undefined'){const templeLoader=new THREE.TextureLoader();templeLoader.load(templeURL,texture=>{group.userData.stoneMaterialReady=true;texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;stone.map=texture;const bump=texture.clone();bump.colorSpace=THREE.NoColorSpace;bump.needsUpdate=true;stone.bumpMap=bump;stone.bumpScale=.035;stone.normalMap=null;stone.normalScale.set(0,0);stone.color.setHex(0xd0cbb9);stone.roughness=.95;stone.metalness=0;stone.needsUpdate=true;moss.map=texture;moss.bumpMap=bump;moss.bumpScale=.018;moss.needsUpdate=true;group.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const m of materials)if(m===floor||object.userData.exitDoor){m.map=texture;m.normalMap=null;m.bumpMap=bump;m.bumpScale=.035;m.metalness=0;m.roughness=.95;m.needsUpdate=true;}});},undefined,()=>{});}
  const floor=stone.clone();floor.color.setHex(0xa9b0a0);floor.normalScale.set(.2,.2);
  const moss=new THREE.MeshStandardMaterial({color:0x566c41,roughness:1,emissive:0x203221,emissiveIntensity:.09});
  const seam=new THREE.MeshStandardMaterial({color:0x51554b,roughness:1});
  const ivyMap=typeof document!=='undefined'?new THREE.TextureLoader().load(canopyLeafURL):null;if(ivyMap)ivyMap.colorSpace=THREE.SRGBColorSpace;const ivy=new THREE.MeshStandardMaterial({map:ivyMap,color:0x789d65,alphaTest:.55,roughness:1,emissive:0x263923,emissiveIntensity:.025,side:THREE.DoubleSide});
- const blocks=[],caps=[],floors=[],debris=[],mosses=[],vines=[],backings=[],occluders=[],exitDoors=[],shortcutDoors=[],shortcutRoute=[];
+ const blocks=[],caps=[],floors=[],debris=[],mosses=[],vines=[],backings=[],occluders=[],exitDoors=[],shortcutDoors=[],shortcutRoute=[],creeperParts=[];
+ const creeperMaterial=new THREE.MeshStandardMaterial({color:0x4f543a,roughness:1});
  const v=(x,y,z,sx,sy,sz,a=0,tint=1)=>({x,y,z,sx,sy,sz,a,tint});
  const basis=o=>{const l=Math.hypot(o.dx??0,o.dz??1)||1;return {dx:(o.dx??0)/l,dz:(o.dz??1)/l};};
  const world=(r,x,z)=>{const b=basis(r);return {x:r.x+b.dz*x+b.dx*z,z:r.z-b.dx*x+b.dz*z};};
@@ -46,6 +67,17 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,rng=
   }
   // Tiny grounded rubble on the wall side, below the allowed low-step height.
   for(let j=0;j<3;j++){const pos=(rng()-.5)*length;place(debris,w,alongX?pos:hw+.22,.035,alongX?hd+.23:pos,.13+rng()*.25,.06,.13+rng()*.22,rng()*6.28,.8+rng()*.23);}
+  // Actual curved creepers drape along a solid wall face, away from every portal.
+  if(length>3.5){
+   const start=(rng()-.5)*Math.max(.2,length-1.4),drop=1.1+rng()*.8,high=2.05+rng()*.45;
+   const points=[];
+   for(let j=0;j<7;j++){
+    const t=j/6,along=start+Math.sin(t*4.4)*.18,face=(alongX?hd:hw)+.035;
+    const p=world(w,alongX?along:face,alongX?face:along);points.push(new THREE.Vector3(p.x,high-drop*t,p.z));
+    if(j%2===0)place(vines,w,alongX?along:face,high-drop*t,alongX?face:along,.17,.23,.027,(alongX?0:Math.PI/2)+t*.4,.78+rng()*.3);
+   }
+   creeperParts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),12,.022,4,false));
+  }
  }
  for(const r of rooms){
   const half=r.halfWidth??6.6,front=r.frontZ??-5.5,back=r.backZ??6.6;
@@ -89,6 +121,10 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,rng=
   // Carved radial teeth sit proud of the front face; the middle remains open to sky and forest.
   for(let i=0;i<24;i++){if(i>=3&&i<=5)continue;const a=i/24*Math.PI*2,rad=2.24,cx=Math.cos(a)*rad,cy=7.2+Math.sin(a)*rad;const tooth=extrudedShape([[-.075,-.19],[.075,-.19],[.105,.15],[0,.25],[-.105,.15]],.12);heroPlace(r,tooth,cx,cy,front-.79,a-Math.PI/2);}
   // Small cracks, offset fallen crown fragments and organic hanging ivy break symmetry.
+  // A projecting, worn gnomon gives the monument a timekeeping silhouette.
+  heroPlace(r,extrudedShape([[-.15,5.04],[.22,5.04],[.08,6.88],[-.10,6.48]],.82),0,0,front-1.03);
+  for(let i=0;i<3;i++)heroPlace(r,ringWedge(.39+i*.105,.43+i*.105,.15,Math.PI*2-.12,.075),0,3.94,front-.57-i*.065);
+  for(let i=0;i<9;i++){const a=i*Math.PI*2/9;heroPlace(r,extrudedShape([[-.045,0],[.045,0],[0,.19]],.09),Math.cos(a)*.70,3.94+Math.sin(a)*.70,front-.79,a-Math.PI/2);}
   for(let i=0;i<8;i++){const a=3.4+i*.24;heroPlace(r,ringWedge(1.9,2.38,a,a+.13,.29),0,7.23,front-.71);}
   for(const anchor of [{x:-5.5,y:7},{x:-1.7,y:9.2},{x:2,y:8.9},{x:5.15,y:5.8}])for(let j=0;j<14;j++){const len=j*.14;place(vines,r,anchor.x+Math.sin(j*.7)*.10,anchor.y-len,front-.89,.15,.20,.035,(rng()-.5)*.55,.85+rng()*.25);}
   // Irregular lichen follows ledges and breaks, never rectangular green mats.
@@ -96,7 +132,8 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,rng=
  }
  // Later courts echo the original solar culture with smaller broken semicircular crown fragments.
  for(const r of rooms.slice(1)){const front=r.frontZ??-5.5,level=4.45+(r.chapter%3)*.23;heroPlace(r,extrudedShape([[-1.04,3.0],[-1.04,level+.2],[-.78,level+.4],[.78,level+.4],[1.04,level+.2],[1.04,3.0]],.38),0,0,front-.18);for(let i=0;i<7;i++){if((i+r.chapter)%4===0)continue;const a0=.15+i*.4;heroPlace(r,ringWedge(.92,1.19,a0,a0+.33,.38),0,level,front-.32);}}
- if(heroParts.length){const heroGeometry=mergeGeometries(heroParts.map(g=>g.index?g.toNonIndexed():g),false);const monument=new THREE.Mesh(heroGeometry,stone);monument.name='Hero Sundial Gate — carved broken oculus';monument.castShadow=true;monument.receiveShadow=true;group.add(monument);occluders.push(monument);}
+ if(heroParts.length){const heroGeometry=mineralPlanes(mergeGeometries(heroParts.map(g=>g.index?g.toNonIndexed():g),false));const monument=new THREE.Mesh(heroGeometry,stone);monument.name='Hero Sundial Gate — carved broken oculus';monument.castShadow=true;monument.receiveShadow=true;group.add(monument);occluders.push(monument);}
+ if(creeperParts.length){const creepers=new THREE.Mesh(mergeGeometries(creeperParts.map(g=>g.index?g.toNonIndexed():g),false),creeperMaterial);creepers.name='Wall-hugging hanging creepers';group.add(creepers);}
  // A forgotten, shallow stone watercourse connects the forest bank to the first courtyard.
  const watercourse=new THREE.Group();watercourse.name='Ancient forest watercourse';group.add(watercourse);const restorationClock={value:0},restoredWaterMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.22,metalness:.18,vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
  const dryChannelMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true});
@@ -147,9 +184,9 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,rng=
   place(caps,w,0,3.46,0,width+.38,.4,depth+.12,0,.91);
 
  }
- function makeBatch(geo,mat,items,name){if(!items.length)return;const mesh=new THREE.InstancedMesh(geo,mat,items.length);mesh.name=name;const dummy=new THREE.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.a,0);dummy.scale.set(p.sx,p.sy,p.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new THREE.Color().setScalar(p.tint));});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=name==='Stone masonry'||name==='Broken upper courses';mesh.receiveShadow=true;mesh.frustumCulled=false;group.add(mesh);if(['Solid masonry backing','Stone masonry','Broken upper courses'].includes(name))occluders.push(mesh);return mesh;}
- makeBatch(slabGeo,seam,backings,'Solid masonry backing');makeBatch(blockGeo,stone,blocks,'Stone masonry');makeBatch(blockGeo,stone,caps,'Broken upper courses');makeBatch(slabGeo,floor,floors,'Courtyard paving');makeBatch(blockGeo,stone,debris,'Grounded small debris');makeBatch(blockGeo,stone,canalCurbs,'Ancient watercourse curbs');const mossPatchGeo=new THREE.IcosahedronGeometry(1,1);const mp=mossPatchGeo.attributes.position;for(let i=0;i<mp.count;i++){const x=mp.getX(i),y=mp.getY(i),z=mp.getZ(i),irregular=1+.16*Math.sin(x*11+z*7);mp.setXYZ(i,x*irregular*.52,y*.5,z*irregular*.52);}mossPatchGeo.computeVertexNormals();makeBatch(mossPatchGeo,moss,mosses,'Moss seams and cap growth');makeBatch(new THREE.PlaneGeometry(3.8,2.6),ivy,vines,'Jamb ivy');
- const stats=Object.freeze({get generatedStoneReady(){return group.userData.stoneMaterialReady===true;},localCanalSeasons:true,canalRayTargets:canalTargets.length,ancientWatercourse:true,watercourseLength:Math.round(canalLength*100)/100,watercourseCurbs:canalCurbs.length,restoredCourtyardBasin:!!first,hydraulicShortcuts:shortcutDoors.length,shortcutClearWidth:2.4,shortcutSteppingStones:shortcutDoors.reduce((n,d)=>n+d.steppingStones,0),keeperCopperRepair:!!repairRoom,keeperRepairRivets:repairRoom?3:0,heroFacade:!!heroRoom,heroElements,heroOculusRadius:2.65,heroOculusCenterHeight:7.2,rooms:rooms.length,colliderWallSegments:walls.length,wallBaseFootprintsMatched:true,exitDoors:exitDoors.length,portalClearHeight:3.2,portalOpenings:rooms.reduce((n,r)=>n+(r.portals?.length??2),0),masonryBlocks:blocks.length,upperCourseStones:caps.length,pavingSlabs:floors.length,smallDebris:debris.length,mossPatches:mosses.length,ivyLeaves:vines.length,drawBatches:group.children.length,largestFloorStep:.06,source:'Original Sundial Gate facade and courtyards; original AI-authored temple stone albedo, roughness.95 metal0; procedural stone fallback'});
+ function makeBatch(geo,mat,items,name){if(!items.length)return;const mesh=new THREE.InstancedMesh(geo,mat,items.length);mesh.name=name;const dummy=new THREE.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.a,0);dummy.scale.set(p.sx,p.sy,p.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);const mineral=name==='Stone masonry'||name==='Broken upper courses'||name==='Grounded small debris';const swatches=[0xf4e6c9,0xd5dfd9,0xe4ddcf,0xd8d1b9,0xc7d0bd];const tone=mineral?new THREE.Color(swatches[i%swatches.length]).multiplyScalar(p.tint):new THREE.Color().setScalar(p.tint);mesh.setColorAt(i,tone);});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=name==='Stone masonry'||name==='Broken upper courses';mesh.receiveShadow=true;mesh.frustumCulled=false;group.add(mesh);if(['Solid masonry backing','Stone masonry','Broken upper courses'].includes(name))occluders.push(mesh);return mesh;}
+ makeBatch(slabGeo,seam,backings,'Solid masonry backing');makeBatch(blockGeo,stone,blocks,'Stone masonry');makeBatch(brokenCapGeo,stone,caps,'Broken upper courses');makeBatch(slabGeo,floor,floors,'Courtyard paving');makeBatch(blockGeo,stone,debris,'Grounded small debris');makeBatch(blockGeo,stone,canalCurbs,'Ancient watercourse curbs');const mossPatchGeo=new THREE.IcosahedronGeometry(1,1);const mp=mossPatchGeo.attributes.position;for(let i=0;i<mp.count;i++){const x=mp.getX(i),y=mp.getY(i),z=mp.getZ(i),irregular=1+.16*Math.sin(x*11+z*7);mp.setXYZ(i,x*irregular*.52,y*.5,z*irregular*.52);}mossPatchGeo.computeVertexNormals();makeBatch(mossPatchGeo,moss,mosses,'Moss seams and cap growth');makeBatch(new THREE.PlaneGeometry(3.8,2.6),ivy,vines,'Jamb ivy');
+ const stats=Object.freeze({get generatedStoneReady(){return group.userData.stoneMaterialReady===true;},mineralStonePlanes:true,chippedUpperEdges:true,creeperStrands:creeperParts.length,sundialGnomon:true,sundialReliefRings:3,localCanalSeasons:true,canalRayTargets:canalTargets.length,ancientWatercourse:true,watercourseLength:Math.round(canalLength*100)/100,watercourseCurbs:canalCurbs.length,restoredCourtyardBasin:!!first,hydraulicShortcuts:shortcutDoors.length,shortcutClearWidth:2.4,shortcutSteppingStones:shortcutDoors.reduce((n,d)=>n+d.steppingStones,0),keeperCopperRepair:!!repairRoom,keeperRepairRivets:repairRoom?3:0,heroFacade:!!heroRoom,heroElements,heroOculusRadius:2.65,heroOculusCenterHeight:7.2,rooms:rooms.length,colliderWallSegments:walls.length,wallBaseFootprintsMatched:true,exitDoors:exitDoors.length,portalClearHeight:3.2,portalOpenings:rooms.reduce((n,r)=>n+(r.portals?.length??2),0),masonryBlocks:blocks.length,upperCourseStones:caps.length,pavingSlabs:floors.length,smallDebris:debris.length,mossPatches:mosses.length,ivyLeaves:vines.length,drawBatches:group.children.length,largestFloorStep:.06,source:'Original Sundial Gate facade and courtyards; original AI-authored temple stone albedo, roughness.95 metal0; procedural stone fallback'});
  function update(core,dt=0){const state=core?.state||core||{};waterRestored=!!state.cryptWaterRestored;const stamps=state.canalSeasons||[],lastStamp=stamps[stamps.length-1];if(canalNeedsReplay||stamps!==lastCanalArray||stamps.length!==lastCanalCount||lastStamp!==lastCanalStamp){resetCanalColors();for(const stamp of stamps)applySeason(stamp,stamp.season,stamp.radius??2.6);canalNeedsReplay=false;lastCanalArray=stamps;lastCanalCount=stamps.length;lastCanalStamp=lastStamp;}restorationClock.value+=Math.max(0,Math.min(dt||0,.1));if(!restorationInitialized){waterFill=waterRestored?1:0;restorationInitialized=true;}else waterFill=THREE.MathUtils.damp(waterFill,waterRestored?1:0,1.2,Math.max(0,Math.min(dt||0,.1)));restoredWaterMaterial.opacity=waterFill*.91;watercourse.visible=true;const step=Math.min(.1,Math.max(0,Number.isFinite(dt)?dt:0));for(const entry of shortcutDoors){const target=state.cryptWaterRestored?3.12:0;if(!entry.initialized){entry.lift=target;entry.initialized=true;}else entry.lift=THREE.MathUtils.damp(entry.lift,target,4.5,step);if(Math.abs(entry.lift-target)<.01)entry.lift=target;entry.grille.position.y=entry.lift;entry.rayPanel.position.y=1.4+entry.lift;entry.wheel.rotation.z=entry.lift*1.7;entry.group.userData.open=!!state.cryptWaterRestored;}for(const entry of exitDoors){const target=(state.chapter??0)>entry.chapter?3.4:0;if(!entry.initialized){entry.lift=target;entry.initialized=true;}else entry.lift=THREE.MathUtils.damp(entry.lift,target,7,step);if(Math.abs(entry.lift-target)<.01)entry.lift=target;entry.door.position.y=1.525+entry.lift;entry.door.userData.open=target>0;}}
  return {group,stats,update,occluders,shortcutRoute,canalTargets,applySeason,canalProbe:(point)=>canalSurfaces.map(surface=>{let nearest=-1,distance=Infinity;for(let i=0;i<surface.seasons.length;i++){const d=Math.hypot(surface.worlds[i*2]-point.x,surface.worlds[i*2+1]-point.z);if(d<distance){distance=d;nearest=i;}}return {name:surface.mesh.name,wet:surface.wet,distance,season:surface.seasons[nearest],opacity:surface.mesh.material.opacity};}),waterRestoration:()=>({restored:waterRestored,fill:waterFill,channelLength:canalLength,flowing:waterFill>.1,localSeasonStamps:lastCanalCount,shortcutOpen:shortcutDoors.length>0&&shortcutDoors.every(d=>d.group.userData.open),shortcutLift:shortcutDoors[0]?.lift??0})};
 }

@@ -68,3 +68,5 @@ Seed courier update. Kelly's original seed-tin story, courier hamper, landmark s
 First crossing revision. Original river-crossing scenery, seasonal impact particles, and moving ice guidance created in Three.js with OpenAI Codex assistance for Kelly's game.
 
 Ruin journey revision. Kelly’s game uses original seasonal mechanisms, chapter landmarks, English keeper letters, and material-specific procedural sound cues developed with OpenAI Codex. The waterworks and garden continue to use the project’s credited stone and bark resources.
+
+Snowdrifts. Asymmetric wind-packed sill deposits and their thawing shapes are original procedural Three.js geometry, developed with OpenAI Codex. Colour and roughness are generated in code.

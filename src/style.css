@@ -74,3 +74,8 @@ body:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;box-s
 #location-card small{display:block;font:600 10px/2 system-ui;letter-spacing:.32em}
 #location-card strong{font:normal clamp(20px,2.5vw,34px)/1.25 Georgia,serif}
 .exploring:not(.route-guided) #objective>small:last-child{display:block;margin-top:.5em}
+
+.keeper-journal .letter-sketch{width:clamp(54px,9vw,82px);height:auto;float:right;margin:0 0 .4em 1em;background:linear-gradient(115deg,#e7d6b7,#c6ad88);border-radius:2% 8% 3% 4%;transform:rotate(2deg)}
+.keeper-journal article{display:flow-root}
+
+#knock-back{position:fixed;bottom:8vh;left:50%;transform:translateX(-50%);color:#fff5da;background:#18271fe3;border:1px solid #c2ad7d85;border-radius:4px;padding:.55em 1.35em;font:16px Georgia,serif}

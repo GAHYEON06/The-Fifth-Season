@@ -138,6 +138,13 @@ export function createGameFeedback(){
   counts.bellStrikes=(counts.bellStrikes||0)+1;
   return true;
  }
+ // The loose pin strikes twice as pressure builds, then once as the pipe settles.
+ function pipeKnock(start, level){
+  for(const delay of [0,.19,.74]){
+   tone(246,level,.14,start+delay,'triangle');
+   tone(817,level*.27,.085,start+delay);
+  }
+ }
  function ruinMovement(chapter,complete){
   if(!usable())return;
   // The response comes from the material that moved. Keep the longest decay for the archive.
@@ -152,7 +159,7 @@ export function createGameFeedback(){
    tone(complete?158:232,.038,.22,.12,'triangle');
   }else if(chapter===4){
    tone(1100,.026,.17);tone(1510,.009,.12,.06);
-   if(complete)texture({duration:.72,level:.077,frequency:490});
+   if(complete){texture({duration:.72,level:.077,frequency:490});pipeKnock(.23,.048);}
   }else if(chapter===5){
    tone(392,.034,.47);
    if(complete){tone(494,.028,.65,.19);tone(587,.023,.97,.37);}
@@ -164,7 +171,13 @@ export function createGameFeedback(){
   tone(196,.045,1.5,.05);
   tone(294,.033,1.25,.31);
   tone(392,.023,1.65,.64);
+  pipeKnock(1.15,.033);
   return true;
  }
- return {unlock,sync,step,season,lantern,landmark,mechanism,waterRelease,gardenBell,ruinMovement,heartwoodGrowth,status};
+ function pipeCall(){if(usable())pipeKnock(.12,.075);}
+ function knockBack(){
+  if(!usable())return;
+  for(const delay of [0,.21,.72]) tone(154,.083,.105,delay,'triangle');
+ }
+ return {pipeCall,knockBack,unlock,sync,step,season,lantern,landmark,mechanism,waterRelease,gardenBell,ruinMovement,heartwoodGrowth,status};
 }

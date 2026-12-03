@@ -1,3 +1,4 @@
+import {letterSketch} from './keeper-stations.js';
 import {createSeasonImpacts} from './season-impact.js';
 import {makeSupplyParcel} from './supply-parcel.js';
 import * as THREE from 'three';
@@ -42,7 +43,7 @@ function save(){if(!started)return;try{localStorage.setItem(KEY,core.save());sav
 function storePrefs(){try{localStorage.setItem(prefsKey,JSON.stringify(settings));}catch{}}
 function unlock(){held.clear();if(document.pointerLockElement)document.exitPointerLock();drag=false;}
 function beginSound(){if(settings.sound){forestMusic.unlock();feedback.sync(true);feedback.unlock();}}
-function syncSound(){feedback.sync(settings.sound&&screen==='playing'&&!modalType&&!document.hidden);forestMusic.sync({enabled:settings.sound,volume:settings.musicVolume,playing:screen==='playing',modal:!!modalType,hidden:document.hidden});$('story-video').muted=!settings.sound;}
+function syncSound(){feedback.sync(settings.sound&&(screen==='playing'||screen==='canopy')&&!modalType&&!document.hidden);forestMusic.sync({enabled:settings.sound,volume:settings.musicVolume,playing:screen==='playing',modal:!!modalType,hidden:document.hidden});$('story-video').muted=!settings.sound;}
 function modal(title,body,buttons=[[tr('숲으로 돌아가기 · E','Return to the wood · E'),closeModal]],type='record',onClose=null){unlock();modalType=type;modalClose=onClose;$('modal-title').textContent=title;$('modal-body').replaceChildren();if(typeof body==='string')$('modal-body').textContent=body;else $('modal-body').append(body);$('modal-actions').replaceChildren();for(const [label,fn,secondary] of buttons){const b=document.createElement('button');b.textContent=label;if(secondary)b.className='secondary';b.onclick=()=>fn();$('modal-actions').append(b);}$('modal').classList.remove('hidden');syncSound();}
 function closeModal(){const fn=modalClose;modalClose=null;modalType='';$('modal').classList.add('hidden');held.clear();if(fn)fn();syncSound();}
 function renderInventory(){const st=core.state,body=document.createElement('div');body.innerHTML=`<p>${tr('필요할 때 꺼내 쓸 작은 빛을 모아두세요.','Keep a little light for the road ahead.')}</p><div class="battery-card"><div class="cell-icon"></div><div><h3>${tr('배터리 셀','BATTERY CELL')} × ${st.batteryItems}</h3><p>${tr('하나로 최대 60초 충전','Restores up to 60 seconds')}</p><p>${tr('랜턴','Lantern')}: ${Math.round(st.battery)} / 180 ${tr('초','seconds')}</p></div></div><progress max="180" value="${st.battery}"></progress>${st.keeperMemory==='carry'?'<article class="memory-item"><h3>The keeper’s seed-case</h3><p>One mended memory. Plant it with E beside the oldest tree.</p></article>':''}<p>${st.batteryItems===0?tr('착륙한 보급 상자에 다가가면 셀을 주울 수 있어요.','Walk near a landed supply crate to collect a cell.'):st.battery>=180?tr('충전이 가득 찼어요. 셀은 나중을 위해 보관해요.','Your lantern is full. Cells are kept for later.'):tr('E 또는 셀 사용 버튼을 누르세요. 하나를 사용합니다.','Press E or click Use cell. One cell is consumed.')}</p><small>${tr('Tab 또는 Esc로 닫기 · 가방을 열면 배터리가 쉬어요.','Tab or Esc: close · The journey rests while your bag is open.')}</small>`;modal(tr('여행자의 가방','Traveler’s bag'),body,[[tr('E · 셀 사용','E · Use cell'),useCell],[tr('가방 닫기 · Tab','Close bag · Tab'),closeModal,true]],'inventory');const b=$('modal-actions').firstElementChild;b.id='use-cell';b.disabled=st.batteryItems===0||st.battery>=180;}
@@ -55,7 +56,9 @@ ${g.action}
 ${tr('Space: 목표 쪽으로 보기\nR: 필요한 계절 고르기 (편안한 모드)\n1 봄 · 2 여름 · 3 가을 · 4 겨울\nF: 랜턴 켜기/끄기 · Tab: 가방\n클릭하지 않아도 빛이 닿으면 계절이 바뀌어요.\nE: 편지 읽기 · J: 지난 편지\n\n길을 찾기 힘들면 설정에서 편안한 모드를 켜주세요.','While guidance is active: Space faces the goal. R selects a season.\n1 Spring · 2 Summer · 3 Autumn · 4 Winter\nF: lantern · Tab: bag · E: read · J: letters\nAim the light; no click needed. Closing this page lights the trail for 30 seconds.')}`);}
 function keeperJournal(entries){
  const journal=document.createElement('div');journal.className='keeper-journal';
- for(const entry of entries){const article=document.createElement('article'),heading=document.createElement('h3');heading.textContent=entry.title;article.append(heading);
+ for(const entry of entries){const article=document.createElement('article'),heading=document.createElement('h3');const letter=KEEPER_LETTERS.findIndex(item=>item.title===entry.title);
+  if(letter>=0)article.append(letterSketch(letter));
+  heading.textContent=entry.title;article.append(heading);
   for(const paragraph of entry.body.split(/\n\s*\n/)){const p=document.createElement('p');p.textContent=paragraph;article.append(p);}journal.append(article);
  }
  return journal;
@@ -89,19 +92,33 @@ function startNew(){const previous=saved?GameCore.load(saved).state:core.state;c
 function continueGame(){if(!saved)return;core=GameCore.load(saved);started=true;resetWorldState();play();if(core.state.completed)film('ending');}
 function film(kind,story=null){if(kind==='ending')endingStory=story||getEndingStory(core.state);unlock();filmKind=kind;screen=kind;core.state.phase=kind;$('hud').classList.add('hidden');$('title').classList.add('hidden');$('film').classList.remove('hidden');const v=$('story-video');v.src=`assets/${kind}.mp4?v=20261202-narration15`;v.muted=!settings.sound;v.playbackRate=1;v.onended=finishFilm;$('film-caption').textContent=kind==='opening'?'THE KEEPER’S LIGHT':endingStory.caption;$('play-film').classList.add('hidden');v.play().catch(()=>$('play-film').classList.remove('hidden'));syncSound();}
 function leaveLantern(story){
- endingStory=story;canopyTime=0;held.clear();unlock();screen='canopy';
+ endingStory=story;canopyTime=0;knockAnswered=false;held.clear();unlock();screen='canopy';
  $('hud').classList.add('hidden');
 }
+const quietCamera=window.matchMedia('(prefers-reduced-motion: reduce)');
+let knockAnswered=false;
+function answerKnock(){
+ if(screen!=='canopy'||canopyTime<1.3||knockAnswered)return;
+ knockAnswered=true;
+ feedback.knockBack();
+ $('knock-back').textContent='The sound carries across the water.';
+}
+$('knock-back').onclick=answerKnock;
 function settleUnderCanopy(dt){
- canopyTime+=dt;
- const p=core.state.position,dx=FINAL_TREE.x-p.x,dz=FINAL_TREE.z-p.z;
- if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-  const turn=THREE.MathUtils.euclideanModulo(Math.atan2(-dx,-dz)-yaw+Math.PI,Math.PI*2)-Math.PI;
-  yaw+=turn*(1-Math.exp(-dt*3));
-  pitch=THREE.MathUtils.damp(pitch,Math.atan2(3.4,Math.max(2,Math.hypot(dx,dz))),2.5,dt);
+ if(canopyTime===0)feedback.pipeCall();
+ if(canopyTime<1.3 && canopyTime+dt>=1.3){
+  $('knock-back').textContent='E · Knock back';$('knock-back').classList.remove('hidden');
  }
- updateCamera();
- if(canopyTime>1.8&&world.finalTreePresentation().grown)film('ending',endingStory);
+ if(canopyTime>=5.8 && !knockAnswered)answerKnock();
+
+ canopyTime+=dt;
+ world.lantern.visible=false;
+ const {x,z}=FINAL_TREE;
+ // Frame both props from the path side, clear of the buttress roots regardless of approach.
+ const pan=quietCamera.matches ? .5 : THREE.MathUtils.smoothstep(canopyTime,2.4,5.6);
+ camera.position.set(x+3.35,1.62,z-3.75);
+ camera.lookAt(x+THREE.MathUtils.lerp(2.83,.98,pan),THREE.MathUtils.lerp(.34,.89,pan),z-1.02);
+ if(canopyTime>=7 && world.finalTreePresentation().grown){$('knock-back').classList.add('hidden');film('ending',endingStory);}
 }
 function finishFilm(){const kind=filmKind;$('story-video').pause();$('film').classList.add('hidden');$('play-film').classList.add('hidden');if(kind==='ending'){screen='ending';save();showCredits(true);}else{play();save();}}
 function addCrate(x,z,fall=true){if(core.state.inCrypt)return false;
@@ -191,6 +208,7 @@ function tick(now){requestAnimationFrame(tick);const dt=Math.min(.06,(now-lastTi
 function setQuality(){if(!renderer)return;renderer.shadowMap.enabled=settings.quality!=='low';renderer.shadowMap.needsUpdate=true;const scale=settings.quality==='low'?.65:settings.quality==='high'?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,1);const limit=settings.quality==='high'?Infinity:settings.quality==='low'?800*500:1280*800;renderer.setPixelRatio(Math.min(scale,Math.sqrt(limit/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
 function captureMouse(){if(screen!=='playing'||modalType)return;beginSound();try{$('game').requestPointerLock?.()?.catch?.(()=>toast('Hold and drag on the forest, or use arrow keys to look.'));}catch{toast('Hold and drag on the forest, or use arrow keys to look.');}}
 function keyDown(e){
+ if(screen==='canopy' && e.code==='KeyE' && !e.repeat){answerKnock();return;}
  if(modalType && e.code==='Tab' && modalType!=='inventory'){
   const controls=[...$('dialog').querySelectorAll('button:not(:disabled),select,input')];
   if(controls.length){e.preventDefault();const i=controls.indexOf(document.activeElement);controls[(i<0?0:(i+(e.shiftKey?-1:1)+controls.length)%controls.length)].focus();}

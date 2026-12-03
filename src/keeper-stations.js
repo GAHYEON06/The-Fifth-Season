@@ -11,6 +11,16 @@ const inkDrawings = [
   ['M23 108 L70 66 L76 72 L31 115 Z M62 69 L72 59 L81 68 L74 77','M28 94 Q16 84 26 75 M22 97 Q3 84 16 70 M77 85 Q87 92 79 101'],
   ['M36 119 Q54 98 50 66 M49 88 Q68 82 80 61 Q60 60 49 88 Z','M47 102 Q37 80 21 81 Q28 101 47 102 Z M53 85 L74 66']
 ];
+export function letterSketch(id){
+ const canvas=document.createElement('canvas');
+ canvas.width=180;canvas.height=180;canvas.className='letter-sketch';
+ canvas.setAttribute('aria-hidden','true');
+ const ctx=canvas.getContext('2d');
+ ctx.scale(2,2);ctx.translate(-5,-48);
+ ctx.strokeStyle='#67492e';ctx.lineWidth=1.65;ctx.lineJoin='round';ctx.lineCap='round';
+ for(const stroke of inkDrawings[id])ctx.stroke(new Path2D(stroke));
+ return canvas;
+}
 const chapterMarks=['I','II','III','IV','V','VI'];
 
 function notebookTexture(id){

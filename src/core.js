@@ -38,9 +38,10 @@ export const KEEPER_LETTERS=Object.freeze([
 export const BELL_LETTER='THE BELL GARDEN\n\nThe bell hanger broke before the tree was tall enough to hold it. I mended it with copper and three rivets. You know my work by now.\n\nI once thought I planted this garden to hear you coming home. I think I planted it so anyone arriving alone would know that someone had made a place for them.\n\nA branch may carry a bell without holding the traveler who hears it. Let it ring, then go where you wish.\n\n— The keeper';
 export function getEndingStory(state){
  const bellGardenFound=state?.bellGardenRung===true;
+ const choice=state?.keeperMemory;const memoryCoda=choice==='planted'?'\n\nBeside the new roots, the copper seed-case rests where you planted it. A memory you chose to carry has become something another traveler may find.':choice==='garden'?'\n\nThe seed-case remains in the Bell Garden, where you chose to leave it. One light has brought you here; another small welcome waits beside the path.':'';
  return {title:'For the next traveler',caption:'The light stays. Your road goes on.',bellGardenFound,text:bellGardenFound?
-  'The last leaves unfold above you. You set the lantern in the shade you have just brought back. The copper rest bears three crooked rivets: the same small repair you found on the gate, and on the bell hanger. What looked like a pattern in the ruins was the habit of one person, making things last.\n\nSomewhere behind you, the garden bell has fallen quiet. It did not ask you to come back. It told you there was room for someone to arrive.\n\nYou turn the handle outward, where the next traveler can reach it. The light stays. Your road goes on.':
-  'The last leaves unfold above you. You set the lantern in the shade you have just brought back. The copper rest bears three crooked rivets, like the small band on its handle. You recognise the keeper\'s work: not a way to stop things changing, but a way to help them carry on.\n\nThere are paths you did not take and stories the forest has kept. You need not gather them all to understand this place. Someone cared for a light they would not always be here to carry.\n\nYou turn the handle outward, where the next traveler can reach it. The light stays. Your road goes on.'};
+  'The last leaves unfold above you. You set the lantern in the shade you have just brought back. The copper rest bears three crooked rivets: the same small repair you found on the gate, and on the bell hanger. What looked like a pattern in the ruins was the habit of one person, making things last.\n\nSomewhere behind you, the garden bell has fallen quiet. It did not ask you to come back. It told you there was room for someone to arrive.\n\nYou turn the handle outward, where the next traveler can reach it. The light stays. Your road goes on.'+memoryCoda:
+  'The last leaves unfold above you. You set the lantern in the shade you have just brought back. The copper rest bears three crooked rivets, like the small band on its handle. You recognise the keeper\'s work: not a way to stop things changing, but a way to help them carry on.\n\nThere are paths you did not take and stories the forest has kept. You need not gather them all to understand this place. Someone cared for a light they would not always be here to carry.\n\nYou turn the handle outward, where the next traveler can reach it. The light stays. Your road goes on.'+memoryCoda};
 }
 /** Four different mechanisms carry water in a continuous underground route. */
 export const CRYPT_SEALS=Object.freeze([
@@ -88,7 +89,7 @@ const integer=(n,a,b,fallback)=>Number.isInteger(n)?clamp(n,a,b):fallback;
 const point=(p,fallback)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=BOUNDS.minX&&p.x<=BOUNDS.maxX&&p.z>=BOUNDS.minZ&&p.z<=BOUNDS.maxZ?{x:p.x,z:p.z}:fallback===null?null:{...fallback};
 const noop=reason=>({type:'noop',reason});
 function fresh(assist=true){
- return {version:1,layoutVersion:3,cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,heartwoodGrown:false,heartwoodSeason:3,canalSeasons:[],surfaceSeasons:[],bellGardenBloomed:false,bellGardenRung:false,bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
+ return {version:1,layoutVersion:3,cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,heartwoodGrown:false,heartwoodSeason:3,canalSeasons:[],surfaceSeasons:[],bellGardenBloomed:false,bellGardenRung:false,keeperMemory:'unmade',bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
 }
 /** Invalid input cannot inject positions, unknown puzzle IDs, ages or NaNs into the simulation. */
 export function validateSave(input){
@@ -107,7 +108,7 @@ export function validateSave(input){
  if(Array.isArray(input.vegetation))for(const v of input.vegetation.slice(-2000)){if(!v||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.vegetation.push({...p,season:v.season,radius:LIGHT_RADIUS});}
  s.cryptOpen=input.cryptOpen===true||s.chapter>=2;s.cryptRelicCollected=input.cryptRelicCollected===true;
  s.cryptWaterRestored=input.cryptWaterRestored===true||s.cryptRelicCollected;
- s.bellGardenRung=s.cryptWaterRestored&&input.bellGardenRung===true;s.bellGardenBloomed=s.cryptWaterRestored&&(input.bellGardenBloomed===true||s.bellGardenRung);s.bellGardenSeason=integer(input.bellGardenSeason,0,3,s.bellGardenBloomed?0:2);
+ s.bellGardenRung=s.cryptWaterRestored&&input.bellGardenRung===true;s.bellGardenBloomed=s.cryptWaterRestored&&(input.bellGardenBloomed===true||s.bellGardenRung);s.bellGardenSeason=integer(input.bellGardenSeason,0,3,s.bellGardenBloomed?0:2);s.keeperMemory=s.bellGardenRung&&['carry','garden','planted'].includes(input.keeperMemory)?input.keeperMemory:'unmade';
  s.cryptSealSolved=Array.isArray(input.cryptSealSolved)?[...new Set(input.cryptSealSolved.filter(id=>CRYPT_SEALS.some(n=>n.id===id)))]:[];
  for(const n of CRYPT_SEALS)s.cryptSeals[n.id]=integer(input.cryptSeals?.[n.id],0,3,(n.requiredSeason+2)%4);
  if(s.cryptWaterRestored){s.cryptSealSolved=CRYPT_SEALS.map(n=>n.id);s.cryptRelicCollected=true;for(const n of CRYPT_SEALS)s.cryptSeals[n.id]=n.requiredSeason;}
@@ -155,7 +156,7 @@ export class GameCore {
  }
  _rebirth(){
   const old=this.state,grave={...old.position,generation:old.generation,age:60,...(old.inCrypt?{inCrypt:true}:{})};
-  const next=fresh(old.assist);next.graves=[...old.graves,grave];next.generation=old.generation+1;next.cryptWaterRestored=old.cryptWaterRestored;next.cryptRelicCollected=old.cryptRelicCollected;next.bellGardenBloomed=old.bellGardenBloomed;next.bellGardenRung=old.bellGardenRung;next.bellGardenSeason=old.bellGardenSeason;if(old.cryptWaterRestored){next.cryptSealSolved=CRYPT_SEALS.map(n=>n.id);for(const n of CRYPT_SEALS)next.cryptSeals[n.id]=n.requiredSeason;}this.state=next;
+  const next=fresh(old.assist);next.graves=[...old.graves,grave];next.generation=old.generation+1;next.cryptWaterRestored=old.cryptWaterRestored;next.cryptRelicCollected=old.cryptRelicCollected;next.bellGardenBloomed=old.bellGardenBloomed;next.bellGardenRung=old.bellGardenRung;next.keeperMemory=old.keeperMemory;next.bellGardenSeason=old.bellGardenSeason;if(old.cryptWaterRestored){next.cryptSealSolved=CRYPT_SEALS.map(n=>n.id);for(const n of CRYPT_SEALS)next.cryptSeals[n.id]=n.requiredSeason;}this.state=next;
   return {type:'rebirth',grave,generation:next.generation};
  }
  _recordVegetation(at){
@@ -189,6 +190,7 @@ export class GameCore {
   }
   if(targetId===FINAL_TREE.id){
    if(s.chapter!==6||s.inCrypt||distance(s.position,FINAL_TREE)>13)return noop('not-at-sanctuary');
+   if(s.keeperMemory==='carry')return noop('memory-unplanted');
    if(s.heartwoodSeason===s.season)return noop('same-season');
    this._recordSurface(at,FINAL_TREE);s.heartwoodSeason=s.season;const firstGrowth=!s.heartwoodGrown&&s.season===0;if(firstGrowth)s.heartwoodGrown=true;
    const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
@@ -281,13 +283,21 @@ export class GameCore {
  getCryptProgress(){let count=0;for(const n of CRYPT_SEALS){if(!this.state.cryptSealSolved.includes(n.id))break;count++;}return count;}
  isCryptSolved(){return CRYPT_SEALS.every(n=>this.state.cryptSealSolved.includes(n.id));}
  cryptHint(){const s=this.state;return s.cryptWaterRestored?'Water runs through the old courtyard again. The seed rests.':this.isCryptSolved()?'Water has reached the seed. Press E to release the last valve.':`The seed is dry. Water has not yet reached this chamber.\nWater mechanisms restored: ${s.cryptSealSolved.length}/4.\nYour lantern changes only what its light touches. Read the old waterworks around you.`;}
-isNearBell(){return !this.state.inCrypt&&distance(this.state.position,BELL_GARDEN)<=BELL_GARDEN.interactRadius;}
+ chooseKeeperMemory(choice){
+  const s=this.state;if(s.phase!=='playing'||s.completed)return noop('paused');
+  if(!s.bellGardenRung||!this.isNearBell())return noop('not-at-memory');
+  if(s.keeperMemory!=='unmade')return noop('already-chosen');
+  if(choice!=='carry'&&choice!=='garden')return noop('invalid-choice');
+  s.keeperMemory=choice;if(choice==='garden')s.batteryItems=Math.min(2147483647,s.batteryItems+1);
+  return this._event({type:'memory-chosen',choice,rewardCells:choice==='garden'?1:0,text:choice==='carry'?'You take the mended seed-case. At the oldest tree, press E to plant it before waking the shoot.':'You leave the seed-case with the garden. A spare battery cell beneath it is yours to carry.'});
+ }
+ isNearBell(){return !this.state.inCrypt&&distance(this.state.position,BELL_GARDEN)<=BELL_GARDEN.interactRadius;}
  canRingBell(){return this.isNearBell()&&this.state.cryptWaterRestored&&this.state.bellGardenBloomed&&!this.state.bellGardenRung;}
  canReadCryptRelic(){return this.state.inCrypt&&!this.state.cryptRelicCollected&&distance(this.state.position,ruinLocalPoint(CRYPT.room,CRYPT.relicLocal.x,CRYPT.relicLocal.z))<1.8;}
  interact(){
   const s=this.state;if(s.phase!=='playing'||s.completed)return noop('paused');
   if(this.isNearBell()){
-   if(s.bellGardenRung)return noop('already-rung');
+   if(s.bellGardenRung){if(s.keeperMemory==='unmade')return this._event({type:'memory-choice',title:'The mended seed-case',text:'Beneath the bell lies a small copper seed-case, closed with three crooked rivets. Inside is a folded line: \"If I cannot walk beside you, let something I tended take root where you go. Or leave it here, so another traveler knows they were expected.\"\n\nYou can carry this memory to the oldest tree, or leave it with the garden.'});return noop('already-rung');}
    if(!s.cryptWaterRestored)return this._event({type:'hint',text:'The bell hangs low over dry roots. The old watercourse has fallen quiet.'});
    if(!s.bellGardenBloomed)return this._event({type:'hint',text:'Water touches the roots, but the branch still bows. Closed flower buds sleep beneath the bell.'});
    s.bellGardenRung=true;return this._event({type:'bell-rung',text:BELL_LETTER,letterTitle:'The Bell Garden'});
@@ -299,6 +309,7 @@ isNearBell(){return !this.state.inCrypt&&distance(this.state.position,BELL_GARDE
    return this._event({type:'crypt-relic',waterRestored:true,rewardCells:2,text:'A copper mending band holds the old valve together. Three rivets, set a little crooked; even here, you recognise the keeper’s hand.\n\nThe seed releases the valve. Water runs beneath the stair, through the courtyard and back into the forest. What was left below these stones was not a treasure to hold. It was a way for life to return.'});
   }
   if(distance(s.position,CHAPTERS[s.chapter])>3.8)return noop('too-far');
+  if(s.chapter===6&&s.keeperMemory==='carry'){s.keeperMemory='planted';s.battery=Math.min(180,s.battery+60);return this._event({type:'memory-planted',text:'You set the seed-case among the roots. Its old warmth reaches the lantern. Now shine Spring on the shoot.',restoredSeconds:60});}
   if(!this.isChapterSolved())return this._event({type:'hint',text:this.hint()});
   if(s.chapter===6){s.completed=true;s.phase='ending';return this._event({type:'ending',...getEndingStory(s)});}
   const chapter=s.chapter++;if(chapter===1)s.cryptOpen=true;if(s.assist)s.batteryItems=Math.min(2147483647,s.batteryItems+1);return this._event({type:'chapter-complete',chapter,next:s.chapter,secretOpened:chapter===1,rewardCells:s.assist?1:0,title:KEEPER_LETTERS[chapter].title,text:KEEPER_LETTERS[chapter].body});
@@ -325,10 +336,11 @@ isNearBell(){return !this.state.inCrypt&&distance(this.state.position,BELL_GARDE
      else aim({...ruinLocalPoint(CRYPT.room,CRYPT.relicLocal.x,CRYPT.relicLocal.z),y:-2.43},'The seed valve','Step beside the pedestal and press E to release the watercourse.',null,'crypt-release');
     }
    }else if(s.chapter===6){
-    if(!s.heartwoodGrown)aim(FINAL_TREE,'The waiting shoot','Press 1 (Spring). Keep F lantern ON and shine on the small shoot to grow the oldest tree.',0,'heartwood-grow');
+    if(s.keeperMemory==='carry')aim({...FINAL_TREE,y:.3},'A place for the memory','Step beside the shoot and press E to plant the keeper’s seed-case. Then shine Spring on it.',null,'memory-plant');
+    else if(!s.heartwoodGrown)aim(FINAL_TREE,'The waiting shoot','Press 1 (Spring). Keep F lantern ON and shine on the small shoot to grow the oldest tree.',0,'heartwood-grow');
     else aim({...FINAL_TREE,y:1.4},'The oldest tree','Step back to the grown tree and press E to leave the lantern for the next traveler.',null,'heartwood-return');
-   }else if(s.cryptWaterRestored&&!s.bellGardenRung&&distance(s.position,BELL_GARDEN)<12){
-    aim(BELL_GARDEN,'The Bell Garden',s.bellGardenBloomed?'Step close and press E to ring the garden bell.':'Press 1 (Spring) and shine on the roots beneath the sleeping bell.',s.bellGardenBloomed?null:0,'bell-garden');
+   }else if(s.cryptWaterRestored&&(!s.bellGardenRung||s.keeperMemory==='unmade')&&distance(s.position,BELL_GARDEN)<12){
+    aim(BELL_GARDEN,'The Bell Garden',s.bellGardenRung?'Optional: press E to read the copper seed-case. Choose where this memory will stay, or continue your journey.':s.bellGardenBloomed?'Step close and press E to ring the garden bell.':'Press 1 (Spring) and shine on the roots beneath the sleeping bell.',s.bellGardenBloomed?null:0,'bell-garden');
    }else{
     const room=RUIN_ROOMS[s.chapter-1],dx=s.position.x-room.x,dz=s.position.z-room.z;
     const localX=dx*room.dz-dz*room.dx,localZ=dx*room.dx+dz*room.dz;

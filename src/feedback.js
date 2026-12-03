@@ -59,12 +59,17 @@ export function createGameFeedback(){
    finish(source,nodes);source.start(now);source.stop(now+duration+.01);return true;
   }catch{return false;}
  }
- function tone(frequency,level,duration,delay=0,wave='sine'){
+ function tone(frequency,level,duration,delay=0,wave='sine',pan=0){
   if(!usable()||voices.size>=12)return false;
   try{
    const source=ctx.createOscillator(),gain=ctx.createGain();source.type=wave;source.frequency.value=frequency;
    const now=ctx.currentTime+delay;gain.gain.setValueAtTime(0,ctx.currentTime);gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(level,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-   source.connect(gain);gain.connect(master);finish(source,[source,gain]);source.start(now);source.stop(now+duration+.01);return true;
+   source.connect(gain);
+   const nodes=[source,gain];
+   if(pan && ctx.createStereoPanner){
+    const panner=ctx.createStereoPanner();panner.pan.value=pan;gain.connect(panner);panner.connect(master);nodes.push(panner);
+   }else gain.connect(master);
+   finish(source,nodes);source.start(now);source.stop(now+duration+.01);return true;
   }catch{return false;}
  }
  function step(dt,surface='soil',actuallyMoved=false){
@@ -73,7 +78,7 @@ export function createGameFeedback(){
   if(gait<.45)return false;gait%=.45;
   const stone=surface==='stone'||surface==='ice',wood=surface==='wood';
   const played=texture({duration:stone?.065:wood?.085:.13,level:stone?.075:.11,frequency:stone?1650:wood?580:760,pan:foot%2===0?-.13:.13});
-  if(played){counts.footsteps++;counts[stone?'stoneSteps':'soilSteps']++;foot++;if(stone)tone(wood?210:380,.012,.055);}
+  if(played){counts.footsteps++;counts[stone?'stoneSteps':'soilSteps']++;foot++;if(surface==='ice'){tone(910,.018,.12);tone(1370,.008,.075,.035);}else if(stone)tone(380,.012,.055);}
   return played;
  }
  function season(index=0){
@@ -88,6 +93,24 @@ export function createGameFeedback(){
   if(!usable())return false;
   const played=texture({duration:.045,level:.07,frequency:1450});
   if(played){tone(on?420:310,.014,.065);counts.lanternSounds++;}return played;
+ }
+ // Short calls leave silence between landmarks so the score and letters stay audible.
+ let landmarkClock=2;
+ function landmark(dt, distance, pan, underground, ringing){
+  if(!usable())return;
+  landmarkClock-=dt;
+  if(landmarkClock>0)return;
+  landmarkClock=underground?4.8:6.5;
+  if(underground){
+   tone(783,.035,.16);
+   tone(782,.012,.32,.22);
+   return;
+  }
+  const strength=Math.max(0,1-distance/15);
+  if(!strength)return;
+  const pitch=ringing?523.25:1174.66;
+  tone(pitch,.055*strength,.6,0,'sine',pan);
+  tone(pitch*1.5,.033*strength,.46,.21,'sine',pan);
  }
  function status(){return {...counts,enabled,unlocked,contextState:ctx?.state??'uninitialized',activeVoices:voices.size,gaitSeconds:gait};}
  function mechanism(){if(!usable())return false;counts.mechanismSounds++;texture({duration:.65,level:.10,frequency:210,type:'lowpass'});texture({duration:.48,level:.024,frequency:1100,type:'bandpass'});return true;}
@@ -123,5 +146,5 @@ export function createGameFeedback(){
   tone(392,.023,1.65,.64);
   return true;
  }
- return {unlock,sync,step,season,lantern,mechanism,waterRelease,gardenBell,heartwoodGrowth,status};
+ return {unlock,sync,step,season,lantern,landmark,mechanism,waterRelease,gardenBell,heartwoodGrowth,status};
 }

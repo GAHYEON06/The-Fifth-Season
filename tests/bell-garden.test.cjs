@@ -17,7 +17,7 @@ test('Bell Garden requires the real water reward, a lit spring beam and a close 
  g.chooseSeason(0);const bloom=g.applySeason(m.BELL_GARDEN.id);assert.equal(bloom.bellGarden,true);assert.equal(bloom.solved,true);assert.equal(g.state.bellGardenBloomed,true);
  assert.equal(g.applySeason(m.BELL_GARDEN.id).reason,'already-awake');assert.equal(g.canRingBell(),true);
  const event=g.interact();assert.equal(event.type,'bell-rung');assert.equal(event.text,m.BELL_LETTER);assert.equal(g.state.bellGardenRung,true);
- assert.equal(g.state.chapter,chapter);assert.equal(g.state.batteryItems,cells);assert.equal(g.canRingBell(),false);assert.equal(g.interact().reason,'already-rung');
+ assert.equal(g.state.chapter,chapter);assert.equal(g.state.batteryItems,cells);assert.equal(g.canRingBell(),false);assert.equal(g.interact().type,'memory-choice');
 });
 test('bell interaction respects position, layer and pause without advancing the main story',async()=>{
  const m=await api,g=new m.GameCore();restore(m,g);g.chooseSeason(0);
@@ -29,7 +29,7 @@ test('bell interaction respects position, layer and pause without advancing the 
 test('bloom and unique letter persist through reload and next life; old/new saves are safe',async()=>{
  const m=await api,g=new m.GameCore();restore(m,g);g.chooseSeason(0);g.applySeason(m.BELL_GARDEN.id);
  let reload=m.GameCore.load(g.save());assert.equal(reload.state.bellGardenBloomed,true);assert.equal(reload.state.bellGardenRung,false);assert.equal(reload.canRingBell(),true);reload.interact();
- reload=m.GameCore.load(reload.save());assert.equal(reload.state.bellGardenRung,true);assert.equal(reload.interact().reason,'already-rung');
+ reload=m.GameCore.load(reload.save());assert.equal(reload.state.bellGardenRung,true);assert.equal(reload.interact().type,'memory-choice');
  reload.chooseSeason(3);reload.applySeason('flora',{...reload.state.position});reload.state.age=59;reload.state.cycleStep=3;reload.chooseSeason(0);assert.equal(reload.applySeason('flora',{...reload.state.position}).type,'rebirth');
  assert.equal(reload.state.bellGardenBloomed,true);assert.equal(reload.state.bellGardenRung,true);assert.equal(reload.state.cryptWaterRestored,true);assert.equal(reload.state.age,15);
  const old=g.toJSON();delete old.bellGardenBloomed;delete old.bellGardenRung;delete old.bellGardenSeason;const legacy=m.GameCore.load(old);

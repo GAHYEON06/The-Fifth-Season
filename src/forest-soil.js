@@ -28,6 +28,15 @@ export function blendForestSoil(shader) {
     vec3 soil = diffuseColor.rgb;
     float lightness=dot(soil,vec3(.299,.587,.114));
     vec3 loam=lightness*mix(vec3(1.09,.84,.60),vec3(.69,.61,.52),shore);
-    diffuseColor.rgb=mix(loam,soil*vec3(.92,1.02,.82),moss);`
+    // A damp tide line follows the river. Dry upper banks have pale pockets
+    // of gravel; fine roots and moss break up the boundary of the silt.
+    float bankDistance=abs(vSoilXZ.x-riverX);
+    float wetBank=1.-smoothstep(4.1,5.65+cover*.85,bankDistance);
+    float aggregate=soilNoise(vSoilXZ*9.7);
+    float siltPockets=shore*smoothstep(.44,.77,cover)*(1.-wetBank);
+    vec3 bank=mix(loam,soil*vec3(.92,1.02,.82),moss);
+    bank=mix(bank,vec3(.74,.70,.57)*lightness,siltPockets*.57);
+    bank+=vec3(.10,.092,.071)*lightness*siltPockets*smoothstep(.70,.88,aggregate);
+    diffuseColor.rgb=mix(bank,bank*vec3(.61,.70,.72),wetBank*.75);`
   );
 }

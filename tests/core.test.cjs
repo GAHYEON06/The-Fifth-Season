@@ -1,3 +1,4 @@
+const {solveChapter}=require('./mechanic-helper.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
@@ -23,7 +24,7 @@ test('17 seasonal mechanisms, real tutorial crossing, seven chapters and ending'
    for(const season of seasons){g.chooseSeason(season);const event=g.applySeason(n.id);assert.equal(event.type,'season-applied');}
    assert.ok(g.state.solved.includes(n.id));
   }
-  assert.equal(g.getCompletion(),1);assert.equal(g.guidance().requiredSeason,null);
+  solveChapter(await modulePromise,g,chapter);g.state.position={x:site.x,z:site.z};g.state.safe={...g.state.position};assert.equal(g.getCompletion(),1);assert.equal(g.guidance().requiredSeason,null);
   assert.equal(g.interact().type,'chapter-complete');
  }
  g.state.position={x:CHAPTERS[6].x,z:CHAPTERS[6].z};assert.equal(g.interact().type,'hint');g.chooseSeason(0);assert.equal(g.applySeason('heartwood').grew,true);assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);
@@ -81,7 +82,7 @@ test('battery inventory, paused clocks, empty/full item conservation, save valid
 
 test('default route guidance names a useful season at every entrance; exploration can hide it',async()=>{
  const {GameCore,CHAPTERS,NODES}=await modulePromise;const g=new GameCore();g.state.tutorialStep=2;assert.equal(g.guidance().requiredKey,4);
- for(let chapter=1;chapter<=5;chapter++){g.state.chapter=chapter;const n=NODES.find(n=>n.chapter===chapter);g.state.position={x:n.x,z:n.z-2};const guide=g.guidance();assert.ok(guide.requiredKey>=1&&guide.requiredKey<=4);assert.match(guide.action,/Press/);assert.ok(Number.isFinite(guide.distance));}
+ for(let chapter=1;chapter<=5;chapter++){g.state.chapter=chapter;const n=NODES.find(n=>n.chapter===chapter);g.state.position={x:n.x,z:n.z-2};const guide=g.guidance();assert.ok(guide.requiredKey>=1&&guide.requiredKey<=4);assert.match(guide.action,/press/i);assert.ok(Number.isFinite(guide.distance));}
  g.state.chapter=6;g.state.position={x:CHAPTERS[6].x,z:CHAPTERS[6].z};assert.equal(g.guidance().requiredKey,1);g.state.assist=false;
  for(let chapter=1;chapter<=6;chapter++){g.state.chapter=chapter;assert.equal(g.guidance().requiredSeason,null);assert.doesNotMatch(g.guidance().action,/Press [1-4]/);}
 });
@@ -106,13 +107,11 @@ test('every mode freezes only the illuminated footprint and migrates oversized o
  for(const assist of [true,false]){const g=new GameCore();g.state.assist=assist;g.chooseSeason(3);const p={x:cx-5,z:28};g.applySeason('water',p);assert.equal(g.state.ice[0].x,p.x);assert.equal(g.state.ice[0].radius,ICE_RADIUS);assert.equal(g.isFrozenAt(cx+4,28),false);assert.equal(g.tryMove(31.5,28).type,'blocked');const raw=g.toJSON();raw.ice[0].radius=10;assert.equal(GameCore.load(raw).state.ice[0].radius,ICE_RADIUS);}
 });
 
-test('physical seasonal obstacles block actual steps, open in useful seasons and can close again',async()=>{
- const {GameCore,OBSTACLES}=await modulePromise;
- for(const o of OBSTACLES){const g=new GameCore();g.state.chapter=o.chapter;const before={x:o.x-o.dx*1.5,z:o.z-o.dz*1.5},after={x:o.x+o.dx*1.5,z:o.z+o.dz*1.5};g.state.position={...before};g.state.safe={...before};assert.equal(g.tryMove(after.x,after.z).reason,'obstacle',o.id);
- for(const season of o.memory?[0,1,2]:[o.requiredSeason]){g.chooseSeason(season);g.applySeason(o.id);}
- assert.equal(g.isObstacleOpen(o.id),true,o.id);assert.equal(g.tryMove(after.x,after.z).type,'moved',o.id);
- if(!o.memory){g.state.position={...before};g.chooseSeason((o.requiredSeason+2)%4);g.applySeason(o.id);assert.equal(g.isObstacleOpen(o.id),false);assert.equal(g.tryMove(after.x,after.z).reason,'obstacle');}
- }
+test('balanced passages close when unbalanced, while completed intake and release stay open',async()=>{
+ const m=await modulePromise,g=explore(m.GameCore);g.state.chapter=2;solveChapter(m,g,2);assert.equal(g.isObstacleOpen('ch2-node0'),true);g.chooseSeason(3);g.applySeason('ch2-node1');assert.equal(g.isObstacleOpen('ch2-node0'),false);assert.equal(g.isChapterSolved(2),false);
+ g.chooseSeason(0);g.applySeason('ch2-node1');assert.equal(g.isObstacleOpen('ch2-node0'),true);
+ solveChapter(m,g,1);g.chooseSeason(3);g.applySeason('ch1-node0');assert.equal(g.isObstacleOpen('ch1-node0'),true);
+ solveChapter(m,g,3);g.chooseSeason(1);g.applySeason('ch3-node0');assert.equal(g.isObstacleOpen('ch3-node0'),true);
 });
 
 test('easy conserves battery, rewards completed chapters and preserves mode through rebirth',async()=>{

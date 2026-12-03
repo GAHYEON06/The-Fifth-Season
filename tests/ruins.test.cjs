@@ -1,3 +1,4 @@
+const {solveChapter}=require('./mechanic-helper.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
@@ -24,11 +25,11 @@ test('closed alternative entrances block both portals',async()=>{
  const m=await api;
  for(let ch=1;ch<=5;ch++){const r=roomFor(m,ch),g=fixture(m,ch);for(const x of [-2.6,2.6]){at(g,m.ruinLocalPoint(r,x,-7.5));const dest=m.ruinLocalPoint(r,x,-3.5);assert.equal(g.tryMove(dest.x,dest.z).type,'blocked');}}
 });
-test('either entrance alone permits passage and chapter completion without optional nodes',async()=>{
+test('chapter mechanism completion opens both physical entrances and permits the letter',async()=>{
  const m=await api;
  for(let ch=1;ch<=5;ch++)for(let gate=0;gate<2;gate++){
-  const r=roomFor(m,ch),g=fixture(m,ch),nodes=m.NODES.filter(n=>n.chapter===ch);open(m,g,nodes[gate]);
-  assert.equal(g.isChapterSolved(ch),true);assert.ok(!g.state.solved.includes(nodes.at(-1).id));
+  const r=roomFor(m,ch),g=fixture(m,ch),nodes=m.NODES.filter(n=>n.chapter===ch);solveChapter(m,g,ch);
+  assert.equal(g.isChapterSolved(ch),true);if(ch<5)assert.ok(!g.state.solved.includes(nodes.at(-1).id));
   const x=gate===0?-2.6:2.6;at(g,m.ruinLocalPoint(r,x,-7.5));const dest=m.ruinLocalPoint(r,x,-3.5);assert.equal(g.tryMove(dest.x,dest.z).type,'moved');
   at(g,m.CHAPTERS[ch]);assert.equal(g.interact().type,'chapter-complete');assert.equal(g.state.chapter,ch+1);
  }
@@ -46,7 +47,7 @@ test('legacy layout relocates outside courtyard while preserving chapter, graves
  const r=m.GameCore.load(g.save());assert.equal(r.state.layoutVersion,3);assert.equal(r.state.chapter,3);assert.equal(r.state.graves.length,1);assert.equal(r.state.batteryItems,4);assert.deepEqual(r.state.position,m.ruinEntryPoint(3));
 });
 test('five alternative entries lead to a valid final interaction and serializable completed save',async()=>{
- const m=await api,g=fixture(m,1);for(let ch=1;ch<=5;ch++){open(m,g,m.NODES.find(n=>n.chapter===ch));at(g,m.CHAPTERS[ch]);assert.equal(g.interact().type,'chapter-complete');}
+ const m=await api,g=fixture(m,1);for(let ch=1;ch<=5;ch++){solveChapter(m,g,ch);at(g,m.CHAPTERS[ch]);assert.equal(g.interact().type,'chapter-complete');}
  at(g,m.CHAPTERS[6]);g.chooseSeason(0);assert.equal(g.applySeason('heartwood').grew,true);assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);assert.equal(m.GameCore.load(g.save()).state.completed,true);
 });
 
@@ -55,7 +56,7 @@ test('rear exit blocks entry until inside letter advances chapter, then opens fo
  const m=await api;for(let ch=1;ch<=5;ch++){
   const g=fixture(m,ch),r=roomFor(m,ch),door=m.RUIN_WALLS.find(w=>w.chapter===ch&&w.exitDoor);assert.ok(door);assert.equal(g.isRuinWallBlocking(door),true);
   at(g,m.ruinLocalPoint(r,0,9));let dest=m.ruinLocalPoint(r,0,3);assert.equal(g.tryMove(dest.x,dest.z).type,'blocked');
-  open(m,g,m.NODES.find(n=>n.chapter===ch));at(g,m.CHAPTERS[ch]);assert.equal(g.interact().type,'chapter-complete');assert.equal(g.isRuinWallBlocking(door),false);
+  solveChapter(m,g,ch);at(g,m.CHAPTERS[ch]);assert.equal(g.interact().type,'chapter-complete');assert.equal(g.isRuinWallBlocking(door),false);
   at(g,m.ruinLocalPoint(r,0,2));dest=m.ruinLocalPoint(r,0,9);assert.equal(g.tryMove(dest.x,dest.z).type,'moved');
  }
 });

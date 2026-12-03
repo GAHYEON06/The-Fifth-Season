@@ -66,3 +66,5 @@ Overgrown waterworks update — original procedural branching roots, hanging ivy
 Seed courier update. Kelly's original seed-tin story, courier hamper, landmark sounds, bank shader and ruined waterworks models were developed with OpenAI Codex. Design references reviewed from the developers' public game files include Celeste 64 (ExOK, Strawberry.cs, collectible states), Flare (Empyrean Campaign, arrival.txt, place-specific sound cues) and Minetest Game (Luanti, mapgen.lua and nodes.lua, river banks and material feedback). These references were downloaded separately for study. The new scene uses original geometry and synthesized audio.
 
 First crossing revision. Original river-crossing scenery, seasonal impact particles, and moving ice guidance created in Three.js with OpenAI Codex assistance for Kelly's game.
+
+Ruin journey revision. Kelly’s game uses original seasonal mechanisms, chapter landmarks, English keeper letters, and material-specific procedural sound cues developed with OpenAI Codex. The waterworks and garden continue to use the project’s credited stone and bark resources.

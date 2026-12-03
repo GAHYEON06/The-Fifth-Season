@@ -1,3 +1,4 @@
+const {solveChapter}=require('./mechanic-helper.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');const path=require('node:path');
 const api=import(pathToFileURL(path.join(__dirname,'../src/core.js')).href);
@@ -7,7 +8,7 @@ test('all five courtyards guide a real entrance, its open doorway, then the actu
  for(let chapter=1;chapter<=5;chapter++){
   const g=new m.GameCore();g.state.chapter=chapter;const room=m.RUIN_ROOMS[chapter-1];at(g,m.ruinLocalPoint(room,-2.6,-7));
   let guide=g.guidance();assert.equal(guide.stage,'door');const n=m.NODES.find(n=>n.x===guide.target.x&&n.z===guide.target.z);assert.ok(n&&!n.optional);
-  for(const season of n.memory?[0,1,2]:[n.requiredSeason]){g.chooseSeason(season);g.applySeason(n.id);}
+  solveChapter(m,g,chapter);at(g,m.ruinLocalPoint(room,-2.6,-7));
   guide=g.guidance();assert.equal(guide.stage,'entry');assert.equal(guide.requiredKey,null);
   at(g,m.CHAPTERS[chapter]);guide=g.guidance();assert.equal(guide.stage,'letter');assert.match(guide.action,/press E/);
   assert.equal(g.interact().type,'chapter-complete');assert.equal(g.state.chapter,chapter+1);assert.equal(g.guidance().stage,'courtyard-exit');

@@ -26,22 +26,25 @@ export function ruinEntryPoint(chapter){const room=RUIN_ROOMS.find(r=>r.chapter=
 export const CRYPT=Object.freeze({room:RUIN_ROOMS[0],stairMinX:2.1,stairMaxX:4.7,stairMinZ:-3.2,stairMaxZ:1.35,floorY:-3.1,chamberMinX:-1.8,chamberMaxX:4.8,chamberMinZ:1.35,chamberMaxZ:5.6,relicLocal:Object.freeze({x:-.5,z:4.3})});
 /** Water-powered side gate. This geometry contract is shared with the visual wall. */
 export const WATER_SHORTCUT=Object.freeze({room:RUIN_ROOMS[0],chapter:1,localX:6.6,localZ:2.6,width:2.4,halfWidth:1.2,inner:Object.freeze(ruinLocalPoint(RUIN_ROOMS[0],5.3,2.6)),center:Object.freeze(ruinLocalPoint(RUIN_ROOMS[0],6.6,2.6)),outer:Object.freeze(ruinLocalPoint(RUIN_ROOMS[0],8.1,2.6))});
-export const BELL_GARDEN=Object.freeze({id:'bell-garden',...ruinLocalPoint(RUIN_ROOMS[0],5,10.8),localX:5,localZ:10.8,y:1.2,requiredSeason:0,interactRadius:3});
+export const BELL_GARDEN=Object.freeze({id:'bell-garden',...ruinLocalPoint(RUIN_ROOMS[0],12,5),localX:12,localZ:5,y:1.2,requiredSeason:0,interactRadius:3});
 export const KEEPER_LETTERS=Object.freeze([
  {title:'A small repair',body:'The first time this lantern fell, you were small enough to sleep through the noise. I bent a strip of copper around the broken handle and fastened it with three rivets. I could have bought a new one. I wanted this one to last.\n\nYou used to find that little band with your thumb whenever the dark felt too large. If the metal is warm now, the lantern has done its work. You have brought it farther than I could carry you.'},
- {title:'The same three rivets',body:'The gate needed a new hinge. All I had was a strip of copper, so I mended it the way I had mended your lantern. Three rivets, set a little crooked. You laughed that you could find my work anywhere.\n\nI thought keeping a place meant keeping everything as it was. But a gate that never opens is only another wall. I have tried to leave this one ready for a hand other than mine.'},
- {title:'What the water kept',body:'I found my copper patch on the old waterwheel today, almost hidden by green. The water had worn the edge smooth. The repair was holding.\n\nFor years I counted what the forest took away: a fallen roof, a washed-out path, the small coat you no longer needed. I had forgotten to count what it carried onward. A mended wheel can serve someone whose name its maker will never know.'},
- {title:'An open hand',body:'There was a season when I repaired every latch before I noticed who needed the door. You had grown taller. I was still setting your cup where a child could reach it.\n\nI cannot mend the years back into their old shape. Nor should I. Three rivets can hold two pieces of metal together; they cannot hold a person in the place where they were happiest. I am learning the difference.'},
- {title:'The marks that stay',body:'Copper darkens. Roots thicken around a stone. A name can grow difficult to read without ceasing to have belonged to someone.\n\nI used to polish every repair until it disappeared. Now I leave the band showing. A thing that has been cared for may keep the marks of that care. So may you. You do not have to look untouched to go on.'},
- {title:'A place for the light',body:'The storm took the crown of our oldest tree. This morning I found one green shoot on its stump. I set the lantern rest beside it. If you can spare one spring, the roots still know the rest. The copper band around it is an old habit; by now you will know the three crooked rivets.\n\nIf you bring the light here, leave it for the next traveler. You owe me no return to the child you were. I wanted to keep you safe. What I should have wanted was for you to have a road, and a light you could one day pass on.'}
+ {title:"The hinge",body:"Three rivets ought to lie in a straight line. The middle one wandered when you sneezed. I left it there.\n\nI had the hinge off this gate for most of a morning. When I went to fetch the oil, you put your lantern in the empty doorway and charged the wrens a toll. Two seeds to enter. No bird ever paid."},
+ {title:"Flood marks",body:"You can still see the high-water line inside the cloister. I stood you on the dry bench and handed you the cups, one at a time. You poured each one back into the flood.\n\nThere is a blue cup in my cupboard with a chip in the rim. I used it this morning."},
+ {title:"A strip of cloth",body:"Your sleeve caught here. A square of blue wool stayed on the briar and you went on down the path with one elbow showing.\n\nI brought needle and thread the next day. A wren had already picked the wool apart. Through the crack in the west wall I could see a little blue lining in her nest."},
+ {title:"The hollow step",body:"In cold weather the cistern made a noise like someone knocking from below. You always knocked back.\n\nI lifted the cover once. A loose pin was striking the stone, so I wedged it with a scrap of leather. You looked so disappointed that the next morning, on my way to work, I took the leather out."},
+ {title:"Under the bark",body:"The crown came down in the storm. I had the saw halfway through the first cut when I saw green under the bark. You would have told me to look sooner.\n\nI carried the saw home. The lantern rest is still there. If the next traveler comes through after dark, turn the handle toward the path. It is hard to find by feel."}
 ].map(Object.freeze));
 export const BELL_LETTER='THE BELL GARDEN\n\nThe bell hanger broke before the tree was tall enough to hold it. I mended it with copper and three rivets. You know my work by now.\n\nI once thought I planted this garden to hear you coming home. I think I planted it so anyone arriving alone would know that someone had made a place for them.\n\nA branch may carry a bell without holding the traveler who hears it. Let it ring, then go where you wish.\n\n— The keeper';
 export function getEndingStory(state){
  const bellGardenFound=state?.bellGardenRung===true;
- const choice=state?.keeperMemory;const memoryCoda=choice==='planted'?'\n\nBeside the new roots, the copper seed-case rests where you planted it. A memory you chose to carry has become something another traveler may find.':choice==='garden'?'\n\nThe seed-case remains in the Bell Garden, where you chose to leave it. One light has brought you here; another small welcome waits beside the path.':'';
- return {title:'For the next traveler',caption:'The light stays. Your road goes on.',bellGardenFound,text:bellGardenFound?
-  'The last leaves unfold above you. You set the lantern in the shade you have just brought back. The copper rest bears three crooked rivets: the same small repair you found on the gate, and on the bell hanger. What looked like a pattern in the ruins was the habit of one person, making things last.\n\nSomewhere behind you, the garden bell has fallen quiet. It did not ask you to come back. It told you there was room for someone to arrive.\n\nYou turn the handle outward, where the next traveler can reach it. The light stays. Your road goes on.'+memoryCoda:
-  'The last leaves unfold above you. You set the lantern in the shade you have just brought back. The copper rest bears three crooked rivets, like the small band on its handle. You recognise the keeper\'s work: not a way to stop things changing, but a way to help them carry on.\n\nThere are paths you did not take and stories the forest has kept. You need not gather them all to understand this place. Someone cared for a light they would not always be here to carry.\n\nYou turn the handle outward, where the next traveler can reach it. The light stays. Your road goes on.'+memoryCoda};
+ const detail=bellGardenFound
+  ? 'You catch your thumbnail on the middle of the three crooked rivets. The bell hanger had the same snag. You run your thumb over it once more before letting go.'
+  : 'You feel the three crooked rivets under your thumb. Behind you are paths you did not take. From one of them comes the sound of water finding a lower step.';
+ const keepsake=state?.keeperMemory==='planted'?' A fleck of copper shows between the roots, right where you planted it.':
+  state?.keeperMemory==='garden'?' Back at the bell, the seed-case sits where you chose to leave it.':'';
+ return {title:'For the next traveler',caption:'The light stays. Your road goes on.',bellGardenFound,
+  text:'The first drop falls from the new leaves onto your wrist. The next one hits the lantern hood. You set it in the old rest and wait until it stops rocking.\n\n'+detail+keepsake+'\n\nAt the edge of the clearing you remember the handle. You go back and turn it out toward the path for the next traveler.'};
 }
 /** Four different mechanisms carry water in a continuous underground route. */
 export const CRYPT_SEALS=Object.freeze([
@@ -89,7 +92,7 @@ const integer=(n,a,b,fallback)=>Number.isInteger(n)?clamp(n,a,b):fallback;
 const point=(p,fallback)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=BOUNDS.minX&&p.x<=BOUNDS.maxX&&p.z>=BOUNDS.minZ&&p.z<=BOUNDS.maxZ?{x:p.x,z:p.z}:fallback===null?null:{...fallback};
 const noop=reason=>({type:'noop',reason});
 function fresh(assist=true){
- return {version:1,layoutVersion:3,cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,heartwoodGrown:false,heartwoodSeason:3,canalSeasons:[],surfaceSeasons:[],bellGardenBloomed:false,bellGardenRung:false,keeperMemory:'unmade',bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
+ return {version:1,layoutVersion:3,mechanicVersion:1,chapterMechanics:{intake:false,releaseStep:0,frostCrossed:false,frostEntrySeen:false,frostComplete:false,legacyCompleted:[]},cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,heartwoodGrown:false,heartwoodSeason:3,canalSeasons:[],surfaceSeasons:[],bellGardenBloomed:false,bellGardenRung:false,keeperMemory:'unmade',bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
 }
 /** Invalid input cannot inject positions, unknown puzzle IDs, ages or NaNs into the simulation. */
 export function validateSave(input){
@@ -121,6 +124,15 @@ export function validateSave(input){
  // upgrading the former long route. Chapter zero resumes on the correct side of its completed crossing.
  if(input.layoutVersion!==3){const at=s.chapter===0?(s.tutorialStep>=3?CHAPTERS[0]:s.tutorialStep===2?TUTORIAL_STONES[1]:START):ruinEntryPoint(s.chapter);s.position={x:at.x,z:at.z};s.safe={...s.position};}
  s.inCrypt=input.inCrypt===true&&s.cryptOpen&&(isCryptStairs(s.position)||isCryptChamber(s.position));
+ const cm=input.chapterMechanics||{};s.chapterMechanics={intake:cm.intake===true,releaseStep:integer(cm.releaseStep,0,3,0),frostCrossed:cm.frostCrossed===true,frostEntrySeen:cm.frostEntrySeen===true,frostComplete:cm.frostComplete===true,legacyCompleted:Array.isArray(cm.legacyCompleted)?[...new Set(cm.legacyCompleted.filter(n=>Number.isInteger(n)&&n>=1&&n<=5))]:[]};
+ if(input.mechanicVersion!==1){
+  s.chapterMechanics.legacyCompleted=Array.from({length:Math.max(0,s.chapter-1)},(_,i)=>i+1).filter(ch=>ch<=5);
+  const r=RUIN_ROOMS[s.chapter-1];if(r&&!s.inCrypt){const dx=s.position.x-r.x,dz=s.position.z-r.z,x=dx*r.dz-dz*r.dx,z=dx*r.dx+dz*r.dz;
+   const oldOpen=NODES.filter(n=>n.chapter===s.chapter&&n.index<2).some(n=>n.memory?s.solved.includes(n.id)||(s.sequence[n.id]||0)>=3:n.requiredSeason<=1?[0,1].includes(s.nodeSeasons[n.id]):s.nodeSeasons[n.id]===n.requiredSeason);
+   if(Math.abs(x)<r.halfWidth&&z>r.frontZ+.5&&z<r.backZ+.4&&oldOpen)s.chapterMechanics.legacyCompleted.push(s.chapter);
+  }
+ }
+
  if(input.cryptOpen===undefined&&s.cryptOpen&&isCryptStairs(s.position)){s.position=ruinLocalPoint(CRYPT.room,0,-1.5);s.safe={...s.position};s.inCrypt=false;}
  return s;
 }
@@ -143,7 +155,50 @@ export class GameCore {
  }
  chooseSeason(index){if(!Number.isInteger(index)||index<0||index>3)return noop('invalid-season');this.state.season=index;return {type:'selected',season:index};}
  toggleLantern(){const s=this.state;if(!s.lanternOn&&s.battery<=0)return noop('battery-empty');s.lanternOn=!s.lanternOn;return this._event({type:'lantern',on:s.lanternOn});}
- isObstacleOpen(id){const n=nodeMap.get(id);if(!n)return false;if(n.memory)return this.state.solved.includes(id);const season=this.state.nodeSeasons[id];return n.requiredSeason===0?(season===0||season===1):n.requiredSeason===1?(season===0||season===1):season===n.requiredSeason;}
+ _mechanicComplete(ch){
+  const s=this.state,m=s.chapterMechanics;
+  if(m.legacyCompleted.includes(ch))return true;
+  if(ch===1)return m.intake;
+  if(ch===2)return s.nodeSeasons['ch2-node0']===1&&s.nodeSeasons['ch2-node1']===0;
+  if(ch===3)return m.releaseStep>=3;
+  if(ch===4)return m.frostComplete;
+  if(ch===5)return (s.solved.includes('ch5-node0')||(s.sequence['ch5-node0']||0)>=3)&&[0,1,2,3].every((season,i)=>s.nodeSeasons[`ch5-node${i+1}`]===season);
+  return false;
+ }
+ getChapterMechanic(ch=this.state.chapter){
+  const s=this.state,m=s.chapterMechanics,complete=this._mechanicComplete(ch);
+  const names=['','Root intake','Balanced channels','Release and regrow','Frost crossing','Memory roots'];
+  const totals=[0,1,2,3,3,7];let step=0;
+  if(ch===1)step=m.intake?1:0;
+  if(ch===2)step=Number(s.nodeSeasons['ch2-node0']===1)+Number(s.nodeSeasons['ch2-node1']===0);
+  if(ch===3)step=m.releaseStep;
+  if(ch===4)step=m.frostComplete?3:m.frostCrossed?2:s.nodeSeasons['ch4-node0']===3?1:0;
+  if(ch===5)step=(s.solved.includes('ch5-node0')?3:Math.min(3,s.sequence['ch5-node0']||0))+[0,1,2,3].filter((season,i)=>s.nodeSeasons[`ch5-node${i+1}`]===season).length;
+  return {id:['','root-intake','balanced-channels','release-regrow','frost-crossing','memory-roots'][ch]||'journey',name:names[ch]||'Journey',step:complete?(totals[ch]||1):step,total:totals[ch]||1,complete};
+ }
+ _advanceMechanic(node,season){
+  const s=this.state,m=s.chapterMechanics,before=this.getChapterMechanic(node.chapter).step;
+  if(node.chapter===1&&node.index===0&&season===0)m.intake=true;
+  if(node.chapter===3&&m.releaseStep<3){
+   const order=[['ch3-node0',2],['ch3-node1',3],['ch3-node0',0]],expected=order[m.releaseStep];
+   if(node.id===expected[0]&&season===expected[1])m.releaseStep++;
+   // Wrong or repeated light never erases an already completed joint of this sequence.
+  }
+  if(node.chapter===4&&node.index===1&&season===1&&m.frostCrossed){const r=RUIN_ROOMS[3],dx=s.position.x-r.x,dz=s.position.z-r.z;if(dx*r.dx+dz*r.dz>r.frontZ+.9&&!s.inCrypt)m.frostComplete=true;}
+  return this.getChapterMechanic(node.chapter).step>before;
+ }
+ isObstacleOpen(id){
+  const n=nodeMap.get(id);if(!n)return false;const s=this.state,m=s.chapterMechanics;
+  if(n.index<2){
+   if(m.legacyCompleted.includes(n.chapter))return true;
+   if(n.chapter===1)return m.intake;
+   if(n.chapter===2)return this._mechanicComplete(2);
+   if(n.chapter===3)return m.releaseStep>=3;
+   if(n.chapter===4)return m.frostComplete||(n.index===0&&s.nodeSeasons[id]===3);
+   if(n.chapter===5)return s.solved.includes('ch5-node0')||(s.sequence['ch5-node0']||0)>=3;
+  }
+  if(n.memory)return s.solved.includes(id);const season=s.nodeSeasons[id];return n.requiredSeason<=1?[0,1].includes(season):season===n.requiredSeason;
+ }
  isRuinWallBlocking(w){if(w.shortcutDoor)return !this.state.cryptWaterRestored;return !w.exitDoor||this.state.chapter<=w.chapter;}
  waterSeasonAt(p){for(let i=this.state.ice.length-1;i>=0;i--){const v=this.state.ice[i];if(distance(p,v)<=(v.radius??ICE_RADIUS))return v.season;}return 0;}
  isFrozenAt(x,z){const p=typeof x==='object'?x:{x,z};return isWater(p.x,p.z)&&this.waterSeasonAt(p)===3;}
@@ -179,7 +234,7 @@ export class GameCore {
  applySeason(targetId,at){
   const s=this.state;if(s.phase!=='playing'||s.completed)return noop('paused');
   if(!s.lanternOn||s.battery<=0)return noop('lantern-off');
-  let node=null,appliedPoint=null,optionalReward=false;
+  let node=null,appliedPoint=null,optionalReward=false,nodeMechanicAdvanced=false;
   if(targetId==='surface'){
    if(!point(at,null)||!Number.isFinite(at.y)||at.y< -12||at.y>80||Math.hypot(s.position.x-at.x,s.position.z-at.z,at.y-(getPlayerElevation(s,s.position)+1.65))>13.05)return noop('invalid-surface');
    const prior=s.surfaceSeasons.findLast(v=>Math.floor(v.x/.75)===Math.floor(at.x/.75)&&Math.floor(v.y/.75)===Math.floor(at.y/.75)&&Math.floor(v.z/.75)===Math.floor(at.z/.75));
@@ -238,18 +293,31 @@ export class GameCore {
    s.ice.push({x:at.x,z:at.z,radius:ICE_RADIUS,season:s.season});if(s.ice.length>2000)s.ice.splice(0,s.ice.length-2000);appliedPoint=at;
   }else{
    node=nodeMap.get(targetId);if(!node)return noop('unknown-target');
-   if(s.nodeSeasons[targetId]===s.season)return noop('same-season');
+   const beforeMechanic=this.getChapterMechanic(node.chapter);
+   if(s.nodeSeasons[targetId]===s.season){
+    let memoryAdvanced=false;
+    if(node.memory&&!s.solved.includes(targetId)&&(s.sequence[targetId]||0)===s.season&&s.season<3){s.sequence[targetId]=(s.sequence[targetId]||0)+1;if(s.sequence[targetId]===3)s.solved.push(targetId);memoryAdvanced=true;}
+    const repeatOrder=[['ch3-node0',2],['ch3-node1',3],['ch3-node0',0]],repeatExpected=repeatOrder[s.chapterMechanics.releaseStep];
+    const repeatEligible=node.chapter!==3||(repeatExpected&&repeatExpected[0]===targetId&&repeatExpected[1]===s.season);
+    const advanced=(repeatEligible&&this._advanceMechanic(node,s.season))||memoryAdvanced;
+    const credit=!s.solved.includes(targetId)&&!node.memory&&s.season===node.requiredSeason;
+    if(credit){s.solved.push(targetId);if(node.optional){s.batteryItems=Math.min(2147483647,s.batteryItems+1);optionalReward=true;}}
+    if(!advanced&&!credit)return noop('same-season');
+    return this._event({type:'season-applied',target:targetId,season:s.season,sameSeason:true,mechanicAdvanced:advanced,mechanic:this.getChapterMechanic(node.chapter),optionalReward,solved:s.solved.includes(targetId),age:s.age,birthday:false});
+   }
    s.nodeSeasons[targetId]=s.season;appliedPoint=point(at,node);
    if(!s.solved.includes(targetId)){
     if(node.memory){let next=s.sequence[targetId]||0;next=s.season===next?next+1:s.season===0?1:0;s.sequence[targetId]=next;if(next===3)s.solved.push(targetId);}
-    else if(this.isObstacleOpen(targetId)){s.solved.push(targetId);if(node.optional){s.batteryItems=Math.min(2147483647,s.batteryItems+1);optionalReward=true;}}
+    else if(s.season===node.requiredSeason){s.solved.push(targetId);if(node.optional){s.batteryItems=Math.min(2147483647,s.batteryItems+1);optionalReward=true;}}
    }
+   this._advanceMechanic(node,s.season);const afterMechanic=this.getChapterMechanic(node.chapter);
+   nodeMechanicAdvanced=afterMechanic.step>beforeMechanic.step||(!beforeMechanic.complete&&afterMechanic.complete);
   }
   this._recordSurface(at,node||appliedPoint);this._recordVegetation(appliedPoint);
   // Death records the exact spot before a thaw can return the traveler to land.
   const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
   const recovered=this._recoverIfThawed();
-  return this._event({type:'season-applied',target:targetId,season:s.season,optionalReward,solved:!!node&&s.solved.includes(node.id),recovered,age:s.age,birthday:cycleEvent?.type==='birthday'});
+  return this._event({type:'season-applied',target:targetId,season:s.season,optionalReward,mechanicAdvanced:nodeMechanicAdvanced,mechanic:node?this.getChapterMechanic(node.chapter):null,solved:!!node&&s.solved.includes(node.id),recovered,age:s.age,birthday:cycleEvent?.type==='birthday'});
  }
  tryMove(x,z){
   const s=this.state;if(s.phase!=='playing'||s.completed)return noop('paused');
@@ -272,14 +340,28 @@ export class GameCore {
    const wall=ruinWallAt(p,w=>this.isRuinWallBlocking(w));if(wall){s.position=last;return {type:'blocked',reason:'ruin-wall',wall:wall.id,position:{...last}};}
    if(isWater(p.x,p.z)&&!this.isFrozenAt(p)){s.position=last;this._tutorial();return {type:'blocked',reason:'water',position:{...last}};}
    const obstacle=obstacleAt(p);if(obstacle&&!this.isObstacleOpen(obstacle.id)){s.position=last;return {type:'blocked',reason:'obstacle',obstacle:obstacle.id,position:{...last}};}
+   if(s.chapter===4&&!s.chapterMechanics.frostComplete){
+    const r=RUIN_ROOMS[3],dx=p.x-r.x,dz=p.z-r.z,lx=dx*r.dz-dz*r.dx,lz=dx*r.dx+dz*r.dz;
+    if(s.nodeSeasons['ch4-node0']===3&&Math.abs(lx-r.portals[0].x)<1.25&&lz<=r.frontZ-.65)s.chapterMechanics.frostEntrySeen=true;
+    if(s.chapterMechanics.frostEntrySeen&&lz>r.frontZ+.9&&!s.chapterMechanics.frostCrossed){s.chapterMechanics.frostCrossed=true;this._event({type:'mechanic-progress',chapter:4,mechanicAdvanced:true,mechanic:this.getChapterMechanic(4)});}
+   }
    last=p;if(!isWater(p.x,p.z)&&!obstacle)s.safe={...p};
   }
   s.position={x,z};this._tutorial();return {type:'moved',position:{...s.position}};
  }
  _tutorial(){const s=this.state;if(s.chapter===0&&s.tutorialStep<3&&distance(s.position,TUTORIAL_STONES[s.tutorialStep])<1.8){s.tutorialStep++;this._event({type:'tutorial',step:s.tutorialStep});}}
- isChapterSolved(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep===3;if(chapter===6)return this.state.chapter===6&&this.state.heartwoodGrown;const list=NODES.filter(n=>n.chapter===chapter&&!n.optional);return list.some(n=>this.isObstacleOpen(n.id));}
- getCompletion(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep/3;if(chapter===6)return this.isChapterSolved(6)?1:0;return this.isChapterSolved(chapter)?1:0;}
- getRequiredSeason(id){const n=nodeMap.get(id);return n?n.memory?Math.min(this.state.sequence[id]||0,2):n.requiredSeason:-1;}
+ isChapterSolved(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep===3;if(chapter===6)return this.state.chapter===6&&this.state.heartwoodGrown;return this._mechanicComplete(chapter);}
+ getCompletion(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep/3;if(chapter===6)return this.isChapterSolved(6)?1:0;const m=this.getChapterMechanic(chapter);return m.step/m.total;}
+ getRequiredSeason(id){const n=nodeMap.get(id);if(!n)return -1;if(n.chapter===3&&n.index===0)return this.state.chapterMechanics.releaseStep>=2?0:2;return n.memory?Math.min(this.state.sequence[id]||0,2):n.requiredSeason;}
+ getMechanicTarget(ch=this.state.chapter){
+  if(this._mechanicComplete(ch))return null;const s=this.state;
+  if(ch===1)return nodeMap.get('ch1-node0');
+  if(ch===2)return nodeMap.get(s.nodeSeasons['ch2-node0']!==1?'ch2-node0':'ch2-node1');
+  if(ch===3)return nodeMap.get(this.state.chapterMechanics.releaseStep===1?'ch3-node1':'ch3-node0');
+  if(ch===4)return nodeMap.get(s.chapterMechanics.frostCrossed?'ch4-node1':'ch4-node0');
+  if(ch===5){if(!s.solved.includes('ch5-node0'))return nodeMap.get('ch5-node0');return NODES.find(n=>n.chapter===5&&n.index>0&&s.nodeSeasons[n.id]!==n.requiredSeason)||null;}
+  return null;
+ }
  getCryptProgress(){let count=0;for(const n of CRYPT_SEALS){if(!this.state.cryptSealSolved.includes(n.id))break;count++;}return count;}
  isCryptSolved(){return CRYPT_SEALS.every(n=>this.state.cryptSealSolved.includes(n.id));}
  cryptHint(){const s=this.state;return s.cryptWaterRestored?'Water runs through the old courtyard again. The seed rests.':this.isCryptSolved()?'Water has reached the seed. Press E to release the last valve.':`The seed is dry. Water has not yet reached this chamber.\nWater mechanisms restored: ${s.cryptSealSolved.length}/4.\nYour lantern changes only what its light touches. Read the old waterworks around you.`;}
@@ -359,26 +441,37 @@ export class GameCore {
     if(s.keeperMemory==='carry')aim({...FINAL_TREE,y:.3},'A place for the memory','Step beside the shoot and press E to plant the keeper’s seed-case. Then shine Spring on it.',null,'memory-plant');
     else if(!s.heartwoodGrown)aim(FINAL_TREE,'The waiting shoot','Press 1 (Spring). Keep F lantern ON and shine on the small shoot to grow the oldest tree.',0,'heartwood-grow');
     else aim({...FINAL_TREE,y:1.4},'The oldest tree','Step back to the grown tree and press E to leave the lantern for the next traveler.',null,'heartwood-return');
-   }else if(s.cryptWaterRestored&&(!s.bellGardenRung||s.keeperMemory==='unmade')&&distance(s.position,BELL_GARDEN)<12){
+   }else if(s.cryptWaterRestored&&(!s.bellGardenRung||s.keeperMemory==='unmade')&&distance(s.position,BELL_GARDEN)<5){
     aim(BELL_GARDEN,'The Bell Garden',s.bellGardenRung?'Optional: press E to read the copper seed-case. Choose where this memory will stay, or continue your journey.':s.bellGardenBloomed?'Step close and press E to ring the garden bell.':'Press 1 (Spring) and shine on the roots beneath the sleeping bell.',s.bellGardenBloomed?null:0,'bell-garden');
    }else{
     const room=RUIN_ROOMS[s.chapter-1],dx=s.position.x-room.x,dz=s.position.z-room.z;
     const localX=dx*room.dz-dz*room.dx,localZ=dx*room.dx+dz*room.dz;
     const entrances=NODES.filter(n=>n.chapter===s.chapter&&!n.optional);
     const opened=entrances.filter(n=>this.isObstacleOpen(n.id));
-    const selected=(opened.length?opened:entrances).slice().sort((a,b)=>distance(s.position,a)-distance(s.position,b))[0];
+    const pending=this.getMechanicTarget(s.chapter),mechanic=this.getChapterMechanic(s.chapter);
+    const selected=opened.length?opened.slice().sort((a,b)=>distance(s.position,a)-distance(s.position,b))[0]:pending?.index<2?pending:entrances[0];
     const portalX=room.portals[selected.index].x;
     const inside=Math.abs(localX)<room.halfWidth-.55&&localZ>room.frontZ+.8&&localZ<room.backZ+.1;
-    if(inside&&opened.length)aim(ch,'The keeper’s letter-stone','Walk beside the moss letter-stone and press E to read the next letter.',null,'letter');
+    const instruction=target=>{
+     const season=this.getRequiredSeason(target.id),key=season+1;
+     if(s.chapter===1)return 'First lesson: press 1 (Spring) and light the root intake. Its new growth opens the gate.';
+     if(s.chapter===2)return `Balance ${mechanic.step}/2: press ${key} (${SEASONS[season]}) on this channel. Keep the left channel in Summer and the right in Spring together.`;
+     if(s.chapter===3)return `Release and regrow ${mechanic.step}/3: press ${key} (${SEASONS[season]}) on this mechanism. Follow left Autumn, right Winter, then left Spring.`;
+     if(s.chapter===4)return s.chapterMechanics.frostCrossed?'You crossed the ice. From inside, press 2 (Summer) and light the right sluice to release the water.':'Press 4 (Winter) on the left channel, then walk across its frozen threshold.';
+     return target.memory?`Growing memory ${s.sequence[target.id]||0}/3: press ${key} (${SEASONS[season]}) on this same tree.`:`Root seal ${target.index}/4: press ${key} (${SEASONS[season]}) here. Keep all four roots in their own seasons.`;
+    };
+    if(inside&&mechanic.complete)aim(ch,'The keeper’s letter-stone','Walk beside the moss letter-stone and press E to read the next letter.',null,'letter');
+    else if(inside&&pending)aim({...pending,y:1.2},mechanic.name,instruction(pending),this.getRequiredSeason(pending.id),'mechanism');
     else if(Math.abs(localX)>room.halfWidth-.4&&localZ>room.frontZ-1.2){
      aim(ruinLocalPoint(room,Math.sign(localX||1)*(room.halfWidth+1.4),room.frontZ-2.2),'Around the courtyard wall','Follow the outside wall around to the front entrance.',null,'approach');
     }else if(localZ>room.backZ+.1){
      aim(ruinLocalPoint(room,(localX>=0?1:-1)*(room.halfWidth+1.4),room.backZ+1.4),'Outside the courtyard','Walk around the rear corner toward the front entrance.',null,'approach');
     }else if(opened.length){
-     aim({...selected,y:.8},'The open passage','Walk through this open doorway, then find the letter-stone inside.',null,'entry');
+     if(s.chapter===4&&!s.chapterMechanics.frostCrossed)aim({...ruinLocalPoint(room,room.portals[0].x,room.frontZ+1.3),y:.3},'The frozen threshold','Walk forward across the ice and pass fully through the left doorway. Then warm the right sluice from inside.',null,'cross-ice');
+     else aim({...selected,y:.8},'The open passage','Walk through this open doorway. Continue the mechanism inside, or read the letter when it is complete.',null,'entry');
     }else{
      const season=this.getRequiredSeason(selected.id);
-     aim({...selected,y:1.2},'The sealed courtyard entrance',`Press ${season+1} (${SEASONS[season]}). Keep F lantern ON and aim at the obstacle in this doorway.`,season,'door');
+     aim({...selected,y:1.2},mechanic.name,instruction(selected),season,'door');
     }
    }
   }else if(s.inCrypt){target={...s.position,y:CRYPT.floorY+1.3};place='The Buried Waterworks';action=this.cryptHint();}
@@ -393,7 +486,11 @@ export class GameCore {
      aim(ruinLocalPoint(previous,0,previous.backZ+1.4),'The open rear arch','Walk through the open rear arch to continue to the next clearing.',null,'courtyard-exit');
    }
   }
-  if(s.assist&&s.battery<=0)action='Tab: open your bag and use a battery cell. Close the bag, then press F to light the lantern.';
+  if(s.assist&&s.battery<=0){
+   if(s.batteryItems>0)action='Tab: open your bag and use a battery cell. Close the bag, then press F to light the lantern.';
+   else if(s.inCrypt){const q=cryptCoordinates(s.position),top=q.z<1.8;aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'A supply in the courtyard','Your bag is empty. Walk up the stairs and collect a landed supply parcel in the courtyard.',null,'supply');}
+   else action='Your lantern and bag are empty. Walk close to a landed supply parcel nearby to collect a cell, then use it in Tab.';
+  }
   else if(s.assist&&!s.lanternOn&&requiredSeason!=null)action='Press F to light the lantern. '+action;
   target.groundY=getPlayerElevation(s,target);
   return {target,place,action,progress:s.inCrypt?s.cryptSealSolved.length/4:this.getCompletion(),requiredSeason,requiredKey,distance:distance(s.position,target),stage};

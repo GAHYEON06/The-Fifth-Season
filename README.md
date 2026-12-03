@@ -1,3 +1,32 @@
+# The Fifth Season
+
+A first-person woodland journey by **kelly**. Play the [web edition](https://gahyeon06.github.io/The-Fifth-Season/). The lantern changes the season where its beam lands. Choose a season with **1–4**, switch the lantern with **F**, walk with **WASD**, and interact with **E**. **Tab** opens the bag and **J** opens the letters. Journey guidance is available throughout the game and can be switched off in Settings.
+
+<details>
+<summary>Chapter guide (puzzle spoilers)</summary>
+
+1. **The First Bank.** Freeze the stream a few steps at a time and cross on the ice.
+2. **The Buried Gate.** Grow the intake root in spring to lift the gate.
+3. **The Sunken Cloister.** Keep one channel in summer and the other in spring at the same time.
+4. **The Briar Court.** Wither the latch in autumn, brace the counterweight in winter, then return spring to the latch.
+5. **The Frozen Cistern.** Freeze the sill, walk through that opening, and thaw the sluice from inside.
+6. **The Archive Garden.** Wake the memory tree through spring, summer and autumn, then give each of the four garden beds its own season.
+7. **The Heartwood Sanctuary.** Bring spring to the shoot and leave the lantern. If you carried the keeper's seed-case from the Bell Garden, plant it here first.
+
+</details>
+
+Read the letter inside each completed courtyard to open its rear exit. The buried waterworks and bell garden are optional branches. The lantern battery, letters, graves and puzzle progress use local browser storage.
+
+## Run from source
+
+Install dependencies with `npm ci`, run `npm run build`, then `npm run serve` and open `http://127.0.0.1:4173`. Run `npm test` for the deterministic gameplay checks. Art, audio and tool credits are in [CREDITS.md](CREDITS.md).
+
+---
+
+## Earlier development notes
+
+The following sections describe previous builds.
+
 # The Fifth Season — Sundial Gate and secret archive
 
 A new first-ruin focal scene replaces the repeated courtyard-only silhouette: a broken 10-metre Sundial Gate with a carved stone oculus, varied supports, original stone and alpha foliage textures, layered outcrops/ferns, warm light/cool shade and cached canopy shadows. The exploration HUD is compact; the first chapter retains readable on-screen instructions. Original quiet soil/stone footsteps, lantern clicks and seasonal Foley accompany actual movement and inputs.

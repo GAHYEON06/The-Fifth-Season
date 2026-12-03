@@ -138,6 +138,26 @@ export function createGameFeedback(){
   counts.bellStrikes=(counts.bellStrikes||0)+1;
   return true;
  }
+ function ruinMovement(chapter,complete){
+  if(!usable())return;
+  // The response comes from the material that moved. Keep the longest decay for the archive.
+  if(chapter===1){
+   texture({duration:.42,level:.072,frequency:620});
+   tone(111,.022,.18,.19,'triangle');
+  }else if(chapter===2){
+   texture({duration:complete?.84:.34,level:.065,frequency:1570,type:'bandpass'});
+   tone(730,.016,.12,.24);
+  }else if(chapter===3){
+   texture({duration:.16,level:.075,frequency:2050});
+   tone(complete?158:232,.038,.22,.12,'triangle');
+  }else if(chapter===4){
+   tone(1100,.026,.17);tone(1510,.009,.12,.06);
+   if(complete)texture({duration:.72,level:.077,frequency:490});
+  }else if(chapter===5){
+   tone(392,.034,.47);
+   if(complete){tone(494,.028,.65,.19);tone(587,.023,.97,.37);}
+  }
+ }
  function heartwoodGrowth(){
   if(!usable())return false;
   texture({duration:1.15,level:.075,frequency:530,type:'bandpass'});
@@ -146,5 +166,5 @@ export function createGameFeedback(){
   tone(392,.023,1.65,.64);
   return true;
  }
- return {unlock,sync,step,season,lantern,landmark,mechanism,waterRelease,gardenBell,heartwoodGrowth,status};
+ return {unlock,sync,step,season,lantern,landmark,mechanism,waterRelease,gardenBell,ruinMovement,heartwoodGrowth,status};
 }

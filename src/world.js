@@ -85,7 +85,9 @@ export async function createWorld(scene){
  const treeParts=parts(tree),firParts=parts(fir),rockParts=parts(rocks);
  for(const p of [...treeParts,...firParts,...rockParts])if(p.material.normalMap){p.material.normalMap.flipY=false;p.material.normalScale.set(.48,.48);}const trunkDetail=treeParts.find(p=>/trunk/i.test(p.material.name))?.material.normalMap,rockDetail=rockParts[0]?.material.normalMap;if(trunkDetail){bark.normalMap=trunkDetail;bark.normalScale.set(.4,.4);bark.needsUpdate=true;}if(rockDetail){stone.normalMap=rockDetail;stone.normalScale.set(.35,.35);stone.roughness=.9;stone.needsUpdate=true;}
  const ruins=createRuins({rooms:RUIN_ROOMS,walls:RUIN_WALLS,stoneMaterial:rockParts[0].material,groundMaterial:ground.material,barkMaterial:treeParts.find(p=>/trunk/i.test(p.material.name))?.material,rng});group.add(ruins.group);for(const o of ruins.occluders||[])o.userData.targetId='ruin-stone';
- const cryptStone=ruins.group.getObjectByName('Stone masonry').material;
+ // The crypt and bell use unpainted geometry with the same stone maps.
+ const cryptStone=ruins.group.getObjectByName('Stone masonry').material.clone();
+ cryptStone.vertexColors=false;
  const bellGarden=createBellGarden({location:BELL_GARDEN,stoneMaterial:cryptStone,barkMaterial:treeParts.find(p=>/trunk/i.test(p.material.name))?.material||bark});group.add(bellGarden.group);for(const o of bellGarden.occluders)o.userData.targetId='bell-garden-stone';
  const crypt=createCrypt({room:CRYPT.room,stoneMaterial:cryptStone});group.add(crypt.group);for(const o of crypt.occluders)o.userData.targetId='crypt-stone';
  patchCryptOpening(ground.material,CRYPT.room,crypt.openingUniform);patchCryptOpening(pathMat,CRYPT.room,crypt.openingUniform);

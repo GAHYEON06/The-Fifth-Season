@@ -77,6 +77,7 @@ export function createSeasonSurfaceField() {
             #include <project_vertex>`);
           shader.fragmentShader='uniform highp sampler3D seasonVolume; uniform vec3 seasonOrigin,seasonSpan; varying vec3 seasonPosition;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
             #include <roughnessmap_fragment>
+            {
             vec4 coverage=texture(seasonVolume,(seasonPosition-seasonOrigin)/seasonSpan);
             vec3 grainNormal=cross(dFdx(seasonPosition),dFdy(seasonPosition));
             float ledge=abs(grainNormal.y)/max(length(grainNormal),.000001);
@@ -93,7 +94,7 @@ export function createSeasonSurfaceField() {
                            +1.8*sin(dot(seasonPosition,vec3(3.1,9.3,4.2)))));
             float crystal=(1.-smoothstep(.025,.13,veins))*grain;
             diffuseColor.rgb+=vec3(.11,.15,.18)*crystal*frost;
-            roughnessFactor=mix(roughnessFactor,.48,coverage.y*.36+coverage.w*.28);`);
+            roughnessFactor=mix(roughnessFactor,.48,coverage.y*.36+coverage.w*.28); }`);
         };
         m.needsUpdate=true;
       }

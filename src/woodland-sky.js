@@ -1,8 +1,34 @@
 import * as THREE from 'three';
 
+// Two tileable height profiles describe distant woodland at different scales.
+function forestProfiles(){
+  const width=2048, heights=new Uint8Array(width*4);
+  let seed=6723;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  for(let layer=0;layer<2;layer++){
+    let center=0;
+    while(center<width){
+      const conifer=random()<.52, half=conifer?2+random()*4:5+random()*10;
+      const high=conifer?.24+random()*.69:.18+random()*.46;
+      for(let x=Math.floor(center-half);x<=center+half;x++){
+        const u=Math.abs(x-center)/half;
+        if(u>1)continue;
+        const crown=conifer?(1-u)*(.84+.16*Math.cos(u*20)):Math.sqrt(1-u*u);
+        const index=((x+width)%width)*4+layer;
+        heights[index]=Math.max(heights[index],Math.round(255*high*crown*(.91+random()*.09)));
+      }
+      center+=half*(.65+random()*.6);
+    }
+  }
+  const texture=new THREE.DataTexture(heights,width,1,THREE.RGBAFormat);
+  texture.wrapS=THREE.RepeatWrapping;texture.magFilter=THREE.LinearFilter;
+  texture.minFilter=THREE.LinearFilter;texture.needsUpdate=true;
+  return texture;
+}
 // Direction-space painting: the ridges keep their bearing as the traveler walks.
 export function createWoodlandSky() {
   const material = new THREE.ShaderMaterial({
+    uniforms:{forestEdge:{value:forestProfiles()}},
     side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: `
       varying vec3 bearing;
@@ -13,6 +39,7 @@ export function createWoodlandSky() {
       }`,
     fragmentShader: `
       varying vec3 bearing;
+      uniform sampler2D forestEdge;
       float ridge(vec2 p, float shift) {
         return .075 + .050*sin(4.*p.x+shift) + .035*cos(7.*p.y-shift)
           + .018*sin(18.*p.x+9.*p.y+shift) + .007*cos(39.*p.y+shift);
@@ -26,6 +53,9 @@ export function createWoodlandSky() {
         sky=mix(sky,vec3(.92,.92,.78),.48*(1.-smoothstep(.013,.063,abs(elevation-cloud))));
         float farRidge=ridge(az,2.7)+.085;
         float nearRidge=ridge(az,.3);
+        vec2 treeHeight=texture2D(forestEdge,vec2(atan(az.y,az.x)*.15915494+.5,.5)).rg;
+        farRidge += treeHeight.r*.043;
+        nearRidge += treeHeight.g*.072;
         sky=mix(sky,vec3(.48,.65,.69),1.-smoothstep(farRidge-.003,farRidge+.003,elevation));
         sky=mix(sky,vec3(.33,.52,.53),1.-smoothstep(nearRidge-.004,nearRidge+.004,elevation));
         sky=mix(vec3(.45,.63,.60),sky,smoothstep(-.14,.045,elevation));

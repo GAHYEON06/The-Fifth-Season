@@ -80,8 +80,20 @@ export async function createWorld(scene){
  // but replace the leaf-card slots with broad, curved, vertex-painted leaves in the SAME crown envelope.
  function paintedLeaves(source,count=420,minimum=.035){const original=source.attributes.position;source.computeBoundingBox();const bounds=source.boundingBox,size=bounds.getSize(new THREE.Vector3()),leafSize=Math.max(minimum,size.y*.027),positions=[],colors=[];let seed=173;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  for(let i=0;i<count;i++){const index=Math.floor(random()*original.count),center=new THREE.Vector3().fromBufferAttribute(original,index),length=leafSize*(.85+random()*.65),width=length*(.37+random()*.12),angle=random()*6.28,tilt=(random()-.5)*.65,shade=.86+random()*.25;
- const point=(t,side)=>{const x=(t-.5)*length*2,z=Math.sin(t*Math.PI)*width*side,y=Math.sin(t*Math.PI)*length*.10+z*tilt;return new THREE.Vector3(center.x+x*Math.cos(angle)-z*Math.sin(angle),center.y+y,center.z+x*Math.sin(angle)+z*Math.cos(angle));};
- for(let j=0;j<3;j++){const t0=j/3,t1=(j+1)/3;for(const p of[point(t0,-1),point(t1,-1),point(t0,1),point(t0,1),point(t1,-1),point(t1,1)]){positions.push(p.x,p.y,p.z);colors.push(shade,shade,shade);}}}
+ const pitch=(random()-.52)*1.12, curl=(random()-.4)*.26;
+ const point=(t,side)=>{
+  const mid=Math.sin(t*Math.PI),x=(t-.5)*length*2,z=mid*width*side;
+  const y=(t-.5)*pitch*length+mid*length*.14+z*tilt+curl*t*t*length;
+  return new THREE.Vector3(center.x+x*Math.cos(angle)-z*Math.sin(angle),center.y+y,center.z+x*Math.sin(angle)+z*Math.cos(angle));
+ };
+ // A raised spine and two differently pitched sides catch light like a cupped leaf.
+ const spine=point(.52,0);spine.y+=width*.21;
+ const border=[point(0,0),point(.36,-1),point(.73,-.88),point(1,0),point(.68,.96),point(.32,.92)];
+ for(let j=0;j<6;j++){
+  for(const [p,tone] of [[spine,1.06],[border[(j+1)%6],j<3?.91:.98],[border[j],j<3?.89:.96]]){
+   positions.push(p.x,p.y,p.z);colors.push(shade*tone*.97,shade*tone,shade*tone*.92);
+  }
+ }}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();return geometry;}
  for(const [source,count]of[[treeSource,480],[firSource,500]])source.traverse(mesh=>{if(mesh.isMesh&&/leav|twig/i.test(mesh.material.name)){mesh.geometry=paintedLeaves(mesh.geometry,count);const material=new THREE.MeshStandardMaterial({name:mesh.material.name,color:0x91ac79,vertexColors:true,roughness:1,side:THREE.DoubleSide,emissive:0x47603c,emissiveIntensity:.15});material.userData.paintedLeafGeometry=true;mesh.material=material;}});
  function normalize(source,height){source.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(source),sz=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());const scale=height/sz.y;const root=new THREE.Group();source.position.sub(new THREE.Vector3(center.x,b.min.y,center.z));root.add(source);root.scale.setScalar(scale);root.updateMatrixWorld(true);return root;}
@@ -144,7 +156,39 @@ export async function createWorld(scene){
   const a=k*2.399+p.angle,r=1.3+(k%3)*1.1;
   const cx=p.x+Math.cos(a)*r*p.s,cz=p.z+Math.sin(a)*r*p.s,cy=(5.5+(k%4)*1.65)*p.s;const cs=(1.7+rng()*.7)*p.s;if(cy<6.5&&(inShortcut(cx,cz,5.0)||RUIN_ROOMS.some(r=>Math.hypot(cx-r.x,cz-r.z)<9)))continue;crowns.push({x:cx,z:cz,y:cy,s:cs,sx:1.35,sy:1.05,angle:a});
  }
- const clusterSeed=new THREE.BufferGeometry();const clusterPoints=[];for(let i=0;i<50;i++){const a=i*2.399,r=Math.sqrt((i+.5)/50);clusterPoints.push(Math.cos(a)*r,.24*Math.sin(i*1.7),Math.sin(a)*r*.75);}clusterSeed.setAttribute('position',new THREE.Float32BufferAttribute(clusterPoints,3));const clusterGeo=paintedLeaves(clusterSeed,36,.20);clusterGeo.scale(1.25,1.4,1.25);const clusterMat=new THREE.MeshStandardMaterial({name:'storybook_leaves',color:0x92ab78,vertexColors:true,roughness:1,side:THREE.DoubleSide,emissive:0x425c38,emissiveIntensity:.13});const crownParts=[{geometry:clusterGeo,material:clusterMat}];instance(crownParts,crowns,'tree');
+ // Small overlapping sprays carry the painted twig and leaf silhouettes. Their folds
+ // and individual pitches catch skylight at different angles in a single instanced batch.
+ const sprayPositions=[],sprayUV=[],sprayColors=[];
+ for(let i=0;i<9;i++){
+  const angle=i*2.39996, tilt=.28+(i%4)*.18;
+  const out=new THREE.Vector3(Math.cos(angle),tilt,Math.sin(angle)).normalize();
+  const across=new THREE.Vector3(-Math.sin(angle),0,Math.cos(angle));
+  const root=new THREE.Vector3(out.x*.15,(i%3-1)*.18,out.z*.15);
+  const reach=1.03+(i%3)*.18,halfWidth=.49+(i%2)*.11;
+  const point=(u,v)=>{
+   const along=(1-u)*.65+v*.35;
+   const p=root.clone().addScaledVector(out,along*reach).addScaledVector(across,(v-(1-u))*halfWidth*1.65);
+   p.y+=.26*Math.sin(Math.PI*along)-.43*along*along+.17*(v-.5);
+   return p;
+  };
+  const middle=point(.5,.5);middle.y+=.15;
+  const corners=[[1,0],[1,1],[0,1],[0,0]];
+  for(let k=0;k<4;k++){
+   for(const uv of [[.5,.5],corners[k],corners[(k+1)%4]]){
+    const v=uv[0]===.5?middle:point(...uv);
+    sprayPositions.push(v.x,v.y,v.z);sprayUV.push(...uv);
+    const shade=.69+.18*((i*7)%9)/8+.13*uv[1];
+    sprayColors.push(shade*.95,shade,shade*.91);
+   }
+  }
+ }
+ const clusterGeo=new THREE.BufferGeometry();
+ clusterGeo.setAttribute('position',new THREE.Float32BufferAttribute(sprayPositions,3));
+ clusterGeo.setAttribute('uv',new THREE.Float32BufferAttribute(sprayUV,2));
+ clusterGeo.setAttribute('color',new THREE.Float32BufferAttribute(sprayColors,3));
+ clusterGeo.computeVertexNormals();
+ crownMat.vertexColors=true;crownMat.alphaTest=.34;
+ const crownParts=[{geometry:clusterGeo,material:crownMat}];instance(crownParts,crowns,'tree');
  // Clumped understorey rather than isolated grass tufts. Routes and targets stay clear.
  const shrubs=[];for(let i=0;i<220;i++){
   const x=-23+rng()*145,z=-48+rng()*195;if(isWater(x,z)||nearRoute(x,z))continue;

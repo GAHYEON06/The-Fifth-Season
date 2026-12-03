@@ -39,9 +39,51 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  const stoneTexture=new THREE.DataTexture(pixels,texSize,texSize,THREE.RGBAFormat);stoneTexture.colorSpace=THREE.SRGBColorSpace;stoneTexture.wrapS=stoneTexture.wrapT=THREE.RepeatWrapping;stoneTexture.magFilter=THREE.LinearFilter;stoneTexture.minFilter=THREE.LinearMipmapLinearFilter;stoneTexture.generateMipmaps=true;stoneTexture.needsUpdate=true;
  const stoneNormal=new THREE.DataTexture(normals,texSize,texSize,THREE.RGBAFormat);stoneNormal.wrapS=stoneNormal.wrapT=THREE.RepeatWrapping;stoneNormal.magFilter=THREE.LinearFilter;stoneNormal.minFilter=THREE.LinearMipmapLinearFilter;stoneNormal.generateMipmaps=true;stoneNormal.needsUpdate=true;
  const stone=new THREE.MeshStandardMaterial({color:0xbfc1b9,map:stoneTexture,normalMap:stoneNormal,normalScale:new THREE.Vector2(.20,.20),metalness:0,roughness:.98,vertexColors:true});
- group.userData.stoneMaterialReady=false;const templeURL=templeStoneURL;if(typeof document!=='undefined'){const templeLoader=new THREE.TextureLoader();templeLoader.load(templeURL,texture=>{group.userData.stoneMaterialReady=true;texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;stone.map=texture;const bump=texture.clone();bump.colorSpace=THREE.NoColorSpace;bump.needsUpdate=true;stone.bumpMap=bump;stone.bumpScale=.035;stone.normalMap=null;stone.normalScale.set(0,0);stone.color.setHex(0xa4b0aa);stone.roughness=.95;stone.metalness=0;stone.needsUpdate=true;moss.map=texture;moss.bumpMap=bump;moss.bumpScale=.018;moss.needsUpdate=true;group.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const m of materials)if(m===floor||object.userData.exitDoor||m.userData.weatheredStone){m.map=texture;m.normalMap=null;m.bumpMap=bump;m.bumpScale=.035;m.metalness=0;m.roughness=.95;m.needsUpdate=true;}});},undefined,()=>{});}
- const floor=stone.clone();floor.color.setHex(0x929b91);floor.normalScale.set(.2,.2);
- const dampStone=stone.clone();dampStone.color.setHex(0x69796f);dampStone.roughness=1;dampStone.userData.weatheredStone=true;
+ group.userData.stoneMaterialReady=false;const templeURL=templeStoneURL;if(typeof document!=='undefined'){const templeLoader=new THREE.TextureLoader();templeLoader.load(templeURL,texture=>{group.userData.stoneMaterialReady=true;texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;stone.map=texture;const bump=texture.clone();bump.colorSpace=THREE.NoColorSpace;bump.needsUpdate=true;stone.bumpMap=bump;stone.bumpScale=.035;stone.normalMap=null;stone.normalScale.set(0,0);stone.color.setHex(0xd9d3bb);stone.roughness=.95;stone.metalness=0;stone.needsUpdate=true;moss.map=texture;moss.bumpMap=bump;moss.bumpScale=.018;moss.needsUpdate=true;group.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const m of materials)if(m===floor||object.userData.exitDoor||m.userData.weatheredStone){m.map=texture;m.normalMap=null;m.bumpMap=bump;m.bumpScale=.035;m.metalness=0;m.roughness=.95;m.needsUpdate=true;}});},undefined,()=>{});}
+ const floor=stone.clone();floor.color.setHex(0xbab6a4);floor.normalScale.set(.2,.2);
+ const dampStone=stone.clone();dampStone.color.setHex(0xb1b5a2);dampStone.roughness=1;dampStone.userData.weatheredStone=true;
+ // Map weather across courses, so runoff follows gravity and lichen straddles adjacent stones.
+ const patinaBytes=new Uint8Array(texSize*texSize*4);
+ for(let i=0;i<height.length;i++){
+  const u=(i%texSize)/texSize,v=Math.floor(i/texSize)/texSize;
+  const field=height[i]*5;
+  patinaBytes[4*i]=Math.min(255,field*255);
+  patinaBytes[4*i+1]=noise(u,v,8)*255;
+  patinaBytes[4*i+2]=noise(u+.34,v+.62,32)*255;
+  patinaBytes[4*i+3]=255;
+ }
+ const patina=new THREE.DataTexture(patinaBytes,texSize,texSize);
+ patina.wrapS=patina.wrapT=THREE.RepeatWrapping;
+ patina.magFilter=THREE.LinearFilter;patina.minFilter=THREE.LinearMipmapLinearFilter;
+ patina.generateMipmaps=true;patina.needsUpdate=true;
+ for(const material of [stone,dampStone,floor]){
+  material.userData.ruinPatina=true;
+  material.customProgramCacheKey=()=>'courtyard-runoff-1';
+  material.onBeforeCompile=shader=>{
+   shader.uniforms.ruinPatina={value:patina};
+   shader.vertexShader='varying vec3 ruinStonePoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    vec4 stoneVertex=vec4(transformed,1.);
+    #ifdef USE_INSTANCING
+     stoneVertex=instanceMatrix*stoneVertex;
+    #endif
+    ruinStonePoint=(modelMatrix*stoneVertex).xyz;
+    #include <project_vertex>`);
+   shader.fragmentShader='uniform sampler2D ruinPatina; varying vec3 ruinStonePoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    {
+     vec3 p=ruinStonePoint;
+     vec3 face=normalize(cross(dFdx(p),dFdy(p)));
+     vec2 uv=vec2(.73*p.x+.61*p.z,p.y+.19*p.z);
+     uv=mix(uv,p.xz,smoothstep(.42,.86,abs(face.y)));
+     vec3 flecks=texture2D(ruinPatina,uv*.36).rgb;
+     float seam=texture2D(ruinPatina,vec2(uv.x*.67,uv.y*.085)).g;
+     float runoff=smoothstep(.42,.79,seam)*(1.-abs(face.y))*(.32+.68*exp(-max(0.,p.y)*.53));
+     float crust=smoothstep(.57,.70,flecks.r+.14*(flecks.b-.5))*(.42+.58*max(0.,face.y));
+     diffuseColor.rgb*=mix(vec3(1.12,1.10,1.055),vec3(.66,.77,.72),runoff);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.255,.137)*(.68+.55*flecks.g),crust*.79);
+    }`);
+  };
+ }
  const dampLine=new THREE.MeshStandardMaterial({color:0x485e4c,roughness:1,transparent:true,opacity:.56,depthWrite:false,side:THREE.DoubleSide});
  const moss=new THREE.MeshStandardMaterial({color:0x566c41,roughness:1,emissive:0x203221,emissiveIntensity:.09});
  const seam=new THREE.MeshStandardMaterial({color:0x51554b,roughness:1});
@@ -67,7 +109,11 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
    let actualCourses=0;for(let course=0;course<courses;course++){
     if(oldCourt&&course>=3&&(windowVoid||(j+course)%4===0))break;actualCourses++;
     const thick=thickness*(1.005+rng()*.008),upperOffset=course>2?(rng()-.5)*.13:0;
-    place(course<2?wetBlocks:blocks,w,(alongX?pos:0)+upperOffset,.30+course*.61,alongX?0:pos,alongX?pitch-.009:thick,.602,alongX?thick:pitch-.009,(rng()-.5)*(course>2?.11:.009),.84+rng()*.20);
+    // Broken bond: slide alternate joints while keeping both wall ends and portal widths fixed.
+    const joint=k=>k===0||k===count?k:k+((course%2&&course<3)?.40:0)+.085*Math.sin(k*5.8+course*1.2);
+    const begin=joint(j),end=joint(j+1),center=-length/2+(begin+end)*pitch*.5,span=(end-begin)*pitch;
+    const inset=course===0?.018:.025;
+    place(course<2?wetBlocks:blocks,w,(alongX?center:0)+upperOffset,.30+course*.61,alongX?0:center,alongX?span-inset:thick,.59,alongX?thick:span-inset,(rng()-.5)*(course>2?.11:.009),.84+rng()*.20);
    }
    if(oldCourt){const face=(alongX?hd:hw)+.018;place(waterStains,w,alongX?pos:face,.58,alongX?face:pos,alongX?pitch*.82:.02,.30+rng()*.4,alongX?.02:pitch*.82,0,.8+rng()*.2);}
    const top=actualCourses*.61;
@@ -228,6 +274,29 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  }
  // Later courts echo the original solar culture with smaller broken semicircular crown fragments.
  for(const r of rooms.slice(1)){const front=r.frontZ??-5.5,level=4.45+(r.chapter%3)*.23;heroPlace(r,extrudedShape([[-1.04,3.0],[-1.04,level+.2],[-.78,level+.4],[.78,level+.4],[1.04,level+.2],[1.04,3.0]],.38),0,0,front-.18);for(let i=0;i<7;i++){if((i+r.chapter)%4===0)continue;const a0=.15+i*.4;heroPlace(r,ringWedge(.92,1.19,a0,a0+.33,.38),0,level,front-.32);}}
+ // The paired gates carried a frieze of unfurling fern tips. Small missing sections
+ // show the rough structural lintel beneath. The ornament projects only above head height.
+ for(const room of rooms){
+  const face=(room.frontZ??-5.5)-.59;
+  for(const portal of room.portals??[]){
+   const cx=portal.x, half=portal.halfWidth??1.5;
+   for(const side of [-1,1]){
+    const span=half+.18;
+    const band=extrudedShape([[0,0],[side*span,0],[side*span,.11],[side*span*.56,.13],[0,.08]],.095);
+    heroPlace(room,band,cx+side*.18,3.65,face);
+    for(let j=0;j<4;j++){
+     if((j+room.chapter+(side>0?2:0))%7===0)continue;
+     const u=j*.32+.25;
+     const tip=new THREE.Shape();
+     tip.moveTo(0,0);tip.quadraticCurveTo(side*.19,.005,side*.29,.22);
+     tip.quadraticCurveTo(side*.075,.215,0,0);
+     const leaf=new THREE.ExtrudeGeometry(tip,{depth:.035,bevelEnabled:true,bevelSize:.013,bevelThickness:.01,bevelSegments:1,curveSegments:3});
+     heroPlace(room,leaf,cx+side*u,3.45,face-.028);
+    }
+   }
+   heroPlace(room,extrudedShape([[-.18,.19],[.16,.20],[.11,-.08],[.01,-.20],[-.12,-.095]],.085),cx,3.55,face-.07);
+  }
+ }
  if(heroParts.length){const heroGeometry=mineralPlanes(mergeGeometries(heroParts.map(g=>g.index?g.toNonIndexed():g),false));const heroColors=heroGeometry.attributes.color,heroPositions=heroGeometry.attributes.position;for(let i=0;i<heroColors.count;i++){const x=heroPositions.getX(i),y=heroPositions.getY(i),z=heroPositions.getZ(i),mottle=.90+noise(x*.08,z*.08,8)*.11,damp=Math.exp(-Math.max(0,y)*1.6);heroColors.setXYZ(i,heroColors.getX(i)*mottle*(1-damp*.12),heroColors.getY(i)*mottle*(1-damp*.045),heroColors.getZ(i)*mottle*(1-damp*.065));}const monument=new THREE.Mesh(heroGeometry,stone);monument.name='Hero Sundial Gate — carved broken oculus';monument.castShadow=true;monument.receiveShadow=true;group.add(monument);occluders.push(monument);}
  if(creeperParts.length){const creepers=new THREE.Mesh(mergeGeometries(creeperParts.map(g=>g.index?g.toNonIndexed():g),false),creeperMaterial);creepers.name='Wall-hugging hanging creepers';group.add(creepers);}
  // A forgotten, shallow stone watercourse connects the forest bank to the first courtyard.

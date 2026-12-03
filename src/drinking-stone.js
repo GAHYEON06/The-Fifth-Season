@@ -1,4 +1,37 @@
 import * as THREE from 'three';
+import {weatherBasin,hollowWater} from './hollow-materials.js';
+
+// Ferns follow the shaded outer wall. Each pair of pinnae narrows toward
+// the tip, with the two sides folding down from a single arched rachis.
+function footFerns(){
+ const points=[],tints=[];
+ const triangle=(a,b,c,shade)=>{
+  for(const point of [a,b,c]){points.push(...point);tints.push(...shade);}
+ };
+ for(const [x,z,size,start] of [[-.69,.36,.92,1.1],[-.88,.17,.62,3.4],[.78,.31,.78,.4]]){
+  for(let f=0;f<5;f++){
+   const angle=start+f*2.41, dx=Math.cos(angle),dz=Math.sin(angle),len=size*(.31+.11*Math.sin(f+1));
+   const at=(t,side=0,dy=0)=>[x+dx*len*t-dz*side,.035+size*(.33*Math.sin(t*1.93)+.022*f*t)+dy,z+dz*len*t+dx*side];
+   const shade=[.084+.014*f,.173+.021*f,.055+.008*f];
+   for(let j=0;j<9;j++){
+    const t=j/10,next=t+.1;
+    triangle(at(t,-.004),at(t,.004),at(next),shade);
+    const spread=(.021+.069*Math.sin(Math.PI*(t+.08)))*(1-.53*t)*size;
+    for(const side of [-1,1]){
+     const tip=at(t+.14,side*spread,-.024),fold=at(t+.065,side*spread*.56,.009);
+     triangle(at(t),fold,tip,shade);
+     triangle(at(t+.057),tip,fold,[shade[0]*.68,shade[1]*.77,shade[2]*.74]);
+    }
+   }
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));
+ geometry.computeVertexNormals();
+ const ferns=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84,side:THREE.DoubleSide}));
+ ferns.receiveShadow=true;return ferns;
+}
 
 // A worn drinking stone beside the lantern rest. Rings share the same irregular
 // outline so the water stays inside the carved lip throughout its rise.
@@ -31,11 +64,18 @@ export function makeDrinkingStone(stoneMaterial){
  geo.setIndex(indices);geo.computeVertexNormals();
  const stone=stoneMaterial?.clone()??new THREE.MeshStandardMaterial();
  stone.vertexColors=true;stone.roughness=.96;stone.color.setHex(0xc0bcb0);
+ weatherBasin(stone);
  const basin=new THREE.Mesh(geo,stone);
- basin.castShadow=true;basin.receiveShadow=true;group.add(basin);
- const surface=new THREE.Mesh(new THREE.CircleGeometry(1,48),new THREE.MeshStandardMaterial({
-  color:0x638f89,metalness:.21,roughness:.22,transparent:true,opacity:.87
- }));
+ basin.castShadow=true;basin.receiveShadow=true;group.add(basin,footFerns());
+ const disk=new THREE.CircleGeometry(1,sides);
+ // Trace the same lobed contour as the inner wall so the meniscus meets the stone.
+ const edge=disk.attributes.position;
+ for(let i=1;i<edge.count;i++){
+  const x=edge.getX(i),y=edge.getY(i),angle=Math.atan2(-y,x);
+  const ridge=1+.06*Math.sin(3*angle+.6)+.034*Math.cos(7*angle)+.018*Math.sin(14*angle);
+  edge.setXY(i,x*ridge,y*ridge);
+ }
+ const surface=new THREE.Mesh(disk,hollowWater());
  surface.rotation.x=-Math.PI/2;group.add(surface);
  const leafShape=new THREE.Shape();
  leafShape.moveTo(-.09,0);leafShape.quadraticCurveTo(-.035,.04,.082,.004);
@@ -61,7 +101,10 @@ export function makeDrinkingStone(stoneMaterial){
   if(!initialized){fill=state.heartwoodGrown?1:0;initialized=true;}
   if(!state.heartwoodGrown){fill=0;time=0;}else{fill=Math.min(1,fill+dt*.25);time+=dt;}
   surface.visible=fill>.01;surface.position.y=.108+fill*.227;
-  surface.scale.set(.16+.42*fill,.13+.33*fill,1);
+  const height=surface.position.y;
+  const insideRadius=height<.16 ? .23+.37*(height-.095)/.065 : .60+.17*(height-.16)/.22;
+  surface.scale.set(.84*insideRadius,.66*insideRadius,1);
+  surface.material.uniforms.elapsed.value=time;
   leaf.position.set(-.06+fill*.53,surface.position.y+.009,.014+fill*.15);
   leaf.rotation.y=.8+fill*1.1;
   const cycle=(time%.83)/.83;

@@ -1,3 +1,6 @@
+import {buildSideArcades} from './side-arcades.js';
+import {rubbleStone,layExposedCore} from './fractured-crown.js';
+import {cloisterFresco} from './cloister-fresco.js';
 import * as THREE from 'three';
 import {templeStoneURL,canopyLeafURL} from '../assets/art-materials.js';
 import {createKeeperRepair} from './keeper-marks.js';
@@ -130,6 +133,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      vec3 dampLedge=mix(vec3(.115,.136,.085),vec3(.23,.248,.143),pits.b);
      limestone=mix(limestone,dampLedge,colony*.85);
      diffuseColor.rgb=mix(limestone,limestone*vec3(.50,.58,.54),moisture);
+     ${cloisterFresco(rooms.find(room=>room.chapter===2))}
      `}
 
     }`);
@@ -153,6 +157,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  const world=(r,x,z)=>{const b=basis(r);return {x:r.x+b.dz*x+b.dx*z,z:r.z-b.dx*x+b.dz*z};};
  const yaw=r=>{const b=basis(r);return Math.atan2(b.dx,b.dz);};
  const place=(array,r,x,y,z,sx,sy,sz,a=0,tint=1)=>{const p=world(r,x,z);array.push(v(p.x,y,p.z,sx,sy,sz,yaw(r)+a,tint));};
+ const exposedCore=[];
  // Solid base courses retain every collider's footprint, including rear and side walls.
  for(const w of walls){
   if(w.exitDoor||w.shortcutDoor)continue;
@@ -174,8 +179,19 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
    }
    if(oldCourt){const face=(alongX?hd:hw)+.018;place(waterStains,w,alongX?pos:face,.58,alongX?face:pos,alongX?pitch*.82:.02,.30+rng()*.4,alongX?.02:pitch*.82,0,.8+rng()*.2);}
    const top=actualCourses*.61;
+   const coreBreak=!oldCourt && count>=5 && (j+2*w.chapter)%7<3 && actualCourses>=4;
+   const capStart=caps.length,mossStart=mosses.length;
    if(!windowVoid&&rng()>.28){const capHeight=.13+rng()*.28;place(caps,w,alongX?pos:0,top+capHeight/2-.01,alongX?0:pos,alongX?pitch*.91:thickness*.98,capHeight,alongX?thickness*.98:pitch*.91,(rng()-.5)*.045,.86+rng()*.2);if(rng()<.65)place(mosses,w,alongX?pos:0,top+capHeight+.01,alongX?0:pos,alongX?pitch*.66:thickness*.65,.035,alongX?thickness*.6:pitch*.66,0,.8+rng()*.3);}
    else if(!windowVoid&&rng()<.6)place(mosses,w,alongX?pos:0,top+.012,alongX?0:pos,alongX?pitch*.7:thickness*.6,.025,alongX?thickness*.6:pitch*.7,0,.85);
+   if(coreBreak){
+    // Remove only the top facing stone. The full-height footings and jambs stay solid.
+    const skin=blocks.pop();
+    caps.length=capStart;mosses.length=mossStart;
+    if(skin){
+     const base=top-.61;
+     layExposedCore({wall:w,alongX,pos,pitch,thickness,base,crest:(j+w.chapter)%3===1,place,rubble:exposedCore});
+    }
+   }
   }
   // Tiny grounded rubble on the wall side, below the allowed low-step height.
   for(let j=0;j<3;j++){const pos=(rng()-.5)*length;place(debris,w,alongX?pos:hw+.22,.035,alongX?hd+.23:pos,.13+rng()*.25,.06,.13+rng()*.22,rng()*6.28,.8+rng()*.23);}
@@ -236,6 +252,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  function extrudedShape(points,depth=.65){const shape=new THREE.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.055,bevelThickness:.045,curveSegments:8});}
  function heroPlace(r,geo,x,y,z,angle=0){const p=world(r,x,z),matrix=new THREE.Matrix4(),q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw(r),0));matrix.compose(new THREE.Vector3(p.x,y,p.z),q,new THREE.Vector3(1,1,1));if(angle){const rot=new THREE.Matrix4().makeRotationZ(angle);geo.applyMatrix4(rot);}geo.applyMatrix4(matrix);heroParts.push(geo);heroElements++;}
  function ringWedge(inner,outer,a0,a1,depth){const shape=new THREE.Shape();shape.absarc(0,0,outer,a0,a1,false);shape.lineTo(Math.cos(a1)*inner,Math.sin(a1)*inner);shape.absarc(0,0,inner,a1,a0,true);shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.045,bevelThickness:.04,curveSegments:5});}
+ for(const room of rooms)buildSideArcades(room,{heroPlace,ringWedge,extrudedShape,rootedCurve,place,vines});
  // The skyline tells the works apart from the trail. Every base stays over an existing rear wall.
  // Leave the central rear exit and the sightline to the mechanism at the left completely clear.
  for(const room of rooms.filter(room=>room.chapter>1)){
@@ -414,7 +431,8 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   place(caps,w,0,3.46,0,width+.38,.4,depth+.12,0,.91);
 
  }
- function makeBatch(geo,mat,items,name){if(!items.length)return;const mesh=new THREE.InstancedMesh(geo,mat,items.length);mesh.name=name;const dummy=new THREE.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set(p.sx,p.sy,p.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);const mineral=name==='Waterline masonry'||name==='Stone masonry'||name==='Broken upper courses'||name==='Grounded small debris';const swatches=[0xd7d9cd,0xb9cbc5,0xd2d3cd,0xc2c9b9,0xaebcaf];const tone=mineral?new THREE.Color(swatches[i%swatches.length]).multiplyScalar(p.tint):new THREE.Color().setScalar(p.tint);mesh.setColorAt(i,tone);});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=name==='Stone masonry'||name==='Broken upper courses';mesh.receiveShadow=true;mesh.frustumCulled=false;group.add(mesh);if(['Solid masonry backing','Waterline masonry','Stone masonry','Broken upper courses'].includes(name))occluders.push(mesh);return mesh;}
+ function makeBatch(geo,mat,items,name){if(!items.length)return;const mesh=new THREE.InstancedMesh(geo,mat,items.length);mesh.name=name;const dummy=new THREE.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set(p.sx,p.sy,p.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);const mineral=name==='Waterline masonry'||name==='Stone masonry'||name==='Broken upper courses'||name==='Grounded small debris';const swatches=[0xd7d9cd,0xb9cbc5,0xd2d3cd,0xc2c9b9,0xaebcaf];const tone=mineral?new THREE.Color(swatches[i%swatches.length]).multiplyScalar(p.tint):new THREE.Color().setScalar(p.tint);mesh.setColorAt(i,tone);});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=name==='Stone masonry'||name==='Broken upper courses'||name==='Exposed rubble hearting';mesh.receiveShadow=true;mesh.frustumCulled=false;group.add(mesh);if(['Solid masonry backing','Waterline masonry','Stone masonry','Broken upper courses','Exposed rubble hearting'].includes(name))occluders.push(mesh);return mesh;}
+ makeBatch(rubbleStone(),stone,exposedCore,'Exposed rubble hearting');
  makeBatch(slabGeo,seam,backings,'Solid masonry backing');makeBatch(blockGeo,dampStone,wetBlocks,'Waterline masonry');makeBatch(blockGeo,stone,blocks,'Stone masonry');makeBatch(brokenCapGeo,stone,caps,'Broken upper courses');makeBatch(slabGeo,floor,floors,'Courtyard paving');makeBatch(blockGeo,stone,debris,'Grounded small debris');makeBatch(blockGeo,stone,canalCurbs,'Ancient watercourse curbs');const mossPatchGeo=new THREE.IcosahedronGeometry(1,1);const mp=mossPatchGeo.attributes.position;for(let i=0;i<mp.count;i++){const x=mp.getX(i),y=mp.getY(i),z=mp.getZ(i),irregular=1+.16*Math.sin(x*11+z*7);mp.setXYZ(i,x*irregular*.52,y*.5,z*irregular*.52);}mossPatchGeo.computeVertexNormals();makeBatch(mossPatchGeo,moss,mosses,'Moss seams and cap growth');// Folded three-lobed ivy leaves, with petioles, air between blades and irregular branching.
  const ivyPositions=[],ivyColors=[],outline=[[0,.67],[-.36,.43],[-.83,.16],[-.42,-.08],[-.39,-.49],[0,-1],[.42,-.47],[.45,-.05],[.85,.20],[.34,.45]];
  for(let i=0;i<outline.length;i++){const a=outline[i],b=outline[(i+1)%outline.length],shade=i<5?.79:.96;ivyPositions.push(0,-.02,.15,a[0],a[1],0,b[0],b[1],0);ivyColors.push(1.10,1.10,1.10,shade,shade,shade,shade*.97,shade*.97,shade*.97);}const ivyLeafGeometry=new THREE.BufferGeometry();ivyLeafGeometry.setAttribute('position',new THREE.Float32BufferAttribute(ivyPositions,3));ivyLeafGeometry.setAttribute('color',new THREE.Float32BufferAttribute(ivyColors,3));ivyLeafGeometry.computeVertexNormals();

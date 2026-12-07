@@ -28,6 +28,7 @@ export const CRYPT=Object.freeze({room:RUIN_ROOMS[0],stairMinX:2.1,stairMaxX:4.7
 /** Water-powered side gate. This geometry contract is shared with the visual wall. */
 export const WATER_SHORTCUT=Object.freeze({room:RUIN_ROOMS[0],chapter:1,localX:6.6,localZ:2.6,width:2.4,halfWidth:1.2,inner:Object.freeze(ruinLocalPoint(RUIN_ROOMS[0],5.3,2.6)),center:Object.freeze(ruinLocalPoint(RUIN_ROOMS[0],6.6,2.6)),outer:Object.freeze(ruinLocalPoint(RUIN_ROOMS[0],8.1,2.6))});
 export const BELL_GARDEN=Object.freeze({id:'bell-garden',...ruinLocalPoint(RUIN_ROOMS[0],12,5),localX:12,localZ:5,y:1.2,requiredSeason:0,interactRadius:3});
+export const BELL_SEEDPODS='bell-seedpods';
 export const KEEPER_LETTERS=Object.freeze([
  {title:"The question at the bank",body:"You asked me once why the nursery went dry the night the whole wood flooded. I said the river had changed its mind. You were six. It was a poor answer even for six.\n\nThe lantern still has the strip of copper I wrapped round the handle. Count the three rivets with your thumb. At the old gate, have a look at my work."},
  {title:"A hand on the gate",body:"Three rivets on the gate, too. The middle one leans a little. You held your lantern for me while I set them. It shook every time you tried to swallow a sneeze.\n\nAfter the flood the council wanted the name of whoever pulled that gate. The teeth were sound. In the grease on the lever they found the print of a hand missing the end of its thumb. You used to fit your little finger in that gap when we walked."},
@@ -45,7 +46,7 @@ export function getEndingStory(state){
  const keepsake=state?.keeperMemory==='planted'?' A fleck of copper shows between the roots, right where you planted it.':
   state?.keeperMemory==='garden'?' Back at the bell, the seed-case sits where you chose to leave it.':'';
  return {title:'For the next traveler',caption:'The light stays. Your road goes on.',bellGardenFound,
-  text:'The hollow fills from the bottom. A drowned leaf catches against the lip. From under the stone come two knocks together, then one by itself. You kneel and tap the answer you used to give.'+'\n\n'+detail+keepsake+'\n\nYou set the lantern down. Halfway out of the clearing you stop. The handle. You turn it toward the path for the next traveler, then take your hand away. The knocks go on behind you.'};
+  text:'The hollow fills from the bottom. A drowned leaf catches against the lip. From under the stone come two knocks together, then one by itself. You kneel and tap the answer you used to give.'+'\n\n'+detail+keepsake+(state?.bellSeedHarvested?' A thread of seed-silk lifts off your sleeve. It catches in the wet moss at the foot of the tree.':'')+'\n\nYou set the lantern down. Halfway out of the clearing you stop. The handle. You turn it toward the path for the next traveler, then take your hand away. The knocks go on behind you.'};
 }
 /** Four different mechanisms carry water in a continuous underground route. */
 export const CRYPT_SEALS=Object.freeze([
@@ -93,7 +94,7 @@ const integer=(n,a,b,fallback)=>Number.isInteger(n)?clamp(n,a,b):fallback;
 const point=(p,fallback)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=BOUNDS.minX&&p.x<=BOUNDS.maxX&&p.z>=BOUNDS.minZ&&p.z<=BOUNDS.maxZ?{x:p.x,z:p.z}:fallback===null?null:{...fallback};
 const noop=reason=>({type:'noop',reason});
 function fresh(assist=true){
- return {version:1,layoutVersion:3,mechanicVersion:1,chapterMechanics:{intake:false,releaseStep:0,frostCrossed:false,frostEntrySeen:false,frostComplete:false,legacyCompleted:[]},cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,heartwoodGrown:false,heartwoodSeason:3,canalSeasons:[],surfaceSeasons:[],bellGardenBloomed:false,bellGardenRung:false,keeperMemory:'unmade',bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
+ return {version:1,layoutVersion:3,mechanicVersion:1,chapterMechanics:{intake:false,releaseStep:0,frostCrossed:false,frostEntrySeen:false,frostComplete:false,legacyCompleted:[]},cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,heartwoodGrown:false,heartwoodSeason:3,canalSeasons:[],surfaceSeasons:[],bellGardenBloomed:false,bellGardenRung:false,bellSeedHarvested:false,keeperMemory:'unmade',bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,age:15,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
 }
 /** Invalid input cannot inject positions, unknown puzzle IDs, ages or NaNs into the simulation. */
 export function validateSave(input){
@@ -112,7 +113,7 @@ export function validateSave(input){
  if(Array.isArray(input.vegetation))for(const v of input.vegetation.slice(-2000)){if(!v||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.vegetation.push({...p,season:v.season,radius:LIGHT_RADIUS});}
  s.cryptOpen=input.cryptOpen===true||s.chapter>=2;s.cryptRelicCollected=input.cryptRelicCollected===true;
  s.cryptWaterRestored=input.cryptWaterRestored===true||s.cryptRelicCollected;
- s.bellGardenRung=s.cryptWaterRestored&&input.bellGardenRung===true;s.bellGardenBloomed=s.cryptWaterRestored&&(input.bellGardenBloomed===true||s.bellGardenRung);s.bellGardenSeason=integer(input.bellGardenSeason,0,3,s.bellGardenBloomed?0:2);s.keeperMemory=s.bellGardenRung&&['carry','garden','planted'].includes(input.keeperMemory)?input.keeperMemory:'unmade';
+ s.bellGardenRung=s.cryptWaterRestored&&input.bellGardenRung===true;s.bellSeedHarvested=s.bellGardenRung&&input.bellSeedHarvested===true;s.bellGardenBloomed=s.cryptWaterRestored&&(input.bellGardenBloomed===true||s.bellGardenRung);s.bellGardenSeason=integer(input.bellGardenSeason,0,3,s.bellGardenBloomed?0:2);s.keeperMemory=s.bellGardenRung&&['carry','garden','planted'].includes(input.keeperMemory)?input.keeperMemory:'unmade';
  s.cryptSealSolved=Array.isArray(input.cryptSealSolved)?[...new Set(input.cryptSealSolved.filter(id=>CRYPT_SEALS.some(n=>n.id===id)))]:[];
  for(const n of CRYPT_SEALS)s.cryptSeals[n.id]=integer(input.cryptSeals?.[n.id],0,3,(n.requiredSeason+2)%4);
  if(s.cryptWaterRestored){s.cryptSealSolved=CRYPT_SEALS.map(n=>n.id);s.cryptRelicCollected=true;for(const n of CRYPT_SEALS)s.cryptSeals[n.id]=n.requiredSeason;}
@@ -216,7 +217,7 @@ export class GameCore {
  }
  _rebirth(){
   const old=this.state,grave={...old.position,generation:old.generation,age:60,...(old.inCrypt?{inCrypt:true}:{})};
-  const next=fresh(old.assist);next.graves=[...old.graves,grave];next.generation=old.generation+1;next.cryptWaterRestored=old.cryptWaterRestored;next.cryptRelicCollected=old.cryptRelicCollected;next.bellGardenBloomed=old.bellGardenBloomed;next.bellGardenRung=old.bellGardenRung;next.keeperMemory=old.keeperMemory;next.bellGardenSeason=old.bellGardenSeason;if(old.cryptWaterRestored){next.cryptSealSolved=CRYPT_SEALS.map(n=>n.id);for(const n of CRYPT_SEALS)next.cryptSeals[n.id]=n.requiredSeason;}this.state=next;
+  const next=fresh(old.assist);next.graves=[...old.graves,grave];next.generation=old.generation+1;next.cryptWaterRestored=old.cryptWaterRestored;next.cryptRelicCollected=old.cryptRelicCollected;next.bellGardenBloomed=old.bellGardenBloomed;next.bellGardenRung=old.bellGardenRung;next.bellSeedHarvested=old.bellSeedHarvested;next.keeperMemory=old.keeperMemory;next.bellGardenSeason=old.bellGardenSeason;if(old.cryptWaterRestored){next.cryptSealSolved=CRYPT_SEALS.map(n=>n.id);for(const n of CRYPT_SEALS)next.cryptSeals[n.id]=n.requiredSeason;}this.state=next;
   return {type:'rebirth',grave,generation:next.generation};
  }
  _recordVegetation(at){
@@ -263,6 +264,18 @@ export class GameCore {
    this._recordSurface(at);s.canalSeasons=s.canalSeasons.filter(v=>key(v)!==key(at));s.canalSeasons.push({...at,season:s.season,radius:LIGHT_RADIUS});if(s.canalSeasons.length>2000)s.canalSeasons.splice(0,s.canalSeasons.length-2000);
    const cycleEvent=this._seasonCycle(s.season);if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
    return this._event({type:'season-applied',target:targetId,season:s.season,canal:true,age:s.age,birthday:cycleEvent?.type==='birthday'});
+  }
+  if(targetId===BELL_SEEDPODS){
+   if(s.inCrypt||distance(s.position,BELL_GARDEN)>13)return noop('too-far');
+   if(!s.bellGardenRung)return noop('pods-unripe');
+   if(s.bellSeedHarvested)return noop('pods-empty');
+   if(s.season!==2)return noop('pods-closed');
+   if(s.batteryItems>=2147483647)return noop('inventory-full');
+   this._recordSurface(at,BELL_GARDEN);
+   s.bellSeedHarvested=true;s.batteryItems++;
+   const cycleEvent=this._seasonCycle(s.season);
+   if(cycleEvent?.type==='rebirth')return this._event(cycleEvent);
+   return this._event({type:'season-applied',target:targetId,season:s.season,bellGarden:true,seedHarvest:true,rewardCells:1});
   }
   if(targetId===BELL_GARDEN.id){
    if(s.inCrypt||distance(s.position,BELL_GARDEN)>13)return noop('too-far');
@@ -397,7 +410,7 @@ export class GameCore {
  interact(){
   const s=this.state;if(s.phase!=='playing'||s.completed)return noop('paused');
   if(this.isNearBell()){
-   if(s.bellGardenRung){if(s.keeperMemory==='unmade')return this._event({type:'memory-choice',title:'The mended seed-case',text:'Beneath the bell lies a small copper seed-case, closed with three crooked rivets. Inside is a folded line: \"If I cannot walk beside you, let something I tended take root where you go. Or leave it here, so another traveler knows they were expected.\"\n\nYou can carry this memory to the oldest tree, or leave it with the garden.'});return noop('already-rung');}
+   if(s.bellGardenRung){if(s.keeperMemory==='unmade')return this._event({type:'memory-choice',title:'The mended seed-case',text:(s.bellSeedHarvested?'':'A spray of closed pods hangs left of the bell. One has a copper seam, packed tight with silk. It will split when the leaves turn.\n\n')+'Beneath the bell lies a small copper seed-case, closed with three crooked rivets. Inside is a folded line: \"If I cannot walk beside you, let something I tended take root where you go. Or leave it here, so another traveler knows they were expected.\"\n\nYou can carry this memory to the oldest tree, or leave it with the garden.'});if(!s.bellSeedHarvested)return this._event({type:'hint',reason:'already-rung',text:'A spray of seed pods hangs left of the bell. The keeper has wired a spare cell among the stems. Autumn opens the husks and lets it fall.'});return noop('already-rung');}
    if(!s.cryptWaterRestored)return this._event({type:'hint',text:'The bell hangs low over dry roots. The old watercourse has fallen quiet.'});
    if(!s.bellGardenBloomed)return this._event({type:'hint',text:'Water touches the roots, but the branch still bows. Closed flower buds sleep beneath the bell.'});
    s.bellGardenRung=true;return this._event({type:'bell-rung',text:BELL_LETTER,letterTitle:'The Bell Garden'});

@@ -52,3 +52,19 @@ test('actual garden ray targets awaken lifted geometry and ringing continues wit
  for(let i=0;i<300;i++)garden.update(1/30,g);assert.equal(garden.presentation().ringing,false);assert.equal(garden.presentation().petals,false);
  const reloaded=createBellGarden({location:m.BELL_GARDEN});reloaded.update(0,m.GameCore.load(g.save()));assert.ok(reloaded.presentation().bellLift>.9);assert.equal(reloaded.presentation().ringing,false);
 });
+
+test('an autumn beam harvests ripe silk pods only once, without choosing the seed-case',async()=>{
+ const m=await api,g=new m.GameCore();restore(m,g);
+ g.chooseSeason(2);assert.equal(g.applySeason(m.BELL_SEEDPODS).reason,'pods-unripe');
+ g.chooseSeason(0);g.applySeason(m.BELL_GARDEN.id);g.interact();
+ assert.equal(g.applySeason(m.BELL_SEEDPODS).reason,'pods-closed');
+ const old=g.toJSON();delete old.bellSeedHarvested;
+ const legacy=m.GameCore.load(old);assert.equal(legacy.state.bellSeedHarvested,false);
+ const cells=legacy.state.batteryItems;
+ legacy.chooseSeason(2);assert.equal(legacy.applySeason(m.BELL_SEEDPODS).seedHarvest,true);
+ assert.equal(legacy.state.batteryItems,cells+1);
+ const reload=m.GameCore.load(legacy.save());
+ assert.equal(reload.applySeason(m.BELL_SEEDPODS).reason,'pods-empty');
+ assert.equal(reload.state.batteryItems,cells+1);assert.equal(reload.interact().type,'memory-choice');
+ assert.match(m.getEndingStory(reload.state).text,/seed-silk/);
+});

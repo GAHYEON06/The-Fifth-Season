@@ -179,5 +179,11 @@ export function createGameFeedback(){
   if(!usable())return;
   for(const delay of [0,.21,.72]) tone(154,.083,.105,delay,'triangle');
  }
- return {pipeCall,knockBack,unlock,sync,step,season,lantern,landmark,mechanism,waterRelease,gardenBell,ruinMovement,heartwoodGrowth,status};
+ function seedRelease(){
+  if(!usable())return;
+  texture({duration:.24,level:.085,frequency:2560,type:'highpass'});
+  tone(660,.029,.38,.14,'sine',-.25);
+  tone(988,.021,.48,.29,'sine',.30);
+ }
+ return {seedRelease,pipeCall,knockBack,unlock,sync,step,season,lantern,landmark,mechanism,waterRelease,gardenBell,ruinMovement,heartwoodGrowth,status};
 }

@@ -88,3 +88,5 @@ Sunken Cloister art direction. Original catch tower, sluice gauge, masonry palet
 - HoYoverse, Chenyu Vale development notes (colour transitions on rock and mist between ridges): https://blog.playstation.com/2024/01/19/genshin-impact-version-4-4-brings-new-friends-and-visual-enhancements-jan-31/
 - Guerrilla, interview with environment artist Myriam Dufrier (past use, intervening damage and current condition of a place): https://www.guerrilla-games.com/read/guerrilla-spotlight-Myriam-Dufrier
 - Japan Studio, The Last Guardian VR developer notes (perceived scale from a first-person viewpoint in ruins): https://blog.playstation.com/2017/12/08/experience-the-last-guardian-vr-demo-on-playstation-vr/
+
+Silk garden. Kelly's optional two-season bell and seed harvest uses original bronze lily tracery, modeled seed pods and seed-silk, reactive animation and synthesized pod sounds developed with OpenAI Codex.

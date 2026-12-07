@@ -120,10 +120,35 @@ export async function createWorld(scene){
  const clearShortcut=(items,radius)=>{for(let i=items.length-1;i>=0;i--)if(inShortcut(items[i].x,items[i].z,radius))items.splice(i,1);};
  const trees=[],firs=[],rockPositions=[];
  for(let i=0;i<310;i++){const x=-43+rng()*178,z=-72+rng()*240;if(isWater(x,z)||nearRoute(x,z))continue;const v={x,z,s:.65+rng()*.8,angle:rng()*Math.PI*2};(i%3?trees:firs).push(v);}
+ // Some scanned fir branches overhang far from their asset origin. Check the
+ // visible mesh against the approach and keep all trees outside these narrow rays.
+ const bellRays=[];
+ for(const side of [-1,1])for(const offset of [-1,-.45,0,.45,1]){
+  const point=ruinLocalPoint(CRYPT.room,BELL_GARDEN.localX+offset,BELL_GARDEN.localZ+side*6);
+  const eye=new THREE.Vector3(point.x,1.65,point.z);
+  for(const h of [1.45,2.15,3.25]){
+   const tip=new THREE.Vector3(BELL_GARDEN.x,h,BELL_GARDEN.z);
+   bellRays.push(new THREE.Raycaster(eye,tip.clone().sub(eye).normalize(),0,eye.distanceTo(tip)));
+  }
+ }
+ const firProbes=firParts.map(part=>new THREE.Mesh(part.geometry,part.material));
+ function clearBellOverhang(list){
+  for(let i=list.length-1;i>=0;i--){
+   const v=list[i];
+   if(Math.hypot(v.x-BELL_GARDEN.x,v.z-BELL_GARDEN.z)>55)continue;
+   const blocksBell=firProbes.some(mesh=>{
+    mesh.position.set(v.x,v.y||0,v.z);mesh.rotation.y=v.angle||0;mesh.scale.setScalar(v.s||1);
+    mesh.updateMatrixWorld(true);
+    return bellRays.some(ray=>ray.intersectObject(mesh,false).length>0);
+   });
+   if(blocksBell)list.splice(i,1);
+  }
+ }
+ clearBellOverhang(firs);
  clearShortcut(trees,5.5);clearShortcut(firs,5.5);instance(treeParts,trees,'tree');instance(firParts,firs,'fir');
  // Four dense outer layers continue the scanned forest beyond the compact walking route.
  const farTrees=[],farFirs=[];let farAttempts=0;while(farTrees.length+farFirs.length<205&&farAttempts++<900){const i=farTrees.length+farFirs.length;let x,z;if(i%4===0){x=-55+rng()*200;z=112+rng()*92;}else if(i%4===1){x=-55+rng()*200;z=-85+rng()*47;}else if(i%4===2){x=-62+rng()*49;z=-30+rng()*188;}else{x=88+rng()*65;z=-25+rng()*220;}if(isWater(x,z)||nearRoute(x,z))continue;const v={x,z,s:.85+rng()*.75,angle:rng()*6.28};(i%3===0?farFirs:farTrees).push(v);}
- clearShortcut(farTrees,3.7);clearShortcut(farFirs,3.7);instance(treeParts,farTrees,'far-tree');instance(firParts,farFirs,'far-fir');
+ clearShortcut(farTrees,3.7);clearShortcut(farFirs,3.7);clearBellOverhang(farFirs);instance(treeParts,farTrees,'far-tree');instance(firParts,farFirs,'far-fir');
  const saplings=[];for(let i=0;i<42;i++){const x=-8+rng()*104,z=2+rng()*112;if(isWater(x,z)||nearRoute(x,z))continue;saplings.push({x,z,s:.24+rng()*.22,angle:rng()*6.28});}clearShortcut(saplings,4.5);instance(treeParts,saplings,'tree');
 
  // Center each actual scanned stone independently, retaining its UVs, normals and material.

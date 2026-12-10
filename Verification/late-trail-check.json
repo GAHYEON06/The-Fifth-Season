@@ -1,0 +1,110 @@
+{
+  "gameCommit": "081796a43501af076d3b1823ef2062e9afd449d9",
+  "bundleSHA256": "f6ca204be2f5d3796f0fbf4234ffc6c06a2df88b4f5b5cc1ad7d352e6cb182f5",
+  "publicPlayerCheck": {
+    "url": "https://gahyeon06.github.io/The-Fifth-Season/dist/",
+    "method": "New journey, keyboard movement and visible H/Space/R guide, no teleports or save edits. Observer reads camera and current task. Intro skipped.",
+    "chaptersWalked": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "letters": [
+      "The question at the bank",
+      "A hand on the gate",
+      "The blue cup",
+      "What the wren took",
+      "An answer through stone",
+      "The saw cut"
+    ],
+    "returnedLanternAndKnocked": true,
+    "films": [
+      {
+        "label": "ending",
+        "duration": 48,
+        "rate": 1,
+        "at": 1.074021,
+        "ended": true
+      }
+    ],
+    "credits": "For the next traveler\n\nThe hollow fills from the bottom. A drowned leaf catches against the lip. From under the stone come two knocks together, then one by itself. You kneel and tap the answer you used to give.\n\nYou feel the three crooked rivets under your thumb. Behind you are paths you did not take. From one of them comes the sound of water finding a lower step.\n\nYou set the lantern down. Halfway out of the clearing you stop. The handle. You turn it toward the path for the next traveler, then take your hand away. The knocks go on behind you.\n\nThe Fifth Season\n\nAn individual game by kelly OpenGame Game Jam #1 · Web edition\n\nThe lantern was never meant to keep the forest young. It was meant to help you walk through change.\n\nMade with care\n\nForest, rocks and lantern: Poly Haven, CC0. Story illustrations & title: OpenAI image_gen. English narration: Microsoft en-GB-RyanNeural (synthetic voice). Original music: Python / NumPy composition. Web rendering: Three.js · See CREDITS.md for full asset records.",
+    "interventions": [],
+    "browserErrors": []
+  },
+  "matchedCameraPairs": 56,
+  "matchedViewSamples": {
+    "winterCisternThreshold": {
+      "position": [
+        63.34082703567418,
+        1.65,
+        74.66881072820746
+      ],
+      "quaternion": [
+        -0.07274659821060847,
+        0.8986597605299065,
+        0.1631871678731008,
+        0.40061017897037
+      ],
+      "nearFoliageOf25RaysBeforeAfter": [
+        19,
+        0
+      ],
+      "centralFoliageOf9RaysBeforeAfter": [
+        8,
+        0
+      ]
+    },
+    "cisternSideApproach": {
+      "position": [
+        75.4810371968078,
+        1.65,
+        75.9576838330608
+      ],
+      "quaternion": [
+        0.013240401251742421,
+        0.8319524970125228,
+        -0.019871428762062455,
+        0.5543328069023837
+      ],
+      "nearFoliageOf25RaysBeforeAfter": [
+        16,
+        0
+      ],
+      "centralFoliageOf9RaysBeforeAfter": [
+        5,
+        0
+      ]
+    },
+    "archiveFeeder": {
+      "position": [
+        44.3,
+        1.65,
+        64.6
+      ],
+      "quaternion": [
+        -0.05442460662729133,
+        -0.9099367017592758,
+        -0.12659698115026766,
+        0.3911858450258061
+      ],
+      "nearFoliageOf25RaysBeforeAfter": [
+        3,
+        0
+      ],
+      "centralFoliageOf9RaysBeforeAfter": [
+        2,
+        0
+      ]
+    }
+  },
+  "restoredWaterGeometryCheck": {
+    "sampledWaterTriangles": 596,
+    "chapter5": "Low fir boughs above the feeder and flooded threshold before, both clear after.",
+    "chapter6": "One trunk intersected the restored feeder surface and its lower bough overhung the water. Both clear after.",
+    "remainingDetectedIntrusions": 0
+  }
+}

@@ -12,7 +12,7 @@ import {blendForestSoil} from './forest-soil.js';
 import * as THREE from 'three';
 import {canopyLeafURL} from '../assets/art-materials.js';
 import {createOrganicPassage} from './organic-passages.js';
-import {createKeeperRepair} from './keeper-marks.js';
+import {createKeeperRepair,fitKeeperRepair} from './keeper-marks.js';
 import {createRiverCrossingScenery} from './river-crossing.js';
 import {createChapterLandmarks} from './chapter-landmarks.js';
 import {createRuins} from './ruins.js';
@@ -319,13 +319,21 @@ export async function createWorld(scene){
  const heartwoodCenter={x:FINAL_TREE.x,z:FINAL_TREE.z};
  const oldest=tree.clone(true);oldest.scale.multiplyScalar(2.1);oldest.position.set(heartwoodCenter.x-footX*2.1,0,heartwoodCenter.z-footZ*2.1);oldest.name='Oldest Tree — aligned scanned crown';const heartwoodLeaves=[];oldest.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.userData.targetId=FINAL_TREE.id;if(/leav|twig/i.test(o.material.name))heartwoodLeaves.push({mesh:o,fullness:anchorSeasonalLeaves(o)});}});group.add(oldest);
  const heartwood=new THREE.Group();heartwood.name='Heartwood split trunk and buttress roots';heartwood.position.set(heartwoodCenter.x,0,heartwoodCenter.z);group.add(heartwood);const heartwoodMaterial=(trunkPart?.material||bark).clone();heartwoodMaterial.roughness=.96;if(heartwoodMaterial.normalMap)heartwoodMaterial.normalScale.set(.65,.65);
- const hv=[],hu=[],hi=[],rings=18,sides=20;for(let j=0;j<=rings;j++){const y=j/rings*6.0,base=.93+.44*Math.exp(-y*2)-y*.035;for(let k=0;k<=sides;k++){const a=k/sides*Math.PI*2,r=base*(1+.105*Math.cos(a*3+.3)+.045*Math.sin(a*7+y*.35));hv.push(Math.cos(a)*r+Math.sin(y*.4)*.1,y,Math.sin(a)*r*.86);hu.push(k/sides,j/rings*2);if(j<rings&&k<sides){const q=j*(sides+1)+k;hi.push(q,q+1,q+sides+1,q+1,q+sides+2,q+sides+1);}}}
+ const hv=[],hu=[],hi=[],rings=18,sides=20;for(let j=0;j<=rings;j++){const y=j/rings*6.0,base=.93+.44*Math.exp(-y*2)-y*.035;for(let k=0;k<=sides;k++){const a=k/sides*Math.PI*2,r=base*(1+.105*Math.cos(a*3+.3)+.045*Math.sin(a*7+y*.35));hv.push(Math.cos(a)*r+Math.sin(y*.4)*.1,y,Math.sin(a)*r*.86);hu.push(k/sides,j/rings*2);if(j<rings&&k<sides){const q=j*(sides+1)+k;hi.push(q,q+sides+1,q+1,q+1,q+sides+1,q+sides+2);}}}
  const heartGeo=new THREE.BufferGeometry();heartGeo.setAttribute('position',new THREE.Float32BufferAttribute(hv,3));heartGeo.setAttribute('uv',new THREE.Float32BufferAttribute(hu,2));heartGeo.setIndex(hi);heartGeo.computeVertexNormals();const heartTrunk=new THREE.Mesh(heartGeo,heartwoodMaterial);heartTrunk.name='Heartwood fluted ancient trunk';heartTrunk.castShadow=heartTrunk.receiveShadow=true;heartwood.add(heartTrunk);
  function shapedBranch(points,radius,name){const curve=new THREE.CatmullRomCurve3(points),geo=new THREE.TubeGeometry(curve,16,radius,10,false),p=geo.attributes.position;for(let i=0;i<p.count;i++){const t=Math.floor(i/11)/16,c=curve.getPointAt(Math.min(1,t)),taper=1-t*.76; p.setXYZ(i,c.x+(p.getX(i)-c.x)*taper,c.y+(p.getY(i)-c.y)*taper,c.z+(p.getZ(i)-c.z)*taper);}geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,heartwoodMaterial);mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;heartwood.add(mesh);return mesh;}
  for(const sign of[-1,1])shapedBranch([new THREE.Vector3(sign*.28,4.4,0),new THREE.Vector3(sign*.66,6.3,.1),new THREE.Vector3(sign*1.6,9.3,sign*.35),new THREE.Vector3(sign*2.4,12.7,.3)],.67,'Heartwood forked crown bough');
  const ancientFlare=makeRootFlare({count:8,radius:1.06,reach:3.15,phase:.71,material:rootBark});
  heartwood.add(ancientFlare);
- const finalRepair=createKeeperRepair({radius:1.04,width:.19});finalRepair.position.set(heartwoodCenter.x,1.65,heartwoodCenter.z);finalRepair.scale.z=.90;finalRepair.rotation.y=2.356;group.add(finalRepair);
+ const finalRepair=createKeeperRepair({radius:1.04,width:.19});finalRepair.position.set(heartwoodCenter.x,1.65,heartwoodCenter.z);const repairBark=[heartGeo];
+ oldest.updateWorldMatrix(true,true);
+ oldest.traverse(mesh=>{
+  if(!mesh.isMesh||!/trunk|bark/i.test(mesh.material.name))return;
+  const toLocal=new THREE.Matrix4().makeTranslation(-heartwoodCenter.x,0,-heartwoodCenter.z).multiply(mesh.matrixWorld);
+  repairBark.push(mesh.geometry.clone().applyMatrix4(toLocal));
+ });
+ fitKeeperRepair(finalRepair,repairBark,1.04,1.65,2.356);
+ for(const geometry of repairBark.slice(1))geometry.dispose();group.add(finalRepair);
  const grownTree=new THREE.Group();grownTree.name='Heartwood growing landmark';grownTree.position.set(heartwoodCenter.x,0,heartwoodCenter.z);group.add(grownTree);group.updateMatrixWorld(true);grownTree.attach(oldest);grownTree.attach(heartwood);grownTree.attach(finalRepair);grownTree.visible=false;
  const seedTree=tree.clone(true);seedTree.name='Heartwood sleeping sapling';seedTree.scale.multiplyScalar(.06);seedTree.position.set(heartwoodCenter.x-footX*.06,0,heartwoodCenter.z-footZ*.06);group.add(seedTree);const seedTargets=[];seedTree.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.userData.targetId=FINAL_TREE.id;seedTargets.push(o);}});const grownTargets=[];grownTree.traverse(o=>{if(o.isMesh&&o!==finalRepair){o.userData.targetId=FINAL_TREE.id;grownTargets.push(o);}});const heartBud=new THREE.Group();
  heartBud.position.set(heartwoodCenter.x,0,heartwoodCenter.z);
@@ -390,7 +398,9 @@ export async function createWorld(scene){
   }else{
    const ice=new THREE.Mesh(new THREE.BoxGeometry(8.4,.08,1.8),new THREE.MeshStandardMaterial({color:0xbbe5e3,roughness:.22,metalness:.12}));ice.position.y=.1;moving.add(ice);
   }
-  const hit=new THREE.Mesh(new THREE.BoxGeometry(n.halfWidth*2,2.8,1.8),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=1.2;root.add(hit);
+  // Keep the beam target inside the blocking threshold. A traveler pressed against the sill is still outside its hit volume.
+  const height=n.kind==='flooded-path'?.36:n.kind==='snowdrift'?.78:2.15;
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(n.halfWidth*2,height,n.halfDepth*1.75),new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));hit.position.y=height*.5;root.add(hit);
   root.traverse(o=>{if(o.isMesh)o.userData.targetId=n.id;});group.add(root);puzzleMeshes.set(n.id,root);puzzleData.push({node:n,root,moving,base,organic,drift,sill,openness:0});
  }
  // Low-cost invisible picking volumes let the lantern actually hit forest trees above the horizon.

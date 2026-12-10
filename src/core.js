@@ -1,3 +1,4 @@
+import {trailDetour,visibleMechanism} from './trail-navigation.js';
 import {readRuinMechanism} from './ruin-observations.js';
 /** Deterministic gameplay, in metres. No rendering, storage, clock or random dependencies. */
 export const SEASONS = Object.freeze(['Spring', 'Summer', 'Autumn', 'Winter']);
@@ -433,7 +434,7 @@ export class GameCore {
  collectSupply(){if(this.state.batteryItems>=2147483647)return noop('inventory-full');this.state.batteryItems++;return this._event({type:'supply-collected',count:this.state.batteryItems});}
  rechargeFromSupply(){return this.collectSupply();}
  useBattery(){const s=this.state;if(s.batteryItems<=0)return noop('empty-inventory');if(s.battery>=180)return noop('battery-full');s.batteryItems--;s.battery=Math.min(180,s.battery+60);return this._event({type:'battery-used',battery:s.battery,count:s.batteryItems});}
- guidance(){
+ guidance({assisted=this.state.assist,mainTrail=false}={}){
   const s=this.state,ch=CHAPTERS[s.chapter];
   let target={x:ch.x,z:ch.z,y:1.1},place=ch.name,action='Explore the ruins. Your lantern changes what it touches.',requiredSeason=null,requiredKey=null,stage='explore';
   const aim=(p,name,verb,season=null,label='travel')=>{target={x:p.x,z:p.z,y:p.y??1.1};place=name;action=verb;requiredSeason=season;requiredKey=season==null?null:season+1;stage=label;};
@@ -460,11 +461,11 @@ export class GameCore {
      s.tutorialStep===1?'Walk to the next glowing stone beside the stream.':'Press E beside the far-bank letter-stone.';
     aim(stone,'The first crossing',instruction,null,'tutorial');
    }
-  }else if(s.assist){
+  }else if(assisted){
    if(s.inCrypt){
-    if(s.cryptWaterRestored){
+    if(s.cryptWaterRestored||mainTrail){
      const q=cryptCoordinates(s.position),top=q.z<1.8;
-     aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'The stair to daylight','Walk up the stone stairs. The restored watercourse waits above.',null,'crypt-exit');
+     aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'The stair to daylight','Walk up the stone stairs to return to the courtyard. You can revisit the waterworks later.',null,'crypt-exit');
     }else{
      const next=CRYPT_SEALS.find(n=>!s.cryptSealSolved.includes(n.id));
      if(next)aim(next,next.name,`Waterworks ${s.cryptSealSolved.length}/4. Press ${next.requiredSeason+1} (${SEASONS[next.requiredSeason]}) and aim at this mechanism.`,next.requiredSeason,'crypt-mechanism');
@@ -474,7 +475,7 @@ export class GameCore {
     if(s.keeperMemory==='carry')aim({...FINAL_TREE,y:.3},'A place for the memory','Step beside the shoot and press E to plant the keeper’s seed-case. Then shine Spring on it.',null,'memory-plant');
     else if(!s.heartwoodGrown)aim(FINAL_TREE,'The waiting shoot','Press 1 (Spring). Keep F lantern ON and shine on the small shoot to grow the oldest tree.',0,'heartwood-grow');
     else aim({...FINAL_TREE,y:1.4},'The oldest tree','Step back to the grown tree and press E to leave the lantern for the next traveler.',null,'heartwood-return');
-   }else if(s.cryptWaterRestored&&(!s.bellGardenRung||s.keeperMemory==='unmade')&&distance(s.position,BELL_GARDEN)<5){
+   }else if(!mainTrail&&s.cryptWaterRestored&&(!s.bellGardenRung||s.keeperMemory==='unmade')&&distance(s.position,BELL_GARDEN)<5){
     aim(BELL_GARDEN,'The Bell Garden',s.bellGardenRung?'Optional: press E to read the copper seed-case. Choose where this memory will stay, or continue your journey.':s.bellGardenBloomed?'Step close and press E to ring the garden bell.':'Press 1 (Spring) and shine on the roots beneath the sleeping bell.',s.bellGardenBloomed?null:0,'bell-garden');
    }else{
     const room=RUIN_ROOMS[s.chapter-1],dx=s.position.x-room.x,dz=s.position.z-room.z;
@@ -485,6 +486,7 @@ export class GameCore {
     const selected=opened.length?opened.slice().sort((a,b)=>distance(s.position,a)-distance(s.position,b))[0]:pending?.index<2?pending:entrances[0];
     const portalX=room.portals[selected.index].x;
     const inside=Math.abs(localX)<room.halfWidth-.55&&localZ>room.frontZ+.8&&localZ<room.backZ+.1;
+    const aimHeight=n=>{const kind=OBSTACLES.find(o=>o.id===n.id)?.kind;return kind==='flooded-path'?.15:kind==='snowdrift'?.32:.76;};
     const instruction=target=>{
      const season=this.getRequiredSeason(target.id),key=season+1;
      if(s.chapter===1)return 'First lesson: press 1 (Spring) and light the root intake. Its new growth opens the gate.';
@@ -494,24 +496,25 @@ export class GameCore {
      return target.memory?`Growing memory ${s.sequence[target.id]||0}/3: press ${key} (${SEASONS[season]}) on this same tree.`:`Root seal ${target.index}/4: press ${key} (${SEASONS[season]}) here. Keep all four roots in their own seasons.`;
     };
     if(inside&&mechanic.complete)aim(ch,'The keeper’s letter-stone','Walk beside the moss letter-stone and press E to read the next letter.',null,'letter');
-    else if(inside&&pending)aim({...pending,y:1.2},mechanic.name,instruction(pending),this.getRequiredSeason(pending.id),'mechanism');
+    else if(s.chapter===4&&opened.length&&!s.chapterMechanics.frostCrossed)aim({...ruinLocalPoint(room,room.portals[0].x,room.frontZ+1.3),y:.3},'The frozen threshold','Walk forward across the ice and pass fully through the left doorway. Then warm the right sluice from inside.',null,'cross-ice');
+    else if(pending&&(inside||(s.chapter===4&&s.chapterMechanics.frostCrossed&&Math.abs(localX)<room.halfWidth&&localZ>room.frontZ-2.1&&localZ<room.backZ)))aim({...pending,y:aimHeight(pending)},mechanic.name,instruction(pending),this.getRequiredSeason(pending.id),'mechanism');
     else if(Math.abs(localX)>room.halfWidth-.4&&localZ>room.frontZ-1.2){
      aim(ruinLocalPoint(room,Math.sign(localX||1)*(room.halfWidth+1.4),room.frontZ-2.2),'Around the courtyard wall','Follow the outside wall around to the front entrance.',null,'approach');
     }else if(localZ>room.backZ+.1){
      aim(ruinLocalPoint(room,(localX>=0?1:-1)*(room.halfWidth+1.4),room.backZ+1.4),'Outside the courtyard','Walk around the rear corner toward the front entrance.',null,'approach');
     }else if(opened.length){
-     if(s.chapter===4&&!s.chapterMechanics.frostCrossed)aim({...ruinLocalPoint(room,room.portals[0].x,room.frontZ+1.3),y:.3},'The frozen threshold','Walk forward across the ice and pass fully through the left doorway. Then warm the right sluice from inside.',null,'cross-ice');
-     else aim({...selected,y:.8},'The open passage','Walk through this open doorway. Continue the mechanism inside, or read the letter when it is complete.',null,'entry');
+
+     aim({...ruinLocalPoint(room,portalX,room.frontZ+1.65),y:.8},'The open passage','Walk through this open doorway. Continue the mechanism inside, or read the letter when it is complete.',null,'entry');
     }else{
      const season=this.getRequiredSeason(selected.id);
-     aim({...selected,y:1.2},mechanic.name,instruction(selected),season,'door');
+     aim({...selected,y:aimHeight(selected)},mechanic.name,instruction(selected),season,'door');
     }
    }
   }else if(s.inCrypt){target={...s.position,y:CRYPT.floorY+1.3};place='The Buried Waterworks';action=this.cryptHint();}
   else if(s.chapter===6){action=s.heartwoodGrown?'The lantern can rest beneath this tree. E: leave it for another traveler.':'A small shoot waits within the sanctuary.';}
   // Read a letter, then leave its courtyard through the unlocked rear opening.
   // Pointing straight at the next region could otherwise lead through a side wall.
-  if(s.assist&&!s.inCrypt&&s.chapter>=2){
+  if(assisted&&!s.inCrypt&&s.chapter>=2){
    const previous=RUIN_ROOMS[s.chapter-2];
    if(previous){const dx=s.position.x-previous.x,dz=s.position.z-previous.z;
     const x=dx*previous.dz-dz*previous.dx,z=dx*previous.dx+dz*previous.dz;
@@ -519,12 +522,43 @@ export class GameCore {
      aim(ruinLocalPoint(previous,0,previous.backZ+1.4),'The open rear arch','Walk through the open rear arch to continue to the next clearing.',null,'courtyard-exit');
    }
   }
-  if(s.assist&&s.battery<=0){
+  if(assisted&&!s.inCrypt&&s.chapter>0){
+   const room=RUIN_ROOMS[s.chapter-1];
+   const node=(stage==='door'||stage==='mechanism')&&NODES.find(n=>n.chapter===s.chapter&&n.x===target.x&&n.z===target.z);
+   let destination=target,occluded=false;
+   if(node){
+    occluded=!visibleMechanism(this,s.position,node,room);
+    const localZ=(s.position.x-room.x)*room.dx+(s.position.z-room.z)*room.dz;
+    if(node.index<2){
+     const warmingFromCourt=node.chapter===4&&node.index===1&&s.chapterMechanics.frostCrossed;
+     const inside=warmingFromCourt||localZ>room.frontZ+.4;
+     if(warmingFromCourt){
+      const localX=(s.position.x-room.x)*room.dz-(s.position.z-room.z)*room.dx;
+      if(localZ<room.frontZ+1.45||Math.abs(localX-room.portals[1].x)>1.55)occluded=true;
+     }
+     destination=ruinLocalPoint(room,room.portals[node.index].x,room.frontZ+(inside?2.55:-2.55));
+    }else if(occluded){
+     const offsets=[[0,-2.2],[0,2.2],[-2.2,0],[2.2,0]];
+     const spots=offsets.map(([x,z])=>({x:node.x+room.dz*x+room.dx*z,z:node.z-room.dx*x+room.dz*z}))
+      .filter(p=>!ruinWallAt(p,w=>this.isRuinWallBlocking(w))&&!obstacleAt(p)&&visibleMechanism(this,p,node,room))
+      .sort((a,b)=>distance(a,s.position)-distance(b,s.position));
+     destination=spots[0]||target;
+    }
+   }
+   if(occluded||!node||distance(s.position,target)>6){
+    const waypoint=trailDetour(this,s.position,destination);
+    if(waypoint||occluded){
+     const season=occluded?requiredSeason:null;
+     aim(waypoint||destination,occluded?'A clear view of the mechanism':'The woodland path',occluded?'Press Space to face the clear spot beside the stonework. Walk there for an open line to the mechanism.':'Follow the path around the wall. The lantern guide will turn toward the next opening.',season,'approach');
+    }
+   }
+  }
+  if(assisted&&s.battery<=0){
    if(s.batteryItems>0)action='Tab: open your bag and use a battery cell. Close the bag, then press F to light the lantern.';
    else if(s.inCrypt){const q=cryptCoordinates(s.position),top=q.z<1.8;aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'A supply in the courtyard','Your bag is empty. Walk up the stairs and collect a landed supply parcel in the courtyard.',null,'supply');}
    else action='Your lantern and bag are empty. Walk close to a landed supply parcel nearby to collect a cell, then use it in Tab.';
   }
-  else if(s.assist&&!s.lanternOn&&requiredSeason!=null)action='Press F to light the lantern. '+action;
+  else if(assisted&&!s.lanternOn&&requiredSeason!=null)action='Press F to light the lantern. '+action;
   target.groundY=getPlayerElevation(s,target);
   return {target,place,action,progress:s.inCrypt?s.cryptSealSolved.length/4:this.getCompletion(),requiredSeason,requiredKey,distance:distance(s.position,target),stage};
  }

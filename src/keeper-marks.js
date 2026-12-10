@@ -15,3 +15,38 @@ export function createKeeperRepair({radius=.22,width=.16}={}){
  for(let i=0;i<3;i++){const a=-Math.PI/2+(i-1)*.32,normal=new THREE.Vector3(Math.cos(a),0,-Math.sin(a)),rivet=new THREE.Mesh(new THREE.SphereGeometry(.025,8,5),material);rivet.scale.set(1,.40,1);rivet.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),normal);rivet.position.copy(normal.multiplyScalar(radius+.023));rivet.name=`Copper repair rivet ${i+1}`;group.add(rivet);}
  group.userData.rivets=3;return group;
 }
+
+// A repair strip wraps the exposed side of the split trunk. Sample the outer
+// envelope of both the scanned and authored bark at each height on the strip.
+export function fitKeeperRepair(group,bark,radius,height,heading){
+ const face=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
+ const surfaces=bark.map(g=>new THREE.Mesh(g,face)),ray=new THREE.Raycaster();
+ const v=new THREE.Vector3(),dir=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+ const front=Math.PI/2-heading;
+ function seat(a,dy,lift){
+  dir.set(Math.cos(a),0,Math.sin(a));
+  ray.set(v.set(0,height+dy,0),dir);
+  const hits=ray.intersectObjects(surfaces,false);
+  const r=(hits.at(-1)?.distance??radius)+lift;
+  return new THREE.Vector3(r*dir.x,dy,r*dir.z);
+ }
+ const positions=[],uv=[],indices=[],columns=56,rows=5;
+ for(let row=0;row<=rows;row++)for(let col=0;col<=columns;col++){
+  const u=col/columns,t=row/rows;
+  const round=Math.sqrt(Math.max(0,1-Math.pow(Math.max(0,1-Math.min(u,1-u)*38),2)));
+  const dy=(t-.5)*(.145+.035*round)+.008*Math.sin((u-.5)*3);
+  const point=seat(front+(u-.5)*1.42,dy,.012+.006*Math.sin(t*Math.PI));
+  positions.push(point.x,point.y,point.z);uv.push(u,t);
+  if(row<rows&&col<columns){
+   const q=row*(columns+1)+col;indices.push(q,q+columns+1,q+1,q+1,q+columns+1,q+columns+2);
+  }
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
+ const band=group.children[0];band.geometry.dispose();band.geometry=g;band.material.side=THREE.DoubleSide;
+ for(let i=0;i<3;i++){
+  const rivet=group.children[i+1],a=front+(i-1)*.42;
+  rivet.position.copy(seat(a,(i===1?.012:-.012),.022));
+  rivet.quaternion.setFromUnitVectors(up,dir);
+ }
+ face.dispose();return group;
+}

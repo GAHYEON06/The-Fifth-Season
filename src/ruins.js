@@ -436,7 +436,11 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  if(creeperParts.length){const creepers=new THREE.Mesh(mergeGeometries(creeperParts.map(g=>g.index?g.toNonIndexed():g),false),creeperMaterial);creepers.name='Wall-hugging hanging creepers';group.add(creepers);}
  // A forgotten, shallow stone watercourse connects the forest bank to the first courtyard.
  const watercourse=new THREE.Group();watercourse.name='Ancient forest watercourse';group.add(watercourse);const restorationClock={value:0},restoredWaterMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.22,metalness:.18,vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
- const dryChannelMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true});
+ const dryChannelMaterial=new THREE.MeshStandardMaterial({
+  color:0xffffff,roughness:1,vertexColors:true,
+  map:groundMaterial?.map??null,normalMap:groundMaterial?.normalMap??null,
+  normalScale:new THREE.Vector2(.3,.3)
+ });
  const canalBeds=[],canalCurbs=[],canalWaterPositions=[],canalWaterIndices=[];let canalLength=0,waterFill=0,waterRestored=false,restorationInitialized=false;const canalTargets=[],canalSurfaces=[];let canalNeedsReplay=true,lastCanalArray=null,lastCanalCount=-1,lastCanalStamp=null,canalReplayInitialized=false;
  const first=rooms[0];if(first){
   const localControls=[{x:-12,z:-12.2},{x:-9.8,z:-11.5},{x:-7.8,z:-9.2},{x:-7.25,z:-6.8},{x:-7.2,z:-2.4},{x:-7.35,z:1.2},{x:-7.3,z:4.4}];
@@ -460,6 +464,19 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   for(let j=0;j<3;j++)place(sluiceScars,current,-6.1,.22+j*.12,-3.6,.03,.055,.54,0,.8);place(caps,current,-6.3,.36,-3.6,.45,.22,.85,0,.91);
  }
  const wetColors=[0x477f82,0x329095,0x698676,0xd3edef],dryColors=[0x756f53,0x8c8058,0x9d7749,0xc9d6cd];
+ // Project the same sediment grain across straight beds, bends and the rotated basin.
+ for(const {mesh,wet} of canalSurfaces){
+  if(wet||!dryChannelMaterial.map)continue;
+  mesh.updateWorldMatrix(true,false);
+  const points=mesh.geometry.attributes.position,uv=new Float32Array(points.count*2);
+  const p=new THREE.Vector3(),repeat=dryChannelMaterial.map.repeat;
+  for(let i=0;i<points.count;i++){
+   p.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld);
+   uv[2*i]=p.x/(1.65*repeat.x);uv[2*i+1]=-p.z/(1.65*repeat.y);
+  }
+  mesh.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  mesh.receiveShadow=true;
+ }
  for(const surface of canalSurfaces){surface.mesh.updateWorldMatrix(true,false);const geometry=surface.mesh.geometry,points=geometry.attributes.position,worlds=[];for(let i=0;i<points.count;i++){const p=new THREE.Vector3().fromBufferAttribute(points,i).applyMatrix4(surface.mesh.matrixWorld);worlds.push(p.x,p.z);}surface.worlds=worlds;surface.seasons=new Uint8Array(points.count);surface.targetColors=new Float32Array(points.count*3);surface.pendingColor=true;geometry.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(points.count*3),3));}
  function resetCanalColors(immediate=false){for(const surface of canalSurfaces){const attribute=surface.mesh.geometry.attributes.color,c=new THREE.Color(surface.wet?wetColors[0]:dryColors[0]);surface.seasons.fill(0);for(let i=0;i<attribute.count;i++){surface.targetColors[i*3]=c.r;surface.targetColors[i*3+1]=c.g;surface.targetColors[i*3+2]=c.b;if(immediate)attribute.setXYZ(i,c.r,c.g,c.b);}surface.pendingColor=true;if(immediate)attribute.needsUpdate=true;}}
  function applySeason(point,season,radius=2.6){for(const surface of canalSurfaces){const colors=surface.mesh.geometry.attributes.color,c=new THREE.Color((surface.wet?wetColors:dryColors)[season]);let changed=false;for(let i=0;i<colors.count;i++)if(Math.hypot(surface.worlds[i*2]-point.x,surface.worlds[i*2+1]-(point.z??point.y))<=radius){surface.targetColors[i*3]=c.r;surface.targetColors[i*3+1]=c.g;surface.targetColors[i*3+2]=c.b;surface.seasons[i]=season;changed=true;}if(changed)surface.pendingColor=true;}canalNeedsReplay=true;}

@@ -41,3 +41,74 @@ test('guidance can be disabled and old completed saves keep the ending while new
  const old=g.toJSON();delete old.heartwoodGrown;delete old.heartwoodSeason;old.completed=true;const legacy=m.GameCore.load(old);assert.equal(legacy.state.heartwoodGrown,true);assert.equal(legacy.state.phase,'ending');
  g.state.heartwoodGrown=true;g.state.age=59;g.state.cycleStep=3;g.chooseSeason(3);g.applySeason('flora',{...g.state.position});g.state.cycleStep=3;g.chooseSeason(0);g.applySeason('flora',{...g.state.position});assert.equal(g.state.age,15);assert.equal(g.state.heartwoodGrown,false);
 });
+
+test('guided rear exits lead to each next entrance and the sanctuary on walkable ground',async()=>{
+ const m=await api;
+ for(let chapter=2;chapter<=6;chapter++){
+  const g=new m.GameCore(),s=g.state;
+  s.chapter=chapter;s.assist=true;at(g,m.ruinLocalPoint(m.RUIN_ROOMS[chapter-2],0,0));
+  let arrived=false;
+  for(let step=0;step<500;step++){
+   const h=g.guidance();
+   if((h.stage==='door'||h.stage==='heartwood-grow')&&h.distance<3.7){arrived=true;break;}
+   assert.ok(h.distance>.01,'guide should advance beyond the doorway');
+   const p=s.position,f=Math.min(1,.25/h.distance);
+   const result=g.tryMove(p.x+(h.target.x-p.x)*f,p.z+(h.target.z-p.z)*f);
+   assert.notEqual(result.type,'blocked',`chapter ${chapter}: ${h.stage} hit ${result.reason}`);
+  }
+  assert.ok(arrived,`guided leg to chapter ${chapter+1}`);
+ }
+});
+
+test('a portal seen edge-on from behind the middle pier guides a walk before the beam',async()=>{
+ const m=await api,room=m.RUIN_ROOMS[1],g=new m.GameCore();
+ g.state.chapter=2;at(g,m.ruinLocalPoint(room,-2.6,-4.6));
+ g.chooseSeason(1);g.applySeason('ch2-node0');
+ let guide=g.guidance();
+ assert.equal(guide.stage,'approach');
+ for(let i=0;i<60&&guide.stage==='approach';i++){
+  const p=g.state.position,f=Math.min(1,.15/guide.distance);
+  assert.equal(g.tryMove(p.x+(guide.target.x-p.x)*f,p.z+(guide.target.z-p.z)*f).type,'moved');
+  guide=g.guidance();
+ }
+ assert.equal(guide.stage,'mechanism');assert.equal(guide.requiredSeason,0);
+ const p=g.state.position;
+ for(let i=1;i<=30;i++)assert.equal(m.ruinWallAt({x:p.x+(guide.target.x-p.x)*i/30,z:p.z+(guide.target.z-p.z)*i/30}),undefined);
+});
+
+test('frozen cistern guide walks across the ice then stays inside until the Summer sightline opens',async()=>{
+ const m=await api,g=new m.GameCore(),s=g.state,r=m.RUIN_ROOMS[3];
+ s.chapter=4;at(g,m.ruinLocalPoint(r,r.portals[0].x,r.frontZ-2));
+ let guide=g.guidance();
+ assert.equal(guide.stage,'door');assert.equal(guide.requiredSeason,3);
+ g.chooseSeason(guide.requiredSeason);g.applySeason('ch4-node0');
+ let crossed=false,sawApproach=false,finished=false;
+ for(let step=0;step<140;step++){
+  guide=g.guidance();const p=s.position;
+  if(s.chapterMechanics.frostCrossed){
+   crossed=true;
+   const localZ=(p.x-r.x)*r.dx+(p.z-r.z)*r.dz;
+   assert.ok(localZ>r.frontZ+.9,'guide took player back to the threshold');
+   assert.ok(['approach','mechanism'].includes(guide.stage),'guide switched back to the entrance');
+   if(guide.stage==='mechanism'){
+    assert.equal(guide.requiredSeason,1);
+    const sluice=m.NODES.find(n=>n.id==='ch4-node1');
+    assert.ok(Math.hypot(guide.target.x-sluice.x,guide.target.z-sluice.z)<.01);
+    assert.ok(localZ>=r.frontZ+1.45,'cast should originate on the inside');
+    for(let t=1;t<=24;t++){
+     const sample={x:p.x+(sluice.x-p.x)*t/24,z:p.z+(sluice.z-p.z)*t/24};
+     assert.equal(m.ruinWallAt(sample,w=>g.isRuinWallBlocking(w)),undefined);
+     const obstacle=m.obstacleAt(sample);
+     assert.ok(!obstacle||obstacle.id===sluice.id||g.isObstacleOpen(obstacle.id));
+    }
+    g.chooseSeason(guide.requiredSeason);assert.equal(g.applySeason(sluice.id).mechanicAdvanced,true);
+    finished=g.isChapterSolved();break;
+   }
+   sawApproach=true;
+  }else assert.equal(guide.stage,'cross-ice');
+  const f=Math.min(1,.15/guide.distance);
+  assert.equal(g.tryMove(p.x+(guide.target.x-p.x)*f,p.z+(guide.target.z-p.z)*f).type,'moved');
+ }
+ assert.ok(crossed&&sawApproach&&finished,'should cross, reposition and complete while inside');
+ assert.equal(g.guidance().stage,'letter');
+});

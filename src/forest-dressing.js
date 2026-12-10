@@ -20,14 +20,70 @@ export function createForestDressing({rockParts=[],rng=Math.random,avoid=()=>fal
  function geometryFrom(points){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));geometry.computeVertexNormals();return geometry;}
  // A ridge curves each lance-shaped leaflet, so it reads as foliage rather than a flat rectangle.
  function leaflet(out,base,tip,width){const dir=new THREE.Vector3().subVectors(tip,base),side=new THREE.Vector3(-dir.z,0,dir.x).normalize();let prevL=base.clone(),prevR=base.clone();for(let j=1;j<=6;j++){const t=j/6,center=base.clone().lerp(tip,t);center.y+=Math.sin(t*Math.PI)*Math.min(.075,dir.length()*.16);center.addScaledVector(side,Math.sin(t*Math.PI)*dir.length()*.055);const w=Math.pow(Math.sin(t*Math.PI),1.45)*width,l=center.clone().addScaledVector(side,w),r=center.clone().addScaledVector(side,-w);for(const p of [prevL,l,prevR,prevR,l,r])out.push(p.x,p.y,p.z);prevL=l;prevR=r;}}
- const fernPoints=[];const fronds=[{a:-.82,length:.62,height:.41},{a:.18,length:.83,height:.54},{a:1.27,length:.55,height:.36},{a:2.65,length:.70,height:.45}];for(const f of fronds){const dx=Math.cos(f.a),dz=Math.sin(f.a);for(let j=1;j<=9;j++){const t=j/10,r=t*f.length,y=Math.sin(t*Math.PI*.88)*f.height,base=new THREE.Vector3(dx*r,y,dz*r);for(const sign of[-1,1]){const length=(1-t)*.16+.012,tip=base.clone().add(new THREE.Vector3(-dz*sign*length+dx*.04,-.015,dx*sign*length+dz*.04));leaflet(fernPoints,base,tip,length*.16);}}}
- const broadPoints=[];for(const f of[{a:-.55,l:.38,h:.40},{a:.52,l:.28,h:.49},{a:2.0,l:.42,h:.32}]){leaflet(broadPoints,new THREE.Vector3(.02*Math.cos(f.a),.01,.02*Math.sin(f.a)),new THREE.Vector3(Math.cos(f.a)*f.l,f.h,Math.sin(f.a)*f.l),.038);}
+ // Ground leaves have a veined ridge, twisted halves and slightly unequal margins.
+ // Vertex colours modulate the seasonal instance tint, including on a folded underside.
+ function groundBlade(points,colours,base,tip,width,twist){
+  const axis=tip.clone().sub(base),side=new THREE.Vector3(-axis.z,0,axis.x).normalize();
+  let previous=null;
+  for(let j=0;j<=4;j++){
+   const t=j/4, arch=Math.sin(Math.PI*t),w=width*Math.pow(arch,.82);
+   const mid=base.clone().lerp(tip,t);
+   mid.y+=arch*axis.length()*.10;
+   mid.addScaledVector(side,twist*t*t*width*.40);
+   const left=mid.clone().addScaledVector(side,w*(1+.13*t));
+   const right=mid.clone().addScaledVector(side,-w*(.90+.09*arch));
+   left.y-=w*(.22+.35*twist*t);right.y-=w*(.42-.25*twist*t);
+   const row=[left,mid,right];
+   if(previous)for(const [from,col] of [[0,0],[1,1],[0,1],[0,0],[1,0],[1,1],[0,1],[1,2],[0,2],[0,1],[1,1],[1,2]]){
+    const p=(from?row:previous)[col];points.push(p.x,p.y,p.z);
+    const shade=col===1?1.03:col===0?.79:.66;colours.push(shade*.96,shade,shade*.88);
+   }
+   previous=row;
+  }
+ }
+ function groundGeometry(points,colours){
+  const geo=geometryFrom(points);geo.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));return geo;
+ }
+ const fernPoints=[],fernColours=[];
+ const fronds=[{a:-.82,length:.62,height:.41},{a:.18,length:.83,height:.54},{a:1.27,length:.55,height:.36},{a:2.65,length:.70,height:.45}];
+ for(const f of fronds){
+  const dx=Math.cos(f.a),dz=Math.sin(f.a);
+  const stem=t=>new THREE.Vector3(dx*t*f.length,Math.sin(t*Math.PI*.88)*f.height,dz*t*f.length);
+  let last=stem(0);
+  for(let j=1;j<=10;j++){
+   const t=j/10,base=stem(t),w=.0038*(1-t*.72);
+   for(const [point,offset] of [[last,-w],[last,w],[base,w],[last,-w],[base,w],[base,-w]]){
+    fernPoints.push(point.x-dz*offset,point.y,point.z+dx*offset);fernColours.push(.68,.84,.50);
+   }
+   last=base;
+   for(const sign of [-1,1]){
+    const length=(1-t)*.16+.012;
+    const tip=base.clone().add(new THREE.Vector3(-dz*sign*length+dx*.04,-.015,dx*sign*length+dz*.04));
+    groundBlade(fernPoints,fernColours,base,tip,length*.17,sign*(.28+.56*t));
+   }
+  }
+ }
+ const broadPoints=[],broadColours=[];
+ for(let sprig=0;sprig<4;sprig++){
+  const a=sprig*2.4+.16,length=.19+.032*sprig,height=.28+.044*(sprig%3);
+  const direction=new THREE.Vector3(Math.cos(a)*length,height,Math.sin(a)*length);
+  for(let pair=0;pair<4;pair++){
+   const t=.19+pair*.19,base=direction.clone().multiplyScalar(t);
+   for(const sign of [-1,1]){
+    const angle=a+sign*(.93-.11*pair),reach=.092-.009*pair;
+    const tip=base.clone().add(new THREE.Vector3(Math.cos(angle)*reach,.049-.004*pair,Math.sin(angle)*reach));
+    groundBlade(broadPoints,broadColours,base,tip,.021-.002*pair,sign*.71);
+   }
+  }
+  // Narrow tapered stalk joins all four leaf pairs to the soil.
+  groundBlade(broadPoints,broadColours,new THREE.Vector3(),direction,.004,0);
+ }
  const leafPoints=[];leaflet(leafPoints,new THREE.Vector3(-.5,0,0),new THREE.Vector3(.5,.035,0),.23);
- const fernMat=new THREE.MeshStandardMaterial({color:0x8eab78,roughness:.93,emissive:0x31492d,emissiveIntensity:.16,side:THREE.DoubleSide});
- const broadMat=new THREE.MeshStandardMaterial({color:0x7f995e,roughness:.87,emissive:0x304326,emissiveIntensity:.14,side:THREE.DoubleSide});
+ const fernMat=new THREE.MeshStandardMaterial({color:0x8eab78,vertexColors:true,roughness:.93,emissive:0x31492d,emissiveIntensity:.16,side:THREE.DoubleSide});
+ const broadMat=new THREE.MeshStandardMaterial({color:0x7f995e,vertexColors:true,roughness:.87,emissive:0x304326,emissiveIntensity:.14,side:THREE.DoubleSide});
  const litterMat=new THREE.MeshStandardMaterial({color:0x8c7450,roughness:1,side:THREE.DoubleSide});
  function instanced(geometry,material,items,name,cast=false){if(!items.length)return;const batch=new THREE.InstancedMesh(geometry,material,items.length);batch.name=name;items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set(p.s*(p.sx||1),p.s*(p.sy||1),p.s*(p.sz||1));dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);batch.setColorAt(i,new THREE.Color().setScalar(p.tint||1));});batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;batch.receiveShadow=true;batch.castShadow=cast;group.add(batch);batchCount++;if(!cast)plantBatches.push({batch,items});}
- stoneVariants.forEach((p,i)=>{p.material.roughness=.95;instanced(p.geometry,p.material,stoneItems[i],'Scanned foreground outcrops',true);});instanced(geometryFrom(fernPoints),fernMat,ferns,'Original pinnate ferns');instanced(geometryFrom(broadPoints),broadMat,broadleaf,'Broadleaf understory');instanced(geometryFrom(leafPoints),litterMat,litter,'Scattered fallen leaves');
+ stoneVariants.forEach((p,i)=>{p.material.roughness=.95;instanced(p.geometry,p.material,stoneItems[i],'Scanned foreground outcrops',true);});instanced(groundGeometry(fernPoints,fernColours),fernMat,ferns,'Original pinnate ferns');instanced(groundGeometry(broadPoints,broadColours),broadMat,broadleaf,'Broadleaf understory');instanced(geometryFrom(leafPoints),litterMat,litter,'Scattered fallen leaves');
  const twigCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.5,0,-.05),new THREE.Vector3(0,.025,.02),new THREE.Vector3(.5,0,.13)]);instanced(new THREE.TubeGeometry(twigCurve,5,.022,4,false),new THREE.MeshStandardMaterial({color:0x675d48,roughness:1}),twigs,'Small fallen twigs');
  // Water returning to the old channel wakes a small bank of pale woodland flowers.
  const riparianFlowers=[];for(let i=0;i<72;i++){const x=28+rng()*10,z=33+rng()*16;if(plantAvoid(x,z))continue;riparianFlowers.push({x,y:.09,z,s:.5+rng()*.35,a:rng()*6.28,tint:.9+rng()*.15});}

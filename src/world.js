@@ -1,3 +1,4 @@
+import {firShootMaterial,firShoots} from './fir-shoots.js';
 import {makeRootFlare} from './root-flare.js';
 import {makeDrinkingStone} from './drinking-stone.js';
 import {createKeeperStation} from './keeper-stations.js';
@@ -79,24 +80,48 @@ export async function createWorld(scene){
  const [treeSource,firSource,rockSource,lanternSource]=await Promise.all(['tree','fir','rock','lantern'].map(load));
  // Decimating photographic alpha cards produced needle-sized dark fragments. Keep scanned trunks,
  // but replace the leaf-card slots with broad, curved, vertex-painted leaves in the SAME crown envelope.
- function paintedLeaves(source,count=420,minimum=.035){const original=source.attributes.position;source.computeBoundingBox();const bounds=source.boundingBox,size=bounds.getSize(new THREE.Vector3()),leafSize=Math.max(minimum,size.y*.027),positions=[],colors=[];let seed=173;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- for(let i=0;i<count;i++){const index=Math.floor(random()*original.count),center=new THREE.Vector3().fromBufferAttribute(original,index),length=leafSize*(.85+random()*.65),width=length*(.37+random()*.12),angle=random()*6.28,tilt=(random()-.5)*.65,shade=.86+random()*.25;
- const pitch=(random()-.52)*1.12, curl=(random()-.4)*.26;
- const point=(t,side)=>{
-  const mid=Math.sin(t*Math.PI),x=(t-.5)*length*2,z=mid*width*side;
-  const y=(t-.5)*pitch*length+mid*length*.14+z*tilt+curl*t*t*length;
-  return new THREE.Vector3(center.x+x*Math.cos(angle)-z*Math.sin(angle),center.y+y,center.z+x*Math.sin(angle)+z*Math.cos(angle));
- };
- // A raised spine and two differently pitched sides catch light like a cupped leaf.
- const spine=point(.52,0);spine.y+=width*.21;
- const border=[point(0,0),point(.36,-1),point(.73,-.88),point(1,0),point(.68,.96),point(.32,.92)];
- for(let j=0;j<6;j++){
-  for(const [p,tone] of [[spine,1.06],[border[(j+1)%6],j<3?.91:.98],[border[j],j<3?.89:.96]]){
-   positions.push(p.x,p.y,p.z);colors.push(shade*tone*.97,shade*tone,shade*tone*.92);
+ function paintedLeaves(source,count=420,minimum=.018){
+  const original=source.attributes.position;
+  source.computeBoundingBox();
+  const size=source.boundingBox.getSize(new THREE.Vector3());
+  const blade=Math.max(minimum,size.y*.016);
+  const positions=[],colors=[],indices=[];
+  let seed=173;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<count;i++){
+   const center=new THREE.Vector3().fromBufferAttribute(original,Math.floor(random()*original.count));
+   const angle=random()*Math.PI*2,length=blade*(.82+.84*random()),width=length*(.26+.13*random());
+   const pitch=(random()-.46)*1.8,roll=(random()-.5)*1.6,shade=.75+random()*.30;
+   const base=positions.length/3;
+   for(let row=0;row<5;row++){
+    const t=row/4,bulge=Math.pow(Math.sin(Math.PI*t),.80);
+    for(const side of [-1,0,1]){
+     const x=(t-.5)*length*2;
+     const z=bulge*width*(side*(side<0?.91:1.05)+.13*t);
+     const y=length*(pitch*(t-.5)+.22*bulge-.23*t*t)+roll*z+width*bulge*(1-Math.abs(side))*.36;
+     positions.push(center.x+x*Math.cos(angle)-z*Math.sin(angle),center.y+y,center.z+x*Math.sin(angle)+z*Math.cos(angle));
+     const tone=shade*(side===0?1.14:side===1?.92:.82)*(.89+.15*t);
+     colors.push(tone*(.88+.09*t),tone,tone*.79);
+    }
+   }
+   for(let r=0;r<4;r++)for(let k=0;k<2;k++){
+    const n=base+r*3+k;
+    if(r!==0)indices.push(n,n+1,n+3);
+    if(r!==3)indices.push(n+1,n+4,n+3);
+   }
   }
- }}
- const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();return geometry;}
- for(const [source,count]of[[treeSource,480],[firSource,500]])source.traverse(mesh=>{if(mesh.isMesh&&/leav|twig/i.test(mesh.material.name)){mesh.geometry=paintedLeaves(mesh.geometry,count);const material=new THREE.MeshStandardMaterial({name:mesh.material.name,color:0x91ac79,vertexColors:true,roughness:1,side:THREE.DoubleSide,emissive:0x47603c,emissiveIntensity:.15});material.userData.paintedLeafGeometry=true;mesh.material=material;}});
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
+ }
+ const firNeedles=firShootMaterial('fir_sapling_twigs');
+ firSource.traverse(mesh=>{
+  if(mesh.isMesh && /twig/i.test(mesh.material.name)){
+   mesh.geometry=firShoots(mesh.geometry,420);mesh.material=firNeedles;
+  }
+ });
+ treeSource.traverse(mesh=>{if(mesh.isMesh&&/leav|twig/i.test(mesh.material.name)){mesh.geometry=paintedLeaves(mesh.geometry,480);const material=new THREE.MeshStandardMaterial({name:mesh.material.name,color:0x91ac79,vertexColors:true,roughness:1,side:THREE.DoubleSide,emissive:0x47603c,emissiveIntensity:.15});material.userData.paintedLeafGeometry=true;mesh.material=material;}});
  function normalize(source,height){source.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(source),sz=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());const scale=height/sz.y;const root=new THREE.Group();source.position.sub(new THREE.Vector3(center.x,b.min.y,center.z));root.add(source);root.scale.setScalar(scale);root.updateMatrixWorld(true);return root;}
  const tree=normalize(treeSource,15),fir=normalize(firSource,18),rocks=normalize(rockSource,1.4),lanternModel=normalize(lanternSource,.48);
  const lantern=new THREE.Group();lanternModel.position.y=-.24;lantern.add(lanternModel);
@@ -192,19 +217,19 @@ export async function createWorld(scene){
  // Small overlapping sprays carry the painted twig and leaf silhouettes. Their folds
  // and individual pitches catch skylight at different angles in a single instanced batch.
  const sprayPositions=[],sprayUV=[],sprayColors=[];
- for(let i=0;i<9;i++){
+ for(let i=0;i<18;i++){
   const angle=i*2.39996, tilt=.28+(i%4)*.18;
   const out=new THREE.Vector3(Math.cos(angle),tilt,Math.sin(angle)).normalize();
   const across=new THREE.Vector3(-Math.sin(angle),0,Math.cos(angle));
-  const root=new THREE.Vector3(out.x*.15,(i%3-1)*.18,out.z*.15);
-  const reach=1.03+(i%3)*.18,halfWidth=.49+(i%2)*.11;
+  const root=new THREE.Vector3(out.x*(.15+.065*(i%7)),(i%5-2)*.13,out.z*(.15+.065*(i%7)));
+  const reach=.68+(i%4)*.11,halfWidth=.26+(i%3)*.045;
   const point=(u,v)=>{
    const along=(1-u)*.65+v*.35;
    const p=root.clone().addScaledVector(out,along*reach).addScaledVector(across,(v-(1-u))*halfWidth*1.65);
    p.y+=.26*Math.sin(Math.PI*along)-.43*along*along+.17*(v-.5);
    return p;
   };
-  const middle=point(.5,.5);middle.y+=.15;
+  const middle=point(.5,.5);middle.y+=.084;
   const corners=[[1,0],[1,1],[0,1],[0,0]];
   for(let k=0;k<4;k++){
    for(const uv of [[.5,.5],corners[k],corners[(k+1)%4]]){

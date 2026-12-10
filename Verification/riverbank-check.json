@@ -1,0 +1,35 @@
+{
+  "bundleSHA256": "926199c1e8d85995d01fbde4bd932de5dfbe2cfffd3f97383bca75652cb0507b",
+  "camera": "Matched spring and winter first-person stills from the west bank and east landing",
+  "scene": {
+    "beforeLowVegetationVerticesInRiver": 11361,
+    "afterLowVegetationVerticesInRiver": 0,
+    "beforeLowVegetationVerticesOnCrossing": 2895,
+    "afterLowVegetationVerticesOnCrossing": 0,
+    "beforeLanternProxyVerticesInRiver": 12,
+    "afterLanternProxyVerticesInRiver": 0,
+    "treeCandidates": 511,
+    "retainedTreePlacements": 475
+  },
+  "localPlayerCheck": {
+    "method": "First person. New journey, skip intro. Normal Space, W, 1, 4 and E keyboard input. Read-only position, ray, and tutorial inspection.",
+    "flowingWaterBlocks": true,
+    "iceMeltsAndReturnsPlayer": {
+      "ice": {
+        "x": 16.78751900549789,
+        "z": 27.321608347966283
+      },
+      "safe": {
+        "x": 15.18564099918899,
+        "z": 27.247745845274682
+      },
+      "returned": {
+        "x": 15.18564099918899,
+        "z": 27.247745845274682
+      }
+    },
+    "winterWaterHits": 14,
+    "reachedNextChapter": true,
+    "errors": []
+  }
+}

@@ -1,3 +1,4 @@
+import {foliageEntersRiver} from './shore-foliage.js';
 import {broadleafForks} from './broadleaf-forks.js';
 import {firShootMaterial,growFir} from './fir-shoots.js';
 import {makeRootFlare} from './root-flare.js';
@@ -46,11 +47,15 @@ export async function createWorld(scene){
  // A connected ribbon of worn earth leads between all seven clearings.
  const route=[{x:7.8,z:28},CHAPTERS[0],...RUIN_ROOMS.flatMap(r=>[ruinEntryPoint(r.chapter),ruinLocalPoint(r,-2.6,r.frontZ),CHAPTERS[r.chapter]]),CHAPTERS[6]];
  const pathCurve=new THREE.CatmullRomCurve3(route.map(p=>new THREE.Vector3(p.x,.009,p.z)),false,'centripetal');const pathP=[],pathI=[],pathUV=[],pathColor=[];
- const lanes=[-1,-.72,0,.72,1],opacity=[0,.65,.93,.65,0];
+ const lanes=[-1,-.72,0,.72,1],opacity=[0,.65,.93,.65,0],pathBank=[];
  for(let i=0;i<=430;i++){
   const p=pathCurve.getPoint(i/430),d=pathCurve.getTangent(i/430),w=1.25+.12*Math.sin(i*.27);
-  lanes.forEach((lane,j)=>{const x=p.x-d.z*w*lane,z=p.z+d.x*w*lane;pathP.push(x,p.y,z);pathUV.push((x-42)/250+.5,-(z-45)/320+.5);pathColor.push(1,1,1,opacity[j]);});
-  if(i&&!isWater(p.x,p.z))for(let j=0;j<4;j++){const a=(i-1)*5+j;pathI.push(a,a+5,a+1,a+1,a+5,a+6);}
+  lanes.forEach((lane,j)=>{const x=p.x-d.z*w*lane,z=p.z+d.x*w*lane;pathP.push(x,p.y,z);pathUV.push((x-42)/250+.5,-(z-45)/320+.5);pathColor.push(1,1,1,opacity[j]);pathBank.push(isWater(x,z)?0:Math.sign(x-riverX(z)));});
+  // A strip extending past the far shore can intercept a lantern aimed at the last patch of water.
+  if(i)for(let j=0;j<4;j++){
+   const a=(i-1)*5+j,bank=pathBank[a];
+   if(bank&&pathBank[a+1]===bank&&pathBank[a+5]===bank&&pathBank[a+6]===bank)pathI.push(a,a+5,a+1,a+1,a+5,a+6);
+  }
  }
  const pathGeo=new THREE.BufferGeometry();pathGeo.setAttribute('position',new THREE.Float32BufferAttribute(pathP,3));pathGeo.setAttribute('uv',new THREE.Float32BufferAttribute(pathUV,2));pathGeo.setAttribute('color',new THREE.Float32BufferAttribute(pathColor,4));pathGeo.setIndex(pathI);pathGeo.computeVertexNormals();
  pathMat.color.setHex(0xc9ba9a);pathMat.map=groundTexture;pathMat.normalMap=groundNormal;pathMat.normalScale.set(.30,.30);pathMat.roughnessMap=groundRoughness;pathMat.vertexColors=true;pathMat.transparent=true;pathMat.depthWrite=false;pathMat.alphaTest=.01;pathMat.side=THREE.DoubleSide;const trail=new THREE.Mesh(pathGeo,pathMat);trail.receiveShadow=true;group.add(trail);
@@ -195,6 +200,11 @@ export async function createWorld(scene){
   mesh.material.customProgramCacheKey=()=>mesh.isInstancedMesh?"leaf-anchor-instance":"leaf-anchor-single";
   return coverage;
  }
+ const rejectedShorePlants=new Set();
+ function dryPlants(model,positions){return positions.filter(p=>{
+  if(foliageEntersRiver(model,p)){rejectedShorePlants.add(p);return false;}
+  return true;
+ });}
  function instance(parts,positions,kind){for(const p of parts){const mesh=new THREE.InstancedMesh(p.geometry,p.material.clone(),positions.length);anchorSeasonalLeaves(mesh);mesh.frustumCulled=false;if(kind)mesh.userData.targetId='flora';mesh.material.roughness=1;mesh.receiveShadow=true;const leafy=/leav|twig/i.test(p.material.name);mesh.castShadow=kind==='tree';if(leafy){mesh.material.emissive=new THREE.Color(0x485940);mesh.material.emissiveIntensity=.15;}positions.forEach((v,i)=>{dummy.position.set(v.x,v.y||0,v.z);dummy.rotation.set(0,v.angle||0,0);dummy.scale.set((v.s||1)*(v.sx||1),(v.s||1)*(v.sy||1),(v.s||1)*(v.sz||1));dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new THREE.Color(0xffffff));});mesh.instanceMatrix.needsUpdate=true;group.add(mesh);if(kind)seasonal.push({mesh,positions,leaves:/leav|twig/i.test(p.material.name),evergreen:kind.includes('fir')});}}
  const shortcutRibbon=ruins.shortcutRoute||[];const inShortcut=(x,z,r=3.5)=>shortcutRibbon.some(p=>Math.hypot(x-p.x,z-p.z)<r);
  const walkRibbon=pathCurve.getPoints(120);const nearRoute=(x,z)=>Math.hypot(x-BELL_GARDEN.x,z-BELL_GARDEN.z)<3.5||RUIN_ROOMS.some(r=>{const dx=x-r.x,dz=z-r.z;return Math.abs(dx*r.dz-dz*r.dx)<8&&Math.abs(dx*r.dx+dz*r.dz)<8;})||walkRibbon.some(p=>Math.hypot(x-p.x,z-p.z)<3.5)||route.some(p=>Math.hypot(x-p.x,z-p.z)<6)||NODES.some(p=>Math.hypot(x-p.x,z-p.z)<4);
@@ -226,16 +236,16 @@ export async function createWorld(scene){
   }
  }
  clearBellOverhang(firs);
- clearShortcut(trees,5.5);clearShortcut(firs,5.5);instance(treeParts,trees,'tree');const pathFirs=[],outerFirs=[];
+ clearShortcut(trees,5.5);clearShortcut(firs,5.5);instance(treeParts,dryPlants(treeParts,trees),'tree');const pathFirs=[],outerFirs=[];
  for(const v of firs){
   const close=walkRibbon.some(p=>Math.hypot(p.x-v.x,p.z-v.z)<24)||NODES.some(p=>Math.hypot(p.x-v.x,p.z-v.z)<24);
   (close?pathFirs:outerFirs).push(v);
  }
- instance(firParts,pathFirs,'fir');instance(distantFirParts,outerFirs,'fir');
+ instance(firParts,dryPlants(firParts,pathFirs),'fir');instance(distantFirParts,dryPlants(distantFirParts,outerFirs),'fir');
  // Four dense outer layers continue the scanned forest beyond the compact walking route.
  const farTrees=[],farFirs=[];let farAttempts=0;while(farTrees.length+farFirs.length<205&&farAttempts++<900){const i=farTrees.length+farFirs.length;let x,z;if(i%4===0){x=-55+rng()*200;z=112+rng()*92;}else if(i%4===1){x=-55+rng()*200;z=-85+rng()*47;}else if(i%4===2){x=-62+rng()*49;z=-30+rng()*188;}else{x=88+rng()*65;z=-25+rng()*220;}if(isWater(x,z)||nearRoute(x,z))continue;const v={x,z,s:.85+rng()*.75,angle:rng()*6.28};(i%3===0?farFirs:farTrees).push(v);}
- clearShortcut(farTrees,3.7);clearShortcut(farFirs,3.7);clearBellOverhang(farFirs);instance(parts(tree,true),farTrees,'far-tree');instance(distantFirParts,farFirs,'far-fir');
- const saplings=[];for(let i=0;i<42;i++){const x=-8+rng()*104,z=2+rng()*112;if(isWater(x,z)||nearRoute(x,z))continue;saplings.push({x,z,s:.24+rng()*.22,angle:rng()*6.28});}clearShortcut(saplings,4.5);instance(treeParts,saplings,'tree');
+ clearShortcut(farTrees,3.7);clearShortcut(farFirs,3.7);clearBellOverhang(farFirs);const farTreeParts=parts(tree,true);instance(farTreeParts,dryPlants(farTreeParts,farTrees),'far-tree');instance(distantFirParts,dryPlants(distantFirParts,farFirs),'far-fir');
+ const saplings=[];for(let i=0;i<42;i++){const x=-8+rng()*104,z=2+rng()*112;if(isWater(x,z)||nearRoute(x,z))continue;saplings.push({x,z,s:.24+rng()*.22,angle:rng()*6.28});}clearShortcut(saplings,4.5);instance(treeParts,dryPlants(treeParts,saplings),'tree');
 
  // Center each actual scanned stone independently, retaining its UVs, normals and material.
  const rockVariants=rockParts.map(p=>{const geometry=p.geometry.clone();geometry.computeBoundingBox();const b=geometry.boundingBox,c=b.getCenter(new THREE.Vector3()),size=b.getSize(new THREE.Vector3()),scale=.72/Math.max(.05,size.y);geometry.translate(-c.x,-b.min.y,-c.z);geometry.scale(scale,scale,scale);return {geometry,material:p.material};});
@@ -251,13 +261,14 @@ export async function createWorld(scene){
   const flare=makeRootFlare({count:5,radius:.48*s,reach:2.1*s,phase:angle,material:rootBark});
   flare.rotation.y=angle;
   flare.position.set(x+s*(footX*Math.cos(angle)+footZ*Math.sin(angle)),0,z+s*(-footX*Math.sin(angle)+footZ*Math.cos(angle)));
-  group.add(flare);
+  const flareAt={x:flare.position.x,z:flare.position.z,angle};
+  if(!foliageEntersRiver(treeParts,trunks.at(-1))&&!foliageEntersRiver([{geometry:flare.geometry}],flareAt))group.add(flare);
  }
- instance(treeParts,trunks,'tree');
+ instance(treeParts,dryPlants(treeParts,trunks),'tree');
  // Dense low-poly undergrowth is instanced separately from the source trees.
  // Sparse bent grass blades live along damp banks and outcrops, leaving readable bare soil.
  const grassGeo=new THREE.BufferGeometry(),blades=[];for(let k=0;k<5;k++){const a=[-.65,.12,.83,2.0,3.9][k],height=[.28,.48,.35,.57,.32][k],dx=Math.cos(a),dz=Math.sin(a),width=.013;for(let j=0;j<5;j++){const point=(t,side)=>{const bend=t*t*.23,w=Math.sin(Math.PI*t)*width*side;return[dx*bend-dz*w,height*t,dz*bend+dx*w];};const t0=j/5,t1=(j+1)/5;for(const p of[point(t0,-1),point(t1,-1),point(t0,1),point(t0,1),point(t1,-1),point(t1,1)])blades.push(...p);}}
- grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));grassGeo.computeVertexNormals();const grassPositions=[];for(let i=0;i<1100;i++){const x=-30+rng()*150,z=-60+rng()*205;if(isWater(x,z)||nearRoute(x,z))continue;const dampBank=Math.abs(Math.abs(x-riverX(z))-7.3)<2.5,rockEdge=rockPositions.some(p=>Math.hypot(x-p.x,z-p.z)<2.0);if(!dampBank&&!rockEdge&&rng()>.065)continue;grassPositions.push({x,z,s:.48+rng()*.65,sx:.75+rng()*.4,sy:.65+rng()*.6,sz:.75+rng()*.4,angle:rng()*6.28});}clearShortcut(grassPositions,1.9);instance([{geometry:grassGeo,material:new THREE.MeshStandardMaterial({color:0x78906a,roughness:1,side:THREE.DoubleSide})}],grassPositions,'ground');
+ grassGeo.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));grassGeo.computeVertexNormals();const grassPositions=[];for(let i=0;i<1100;i++){const x=-30+rng()*150,z=-60+rng()*205;if(isWater(x,z)||nearRoute(x,z))continue;const dampBank=Math.abs(Math.abs(x-riverX(z))-7.3)<2.5,rockEdge=rockPositions.some(p=>Math.hypot(x-p.x,z-p.z)<2.0);if(!dampBank&&!rockEdge&&rng()>.065)continue;grassPositions.push({x,z,s:.48+rng()*.65,sx:.75+rng()*.4,sy:.65+rng()*.6,sz:.75+rng()*.4,angle:rng()*6.28});}clearShortcut(grassPositions,1.9);const grassParts=[{geometry:grassGeo,material:new THREE.MeshStandardMaterial({name:'Forest floor grass',color:0x78906a,roughness:1,side:THREE.DoubleSide})}];instance(grassParts,dryPlants(grassParts,grassPositions),'ground');
  // Individual translucent-cutout leaf clusters, never opaque spherical crown silhouettes.
  const leafCanvas=document.createElement('canvas');leafCanvas.width=leafCanvas.height=512;const lc=leafCanvas.getContext('2d');
  for(let branch=0;branch<11;branch++){
@@ -272,7 +283,7 @@ export async function createWorld(scene){
  const crowns=[];
  for(const p of [...trees,...trunks,...farTrees])for(let k=0;k<7;k++){
   const a=k*2.399+p.angle,r=1.3+(k%3)*1.1;
-  const cx=p.x+Math.cos(a)*r*p.s,cz=p.z+Math.sin(a)*r*p.s,cy=(5.5+(k%4)*1.65)*p.s;const cs=(1.7+rng()*.7)*p.s;if(cy<6.5&&(inShortcut(cx,cz,5.0)||RUIN_ROOMS.some(r=>Math.hypot(cx-r.x,cz-r.z)<9)))continue;crowns.push({x:cx,z:cz,y:cy,s:cs,sx:1.35,sy:1.05,angle:a});
+  const cx=p.x+Math.cos(a)*r*p.s,cz=p.z+Math.sin(a)*r*p.s,cy=(5.5+(k%4)*1.65)*p.s;const cs=(1.7+rng()*.7)*p.s;if(rejectedShorePlants.has(p))continue;if(cy<6.5&&(inShortcut(cx,cz,5.0)||RUIN_ROOMS.some(r=>Math.hypot(cx-r.x,cz-r.z)<9)))continue;crowns.push({x:cx,z:cz,y:cy,s:cs,sx:1.35,sy:1.05,angle:a});
  }
  // Small overlapping sprays carry the painted twig and leaf silhouettes. Their folds
  // and individual pitches catch skylight at different angles in a single instanced batch.
@@ -306,12 +317,12 @@ export async function createWorld(scene){
  clusterGeo.setAttribute('color',new THREE.Float32BufferAttribute(sprayColors,3));
  clusterGeo.computeVertexNormals();
  crownMat.vertexColors=true;crownMat.alphaTest=.34;
- const crownParts=[{geometry:clusterGeo,material:crownMat}];instance(crownParts,crowns,'tree');
+ const crownParts=[{geometry:clusterGeo,material:crownMat}];instance(crownParts,dryPlants(crownParts,crowns),'tree');
  // Clumped understorey rather than isolated grass tufts. Routes and targets stay clear.
  const shrubs=[];for(let i=0;i<220;i++){
   const x=-23+rng()*145,z=-48+rng()*195;if(isWater(x,z)||nearRoute(x,z))continue;
   for(let j=0;j<4;j++){const bx=x+(rng()-.5)*2.4,bz=z+(rng()-.5)*2.4;if(isWater(bx,bz)||nearRoute(bx,bz))continue;shrubs.push({x:bx,z:bz,y:.45+rng()*.6,s:.55+rng()*.65,sx:1.2,sy:.8,angle:rng()*6.28});}
- }clearShortcut(shrubs,4.0);instance(crownParts,shrubs,'tree');
+ }clearShortcut(shrubs,4.0);instance(crownParts,dryPlants(crownParts,shrubs),'tree');
  const dressing=createForestDressing({rockParts,rng,avoid:(x,z)=>inShortcut(x,z,3.1)||isWater(x,z)||walkRibbon.some(p=>Math.hypot(x-p.x,z-p.z)<2.6)||RUIN_ROOMS.some(r=>{const dx=x-r.x,dz=z-r.z;return Math.abs(dx*r.dz-dz*r.dx)<7.4&&Math.abs(dx*r.dx+dz*r.dz)<7.5;})||NODES.some(n=>Math.hypot(x-n.x,z-n.z)<3),plantAvoid:(x,z)=>inShortcut(x,z,1.9)||isWater(x,z)||walkRibbon.some(p=>Math.hypot(x-p.x,z-p.z)<.95)||RUIN_ROOMS.some(r=>{const dx=x-r.x,dz=z-r.z;return Math.abs(dx*r.dz-dz*r.dx)<7.3&&Math.abs(dx*r.dx+dz*r.dz)<7.2;})||NODES.some(n=>Math.hypot(x-n.x,z-n.z)<2)});group.add(dressing.group);
  const canWalk=(x,z)=>Math.hypot(x-heartwoodCenter.x,z-heartwoodCenter.z)>1.16&&!dressing.colliders.some(p=>Math.hypot(x-p.x,z-p.z)<p.radius+.22);
  const artStats=Object.freeze({heroFacade:true,lighting:'warm directional light, cool shade, cached canopy shadows and depth fog',...dressing.stats,originalStoneTexture:true,materialsEmbedded:true,canopyTextureOriginal:true,stoneTexture:'assets/temple-stone.webp',compactExplorationHud:true});
@@ -404,8 +415,9 @@ export async function createWorld(scene){
   root.traverse(o=>{if(o.isMesh)o.userData.targetId=n.id;});group.add(root);puzzleMeshes.set(n.id,root);puzzleData.push({node:n,root,moving,base,organic,drift,sill,openness:0});
  }
  // Low-cost invisible picking volumes let the lantern actually hit forest trees above the horizon.
- const floraMeshes=[];const pickPositions=[...trees,...firs,...farTrees,...farFirs,...saplings,...trunks];
- const pick=new THREE.InstancedMesh(new THREE.CylinderGeometry(1.7,1.1,12,5),new THREE.MeshBasicMaterial({visible:false}),pickPositions.length);
+ const floraMeshes=[];const pickGeometry=new THREE.CylinderGeometry(1.7,1.1,12,5);
+ const pickPositions=[...trees,...firs,...farTrees,...farFirs,...saplings,...trunks].filter(p=>!rejectedShorePlants.has(p)&&!foliageEntersRiver([{geometry:pickGeometry}],{...p,y:6*p.s,angle:0}));
+ const pick=new THREE.InstancedMesh(pickGeometry,new THREE.MeshBasicMaterial({visible:false}),pickPositions.length);
  pickPositions.forEach((p,i)=>{dummy.position.set(p.x,6*p.s,p.z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(p.s);dummy.updateMatrix();pick.setMatrixAt(i,dummy.matrix);});pick.userData.targetId='flora';group.add(pick);floraMeshes.push(pick);
 
  const guide=new THREE.Group();const guideOrbs=[],sparkShape=new THREE.OctahedronGeometry(.034),sparkLight=new THREE.MeshBasicMaterial({color:0xffda84});for(let i=0;i<6;i++){const o=new THREE.Mesh(sparkShape,sparkLight);o.scale.set(.68,1.5,.68);guide.add(o);guideOrbs.push(o);}group.add(guide);guide.visible=false;let guideTarget=null;
@@ -465,6 +477,7 @@ export async function createWorld(scene){
  const plantedMemory=createMemoryKeepsake();plantedMemory.group.position.set(FINAL_TREE.x+.85,.04,FINAL_TREE.z+.8);plantedMemory.group.visible=false;group.add(plantedMemory.group);
  const seasonField=createSeasonSurfaceField();seasonField.attach(group);
  const surfaceTargets=[];group.traverse(o=>{if(!o.isMesh||!o.visible)return;const materials=Array.isArray(o.material)?o.material:[o.material];if(materials.some(m=>m&&m.visible!==false))surfaceTargets.push(o);});
- const forestStats=Object.freeze({keeperRepairs:4,keeperRivets:12,heartwoodGrowthVisual:true,localEvergreenSilhouette:true,heartwoodTrunk:true,heartwoodButtressRoots:8,heartwoodForks:2,heartwoodX:heartwoodCenter.x,heartwoodZ:heartwoodCenter.z,heartwoodRepairHeight:1.65,shortcutCleared:true,shortcutRouteSamples:shortcutRibbon.length,shortcutClearRadius:5.5,originalTreeInstances:trees.length+firs.length+trunks.length,addedBackgroundTrees:farTrees.length+farFirs.length,backgroundTrees:farTrees.length+farFirs.length,backgroundBroadleaf:farTrees.length,backgroundFirs:farFirs.length,backgroundLayers:4,backgroundBands:Object.freeze(['north z112..204','south z-85..-38','west x-62..-13','east x88..153']),mediumSaplings:saplings.length,ecologicalGrassPatches:true,bentNarrowGrass:true,paintedLeafGeometry:true,scannedAlphaLeafCardsRemoved:true,canopyLeafFans:crowns.length,understoreyClusters:shrubs.length,scannedTutorialRocks:true,tutorialScannedRocks:true,tutorialRockCount:tutorialStones.length,shoreScannedRocks:rockPositions.length,sourceScannedAssets:Object.freeze(['tree_small_02','fir_sapling','rock_moss_set_01','Lantern_01']),geometryLayout:'Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added'});
+ const countRendered=items=>items.reduce((count,p)=>count+Number(!rejectedShorePlants.has(p)),0);
+ const forestStats=Object.freeze({keeperRepairs:4,keeperRivets:12,heartwoodGrowthVisual:true,localEvergreenSilhouette:true,heartwoodTrunk:true,heartwoodButtressRoots:8,heartwoodForks:2,heartwoodX:heartwoodCenter.x,heartwoodZ:heartwoodCenter.z,heartwoodRepairHeight:1.65,shortcutCleared:true,shortcutRouteSamples:shortcutRibbon.length,shortcutClearRadius:5.5,shoreTreeCandidates:trees.length+firs.length+trunks.length+farTrees.length+farFirs.length+saplings.length,originalTreeInstances:countRendered(trees)+countRendered(firs)+countRendered(trunks),addedBackgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundBroadleaf:countRendered(farTrees),backgroundFirs:countRendered(farFirs),backgroundLayers:4,backgroundBands:Object.freeze(['north z112..204','south z-85..-38','west x-62..-13','east x88..153']),mediumSaplings:countRendered(saplings),ecologicalGrassPatches:true,bentNarrowGrass:true,paintedLeafGeometry:true,scannedAlphaLeafCardsRemoved:true,canopyLeafFans:countRendered(crowns),understoreyClusters:countRendered(shrubs),scannedTutorialRocks:true,tutorialScannedRocks:true,tutorialRockCount:tutorialStones.length,shoreScannedRocks:rockPositions.length,sourceScannedAssets:Object.freeze(['tree_small_02','fir_sapling','rock_moss_set_01','Lantern_01']),geometryLayout:'Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added'});
  return {drinkingHollowPresentation:drinkingStone.status,memoryPresentation:()=>({garden:bellGarden.memoryPresentation(),tree:plantedMemory.status()}),chapterLandmarkStats:chapterLandmarks.stats,chapterLandmarkPresentation:chapterLandmarks.presentation,leftLanternPresentation:()=>({visible:leftLantern.visible,x:FINAL_TREE.x+.72,y:.855,z:FINAL_TREE.z-1.08}),heartwoodPayoff:chapterLandmarks.heartwoodPayoff,riverCrossingStats:crossingScenery.stats,seasonField,surfaceTargets,seasonColors:()=>seasonal.flatMap(b=>b.positions.map((p,i)=>{const c=new THREE.Color();b.mesh.getColorAt(i,c);return {x:p.x,z:p.z,color:c.getHex()};})).concat(dressing.colorSamples()),guideVisible:()=>guide.visible,artStats,canWalk,consumeShadowUpdate(){const value=pendingShadow;pendingShadow=false;return value;},canalTargets:ruins.canalTargets,canalProbe:ruins.canalProbe,finalTreeTargets,finalTreePresentation:()=>({grown:heartwoodGrowth>.99,growth:heartwoodGrowth,season:heartwoodSeason,x:heartwoodCenter.x,z:heartwoodCenter.z}),seasonProbe:(point)=>seasonal.flatMap(b=>b.positions.map((p,i)=>({x:p.x,z:p.z,season:p.localSeason??0,leaf:b.leaves,evergreen:b.evergreen}))).filter(p=>Math.hypot(p.x-point.x,p.z-point.z)<8),waterRestoration:ruins.waterRestoration,bellTargets:bellGarden.targets,bellStats:bellGarden.stats,bellPresentation:bellGarden.presentation,ruinStats:ruins.stats,cryptTargets:crypt.targets,cryptStats:crypt.stats,cryptOpening:()=>crypt.openingUniform.value,occluderMeshes:[...(ruins.occluders||[]),...chapterLandmarks.occluders,...bellGarden.occluders,heartTrunk,...crypt.occluders,...(paving?[paving]:[])],waterMeshes,floraMeshes,puzzleMeshes,update,setGuide,lantern,groundHeight,applySeason,dispose,forestStats};
 }

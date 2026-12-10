@@ -10,7 +10,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Original weathered courtyard architecture. All wall footprints come from gameplay colliders. */
-export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,barkMaterial,rng=Math.random}={}){
+export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,barkMaterial,registerWaterMesh,rng=Math.random}={}){
  const group=new THREE.Group();group.name='The Fifth Season — overgrown courtyards';
  // Three points replace each exposed corner. Their unequal setbacks cut a broad
  // spall through one corner while leaving fine dressed edges on the other faces.
@@ -464,6 +464,8 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   for(let j=0;j<3;j++)place(sluiceScars,current,-6.1,.22+j*.12,-3.6,.03,.055,.54,0,.8);place(caps,current,-6.3,.36,-3.6,.45,.22,.85,0,.91);
  }
  const wetColors=[0x477f82,0x329095,0x698676,0xd3edef],dryColors=[0x756f53,0x8c8058,0x9d7749,0xc9d6cd];
+
+ for(const {mesh,wet} of canalSurfaces)if(wet)registerWaterMesh?.(mesh);
  // Project the same sediment grain across straight beds, bends and the rotated basin.
  for(const {mesh,wet} of canalSurfaces){
   if(wet||!dryChannelMaterial.map)continue;

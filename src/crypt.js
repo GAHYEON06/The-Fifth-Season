@@ -30,7 +30,7 @@ export function patchCryptOpening(material,room,uniform){
 }
 
 /** Original reachable stone crypt. Navigation/interaction state remains owned by the game core. */
-export function createCrypt({room,stoneMaterial}={}){
+export function createCrypt({room,registerWaterMesh,stoneMaterial}={}){
  if(!room)throw new Error('createCrypt requires the first courtyard room');
  const basis=getBasis(room),group=new THREE.Group();group.name='The Keeper’s buried sanctuary';group.position.set(room.x,0,room.z);group.rotation.y=basis.yaw;
  const stone=stoneMaterial?.clone()||new THREE.MeshStandardMaterial({color:0x87877b,roughness:.97});stone.color.multiplyScalar(.77);stone.metalness=0;stone.roughness=.96;
@@ -97,7 +97,7 @@ export function createCrypt({room,stoneMaterial}={}){
  for(let i=0;i<channelPoints.length-1;i++){
   const a=channelPoints[i],b=channelPoints[i+1],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
   const bed=new THREE.Mesh(geo,dark);bed.position.set((a[0]+b[0])/2,-3.055,(a[1]+b[1])/2);bed.scale.set(.22,.035,length);bed.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);group.add(bed);
-  const flow=new THREE.Mesh(new THREE.PlaneGeometry(.13,length),waterMat);flow.rotation.set(-Math.PI/2,0,bed.rotation.y);flow.position.copy(bed.position);flow.position.y=-3.026;group.add(flow);waterSegments.push(flow);
+  const flow=new THREE.Mesh(new THREE.PlaneGeometry(.13,length),waterMat);flow.rotation.set(-Math.PI/2,0,bed.rotation.y);flow.position.copy(bed.position);flow.position.y=-3.026;group.add(flow);waterSegments.push(flow);registerWaterMesh?.(flow);
  }
  const openingUniform={value:0};let initialized=false;
  function update(core,dt=0){if(stoneMaterial?.map&&stone.map!==stoneMaterial.map){for(const m of [stone,floorMaterial]){m.map=stoneMaterial.map;m.normalMap=stoneMaterial.normalMap;m.bumpMap=stoneMaterial.bumpMap;m.bumpScale=stoneMaterial.bumpScale;m.needsUpdate=true;}}const state=core?.state||core||{},target=state.cryptOpen?1:0;const step=Math.max(0,Math.min(.10,Number.isFinite(dt)?dt:0));if(!initialized){openingUniform.value=target;initialized=true;}else openingUniform.value=THREE.MathUtils.damp(openingUniform.value,target,5,step);if(Math.abs(openingUniform.value-target)<.002)openingUniform.value=target;for(const entry of hatchPanels)entry.mesh.position.x=entry.startX+entry.side*1.45*openingUniform.value;relic.visible=!state.cryptRelicCollected;

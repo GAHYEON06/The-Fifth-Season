@@ -1,3 +1,5 @@
+import {DRINKING_HOLLOW_SITE,FLOODED_THRESHOLD_DEPTH,createRuinWaterFootprints} from './water-footprints.js';
+import {overlapsChapterTrail} from './trail-foliage.js';
 import {foliageEntersRiver} from './shore-foliage.js';
 import {broadleafForks} from './broadleaf-forks.js';
 import {firShootMaterial,growFir} from './fir-shoots.js';
@@ -170,14 +172,15 @@ export async function createWorld(scene){
   if(geometry)distantFirParts.push({geometry:geometry.applyMatrix4(o.matrixWorld),material:o.material});
  });
  for(const p of [...treeParts,...firParts,...rockParts])if(p.material.normalMap){p.material.normalMap.flipY=false;p.material.normalScale.set(.48,.48);}const trunkDetail=treeParts.find(p=>/trunk/i.test(p.material.name))?.material.normalMap,rockDetail=rockParts[0]?.material.normalMap;if(trunkDetail){bark.normalMap=trunkDetail;bark.normalScale.set(.4,.4);bark.needsUpdate=true;}if(rockDetail){stone.normalMap=rockDetail;stone.normalScale.set(.35,.35);stone.roughness=.9;stone.needsUpdate=true;}
- const ruins=createRuins({rooms:RUIN_ROOMS,walls:RUIN_WALLS,stoneMaterial:rockParts[0].material,groundMaterial:ground.material,barkMaterial:treeParts.find(p=>/trunk/i.test(p.material.name))?.material,rng});group.add(ruins.group);for(const o of ruins.occluders||[])o.userData.targetId='ruin-stone';
+ const {register:registerWaterMesh,overlaps:overlapsRuinWater}=createRuinWaterFootprints();
+ const ruins=createRuins({registerWaterMesh,rooms:RUIN_ROOMS,walls:RUIN_WALLS,stoneMaterial:rockParts[0].material,groundMaterial:ground.material,barkMaterial:treeParts.find(p=>/trunk/i.test(p.material.name))?.material,rng});group.add(ruins.group);for(const o of ruins.occluders||[])o.userData.targetId='ruin-stone';
  // The crypt and bell use unpainted geometry with the same stone maps.
  const cryptStone=ruins.group.getObjectByName('Stone masonry').material.clone();
  cryptStone.vertexColors=false;
  const chapterLandmarks=createChapterLandmarks({rooms:RUIN_ROOMS,nodes:NODES,stoneMaterial:ruins.group.getObjectByName('Stone masonry').material,barkMaterial:treeParts.find(p=>/trunk/i.test(p.material.name))?.material,finalTree:FINAL_TREE});group.add(chapterLandmarks.group);for(const object of chapterLandmarks.occluders)object.userData.targetId='ruin-stone';
  const crossingScenery=createRiverCrossingScenery({riverX,woodMaterial:treeParts.find(p=>/trunk/i.test(p.material.name))?.material,stoneMaterial:ruins.group.getObjectByName('Stone masonry').material});group.add(crossingScenery.group);
  const bellGarden=createBellGarden({location:BELL_GARDEN,stoneMaterial:cryptStone,barkMaterial:treeParts.find(p=>/trunk/i.test(p.material.name))?.material||bark});group.add(bellGarden.group);for(const o of bellGarden.occluders)o.userData.targetId='bell-garden-stone';
- const crypt=createCrypt({room:CRYPT.room,stoneMaterial:cryptStone});group.add(crypt.group);for(const o of crypt.occluders)o.userData.targetId='crypt-stone';
+ const crypt=createCrypt({registerWaterMesh,room:CRYPT.room,stoneMaterial:cryptStone});group.add(crypt.group);for(const o of crypt.occluders)o.userData.targetId='crypt-stone';
  patchCryptOpening(ground.material,CRYPT.room,crypt.openingUniform);patchCryptOpening(pathMat,CRYPT.room,crypt.openingUniform);
  const paving=ruins.group.getObjectByName('Courtyard paving');if(paving){patchCryptOpening(paving.material,CRYPT.room,crypt.openingUniform);paving.castShadow=true;const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});patchCryptOpening(depth,CRYPT.room,crypt.openingUniform);paving.customDepthMaterial=depth;}
 
@@ -201,8 +204,10 @@ export async function createWorld(scene){
   return coverage;
  }
  const rejectedShorePlants=new Set();
+ const clearance=(x,z,rx,rz,low,high)=>overlapsChapterTrail(x,z,rx,rz,low,high)||overlapsRuinWater(x,z,rx,rz,low,high);
+ const blocksWaterOrTrail=(model,p)=>foliageEntersRiver(model,p,clearance);
  function dryPlants(model,positions){return positions.filter(p=>{
-  if(foliageEntersRiver(model,p)){rejectedShorePlants.add(p);return false;}
+  if(blocksWaterOrTrail(model,p)){rejectedShorePlants.add(p);return false;}
   return true;
  });}
  function instance(parts,positions,kind){for(const p of parts){const mesh=new THREE.InstancedMesh(p.geometry,p.material.clone(),positions.length);anchorSeasonalLeaves(mesh);mesh.frustumCulled=false;if(kind)mesh.userData.targetId='flora';mesh.material.roughness=1;mesh.receiveShadow=true;const leafy=/leav|twig/i.test(p.material.name);mesh.castShadow=kind==='tree';if(leafy){mesh.material.emissive=new THREE.Color(0x485940);mesh.material.emissiveIntensity=.15;}positions.forEach((v,i)=>{dummy.position.set(v.x,v.y||0,v.z);dummy.rotation.set(0,v.angle||0,0);dummy.scale.set((v.s||1)*(v.sx||1),(v.s||1)*(v.sy||1),(v.s||1)*(v.sz||1));dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new THREE.Color(0xffffff));});mesh.instanceMatrix.needsUpdate=true;group.add(mesh);if(kind)seasonal.push({mesh,positions,leaves:/leav|twig/i.test(p.material.name),evergreen:kind.includes('fir')});}}
@@ -262,7 +267,7 @@ export async function createWorld(scene){
   flare.rotation.y=angle;
   flare.position.set(x+s*(footX*Math.cos(angle)+footZ*Math.sin(angle)),0,z+s*(-footX*Math.sin(angle)+footZ*Math.cos(angle)));
   const flareAt={x:flare.position.x,z:flare.position.z,angle};
-  if(!foliageEntersRiver(treeParts,trunks.at(-1))&&!foliageEntersRiver([{geometry:flare.geometry}],flareAt))group.add(flare);
+  if(!blocksWaterOrTrail(treeParts,trunks.at(-1))&&!blocksWaterOrTrail([{geometry:flare.geometry}],flareAt))group.add(flare);
  }
  instance(treeParts,dryPlants(treeParts,trunks),'tree');
  // Dense low-poly undergrowth is instanced separately from the source trees.
@@ -361,7 +366,7 @@ export async function createWorld(scene){
  const lanternRest=new THREE.Mesh(new THREE.BoxGeometry(.54,.065,.42),(trunkPart?.material||bark).clone());lanternRest.name='Keeper lantern rest in the Heartwood';lanternRest.position.set(.72,.58,-1.08);lanternRest.rotation.y=.18;lanternRest.receiveShadow=true;grownTree.add(lanternRest);
  const leftLantern=lantern.clone(true);leftLantern.name='The lantern left for those who follow';leftLantern.position.set(.72,.855,-1.08);leftLantern.rotation.y=.35;leftLantern.visible=false;grownTree.add(leftLantern);const leftLanternGlow=new THREE.PointLight(0xffd49a,.65,2.3,2);leftLanternGlow.position.set(.72,.82,-1.08);leftLanternGlow.visible=false;grownTree.add(leftLanternGlow);
  const drinkingStone=makeDrinkingStone(cryptStone);
- drinkingStone.group.position.set(FINAL_TREE.x+3.02,-.065,FINAL_TREE.z-.90);
+ drinkingStone.group.position.set(DRINKING_HOLLOW_SITE.x,DRINKING_HOLLOW_SITE.y,DRINKING_HOLLOW_SITE.z);
  group.add(drinkingStone.group);
  const finalTreeTargets=[...seedTargets];let heartwoodGrowth=0,heartwoodInitialized=false,heartwoodTargetGrown=false,heartwoodSeason=-1;
  function updateHeartwood(dt,state){
@@ -399,7 +404,7 @@ export async function createWorld(scene){
  for(const n of OBSTACLES){
   const root=new THREE.Group();root.position.set(n.x,0,n.z);root.rotation.y=Math.atan2(n.dx,n.dz);root.userData.targetId=n.id;
   const moving=new THREE.Group();moving.scale.x=n.halfWidth/4.2;root.add(moving);
-  const base=new THREE.Mesh(new THREE.BoxGeometry(n.halfWidth*2,.1,1.8),mat(n.kind==='flooded-path'?0x294e50:0x302d23));base.material.map=thresholdMaps[0];base.material.normalMap=thresholdMaps[1];base.material.roughnessMap=thresholdMaps[2];base.material.normalScale.set(.35,.35);base.receiveShadow=true;base.position.y=.015;root.add(base);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(n.halfWidth*2,.1,FLOODED_THRESHOLD_DEPTH),mat(n.kind==='flooded-path'?0x294e50:0x302d23));base.material.map=thresholdMaps[0];base.material.normalMap=thresholdMaps[1];base.material.roughnessMap=thresholdMaps[2];base.material.normalScale.set(.35,.35);base.receiveShadow=true;base.position.y=.015;root.add(base);
   let organic=null,drift=null,sill=null;
   if(n.kind.includes('roots')||n.kind==='root-bridge'||n.kind==='thorns'){
    const sourceBark=treeParts.find(p=>/trunk/i.test(p.material.name))?.material||bark;
@@ -407,7 +412,7 @@ export async function createWorld(scene){
   }else if(n.kind==='snowdrift'){
    drift=createSnowdrift(n,sillSnowMaps);sill=createSillStones(n,{stoneMaterial:cryptStone,thresholdMaps});root.add(drift.mesh,sill);base.visible=false;
   }else{
-   const ice=new THREE.Mesh(new THREE.BoxGeometry(8.4,.08,1.8),new THREE.MeshStandardMaterial({color:0xbbe5e3,roughness:.22,metalness:.12}));ice.position.y=.1;moving.add(ice);
+   const ice=new THREE.Mesh(new THREE.BoxGeometry(8.4,.08,FLOODED_THRESHOLD_DEPTH),new THREE.MeshStandardMaterial({color:0xbbe5e3,roughness:.22,metalness:.12}));ice.position.y=.1;moving.add(ice);
   }
   // Keep the beam target inside the blocking threshold. A traveler pressed against the sill is still outside its hit volume.
   const height=n.kind==='flooded-path'?.36:n.kind==='snowdrift'?.78:2.15;
@@ -416,7 +421,7 @@ export async function createWorld(scene){
  }
  // Low-cost invisible picking volumes let the lantern actually hit forest trees above the horizon.
  const floraMeshes=[];const pickGeometry=new THREE.CylinderGeometry(1.7,1.1,12,5);
- const pickPositions=[...trees,...firs,...farTrees,...farFirs,...saplings,...trunks].filter(p=>!rejectedShorePlants.has(p)&&!foliageEntersRiver([{geometry:pickGeometry}],{...p,y:6*p.s,angle:0}));
+ const pickPositions=[...trees,...firs,...farTrees,...farFirs,...saplings,...trunks].filter(p=>!rejectedShorePlants.has(p)&&!blocksWaterOrTrail([{geometry:pickGeometry}],{...p,y:6*p.s,angle:0}));
  const pick=new THREE.InstancedMesh(pickGeometry,new THREE.MeshBasicMaterial({visible:false}),pickPositions.length);
  pickPositions.forEach((p,i)=>{dummy.position.set(p.x,6*p.s,p.z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(p.s);dummy.updateMatrix();pick.setMatrixAt(i,dummy.matrix);});pick.userData.targetId='flora';group.add(pick);floraMeshes.push(pick);
 

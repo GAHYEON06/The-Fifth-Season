@@ -68,7 +68,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  const stoneTexture=new THREE.DataTexture(pixels,texSize,texSize,THREE.RGBAFormat);stoneTexture.colorSpace=THREE.SRGBColorSpace;stoneTexture.wrapS=stoneTexture.wrapT=THREE.RepeatWrapping;stoneTexture.magFilter=THREE.LinearFilter;stoneTexture.minFilter=THREE.LinearMipmapLinearFilter;stoneTexture.generateMipmaps=true;stoneTexture.needsUpdate=true;
  const stoneNormal=new THREE.DataTexture(normals,texSize,texSize,THREE.RGBAFormat);stoneNormal.wrapS=stoneNormal.wrapT=THREE.RepeatWrapping;stoneNormal.magFilter=THREE.LinearFilter;stoneNormal.minFilter=THREE.LinearMipmapLinearFilter;stoneNormal.generateMipmaps=true;stoneNormal.needsUpdate=true;
  const stone=new THREE.MeshStandardMaterial({color:0xbfc1b9,map:stoneTexture,normalMap:stoneNormal,normalScale:new THREE.Vector2(.20,.20),metalness:0,roughness:.98,vertexColors:true});
- group.userData.stoneMaterialReady=false;const templeURL=templeStoneURL;if(typeof document!=='undefined'){const templeLoader=new THREE.TextureLoader();templeLoader.load(templeURL,texture=>{group.userData.stoneMaterialReady=true;texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;stone.map=texture;const bump=texture.clone();bump.colorSpace=THREE.NoColorSpace;bump.needsUpdate=true;stone.bumpMap=bump;stone.bumpScale=.035;stone.normalMap=null;stone.normalScale.set(0,0);stone.color.setHex(0xd9d3bb);stone.roughness=.95;stone.metalness=0;stone.needsUpdate=true;moss.map=texture;moss.bumpMap=bump;moss.bumpScale=.018;moss.needsUpdate=true;group.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const m of materials)if(m===floor||object.userData.exitDoor||m.userData.weatheredStone){m.map=texture;m.normalMap=null;m.bumpMap=bump;m.bumpScale=.035;m.metalness=0;m.roughness=.95;m.needsUpdate=true;}});},undefined,()=>{});}
+ group.userData.stoneMaterialReady=false;const templeURL=templeStoneURL;if(typeof document!=='undefined'){const templeLoader=new THREE.TextureLoader();templeLoader.load(templeURL,texture=>{group.userData.stoneMaterialReady=true;texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;stone.map=texture;const bump=texture.clone();bump.colorSpace=THREE.NoColorSpace;bump.needsUpdate=true;stone.bumpMap=bump;stone.bumpScale=.035;stone.normalMap=null;stone.normalScale.set(0,0);stone.color.setHex(0xd9d3bb);stone.roughness=.95;stone.metalness=0;stone.needsUpdate=true;moss.map=texture;moss.bumpMap=bump;moss.bumpScale=.018;moss.needsUpdate=true;group.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];for(const m of materials)if(m===floor||m.userData.weatheredStone){m.map=texture;m.normalMap=null;m.bumpMap=bump;m.bumpScale=.035;m.metalness=0;m.roughness=.95;m.needsUpdate=true;}});},undefined,()=>{});}
  const floor=stone.clone();floor.color.setHex(0xbab6a4);floor.normalScale.set(.2,.2);
  const dampStone=stone.clone();dampStone.color.setHex(0xb1b5a2);dampStone.roughness=1;dampStone.userData.weatheredStone=true;
  // Map weather across courses, so runoff follows gravity and lichen straddles adjacent stones.
@@ -89,11 +89,13 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  patina.wrapS=patina.wrapT=THREE.RepeatWrapping;
  patina.magFilter=THREE.LinearFilter;patina.minFilter=THREE.LinearMipmapLinearFilter;
  patina.generateMipmaps=true;patina.needsUpdate=true;
+ const floodDatum={value:.8};
  for(const material of [stone,dampStone,floor]){
   material.userData.ruinPatina=true;
   material.customProgramCacheKey=()=>material===floor?'courtyard-floor-2':'aged-ashlar-2';
   material.onBeforeCompile=shader=>{
    shader.uniforms.ruinPatina={value:patina};
+   shader.uniforms.floodDatum=floodDatum;
    shader.vertexShader='varying vec3 ruinStonePoint, blockPoint; varying float quarryOffset;\n'+shader.vertexShader.replace('#include <project_vertex>',`
     blockPoint=position; quarryOffset=0.;
     vec4 stoneVertex=vec4(transformed,1.);
@@ -103,7 +105,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
     #endif
     ruinStonePoint=(modelMatrix*stoneVertex).xyz;
     #include <project_vertex>`);
-   shader.fragmentShader='uniform sampler2D ruinPatina; varying vec3 ruinStonePoint, blockPoint; varying float quarryOffset; float mineralHeight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   shader.fragmentShader='uniform sampler2D ruinPatina; uniform float floodDatum; varying vec3 ruinStonePoint, blockPoint; varying float quarryOffset; float mineralHeight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     {
      vec3 p=ruinStonePoint;
@@ -143,6 +145,15 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      limestone=mix(limestone,vec3(.24,.31,.30),distant*.14);
 
      diffuseColor.rgb=mix(limestone,limestone*vec3(.50,.58,.54),moisture);
+     // A high-water mark crosses multiple courses. Capillary uptake breaks up
+     // its edge at pore scale, leaving pale deposits above the darker wet bed.
+     float ridge=floodDatum+.075*(flecks.g-.5)+.026*(pits.g-.5)+.012*sin(p.x*.9+p.z*.6);
+     float wet=(1.-smoothstep(ridge-.22,ridge+.015,p.y))*(1.-abs(face.y));
+     float salts=(1.-smoothstep(.009,.058,abs(p.y-ridge)))*smoothstep(.24,.63,pits.g);
+     float sediment=texture2D(ruinPatina,vec2(bedding.x*.24,bedding.y*3.8+stoneGrain.g*.55)).g;
+     vec3 dryStone=diffuseColor.rgb*(.87+.29*sediment);
+     diffuseColor.rgb=mix(dryStone,dryStone*vec3(.52,.63,.58),wet*(.43+.49*flecks.g));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.365,.27),salts*.43*(1.-abs(face.y)));
      ${cloisterFresco(rooms.find(room=>room.chapter===2))}
      `}
 
@@ -155,11 +166,10 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
    `);
   };
  }
- const dampLine=new THREE.MeshStandardMaterial({color:0x485e4c,roughness:1,transparent:true,opacity:.56,depthWrite:false,side:THREE.DoubleSide});
  const moss=new THREE.MeshStandardMaterial({color:0x566c41,roughness:1,emissive:0x203221,emissiveIntensity:.09});
  const seam=new THREE.MeshStandardMaterial({color:0x51554b,roughness:1});
  const ivyMap=typeof document!=='undefined'?new THREE.TextureLoader().load(canopyLeafURL):null;if(ivyMap)ivyMap.colorSpace=THREE.SRGBColorSpace;const ivy=new THREE.MeshStandardMaterial({map:ivyMap,color:0x789d65,alphaTest:.55,roughness:1,emissive:0x263923,emissiveIntensity:.025,side:THREE.DoubleSide});
- const blocks=[],wetBlocks=[],caps=[],floors=[],debris=[],mosses=[],vines=[],backings=[],occluders=[],exitDoors=[],shortcutDoors=[],shortcutRoute=[],creeperParts=[],waterStains=[],sluiceScars=[],greatRootParts=[],fineRootParts=[],crackSoil=[],tuftPieces=[];
+ const blocks=[],wetBlocks=[],caps=[],floors=[],debris=[],mosses=[],vines=[],backings=[],occluders=[],exitDoors=[],shortcutDoors=[],shortcutRoute=[],creeperParts=[],sluiceScars=[],greatRootParts=[],fineRootParts=[],crackSoil=[],tuftPieces=[];
  const greatRootMaterial=barkMaterial?.clone()||new THREE.MeshStandardMaterial({color:0x63604b,roughness:1,normalMap:stoneMaterial?.normalMap||null});greatRootMaterial.roughness=.97;if(greatRootMaterial.normalMap)greatRootMaterial.normalScale.set(.62,.62);greatRootMaterial.userData.seasonSurface='bark';const soilMaterial=new THREE.MeshStandardMaterial({color:0x4c4f38,roughness:1});const crackGrassMaterial=new THREE.MeshStandardMaterial({color:0x788563,roughness:1,side:THREE.DoubleSide});crackGrassMaterial.userData.seasonSurface='foliage';
  const creeperMaterial=new THREE.MeshStandardMaterial({color:0x4f543a,roughness:1});
  const v=(x,y,z,sx,sy,sz,a=0,tint=1)=>({x,y,z,sx,sy,sz,a,tint});
@@ -175,8 +185,9 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   group.add(gauge.group);
  }
 
+ let watermarkCount=0,watermarkSum=0;
  const place=(array,r,x,y,z,sx,sy,sz,a=0,tint=1)=>{const p=world(r,x,z);array.push(v(p.x,y,p.z,sx,sy,sz,yaw(r)+a,tint));};
- const exposedCore=[];
+ const exposedCore=[],gateWedges=[];
  // Solid base courses retain every collider's footprint, including rear and side walls.
  for(const w of walls){
   if(w.exitDoor||w.shortcutDoor)continue;
@@ -191,12 +202,12 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
     if(oldCourt&&course>=3&&(windowVoid||(j+course)%4===0))break;actualCourses++;
     const thick=thickness*(1.005+rng()*.008),upperOffset=course>2?(rng()-.5)*.13:0;
     // Broken bond: slide alternate joints while keeping both wall ends and portal widths fixed.
-    const joint=k=>k===0||k===count?k:k+((course%2&&course<3)?.40:0)+.085*Math.sin(k*5.8+course*1.2);
+    const joint=k=>k===0||k===count?k:k+(course%2?.40:-.055)+.11*Math.sin(k*2.31+course*.91);
     const begin=joint(j),end=joint(j+1),center=-length/2+(begin+end)*pitch*.5,span=(end-begin)*pitch;
     const inset=course===0?.018:.025;
     place(course<2?wetBlocks:blocks,w,(alongX?center:0)+upperOffset,.30+course*.61,alongX?0:center,alongX?span-inset:thick,.59,alongX?thick:span-inset,(rng()-.5)*(course>2?.11:.009)+(Math.sin(center*78.31+course*4.58)>0?Math.PI:0),.84+rng()*.20);
    }
-   if(oldCourt){const face=(alongX?hd:hw)+.018;place(waterStains,w,alongX?pos:face,.58,alongX?face:pos,alongX?pitch*.82:.02,.30+rng()*.4,alongX?.02:pitch*.82,0,.8+rng()*.2);}
+   if(oldCourt){watermarkCount++;watermarkSum+=.58+(.30+rng()*.4)*.5+(rng()-.5)*.02;}
    const top=actualCourses*.61;
    const coreBreak=!oldCourt && count>=5 && (j+2*w.chapter)%7<3 && actualCourses>=4;
    const capStart=caps.length,mossStart=mosses.length;
@@ -259,18 +270,33 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
     // Ivy grows up jamb edges, leaving the opening and its view unobstructed.
     for(let j=0;j<8;j++){const y=.45+j*.30,xj=x+sign*.12+Math.sin(j*.9)*.07;place(vines,r,xj,y,front-.54,.15,.20,.025,(rng()-.5)*.5,.85+rng()*.35);}
    }
-   const voussoirs=7,total=(pw+.43)*2,step=total/voussoirs;
-   for(let i=0;i<voussoirs;i++){const dx=-total/2+(i+.5)*step,raised=.14*Math.cos(dx/(pw+.43)*Math.PI/2);place(caps,r,px+dx,3.52+raised,front,step-.018,.42,1.12,(i-3)*.014,.88+rng()*.19);}
-   place(mosses,r,px,3.87,front,pw*1.5,.05,.7,0,.91);
+   // A shallow relieving arch sends loads into the surviving jamb capitals.
+   // The inner and outer edges share a center so each joint points radially.
+   const span=pw+.17,rise=.40,radius=(span*span+rise*rise)/(2*rise);
+   const spring=3.30,centerY=spring+rise-radius,angle=Math.asin(span/radius);
+   for(let i=0;i<7;i++){
+    const start=Math.PI/2-angle+i*(2*angle/7),end=start+2*angle/7;
+    const key=i===3,outer=radius+(key?.42:.32),lip=key?.045:0;
+    rng(); // Existing variation sequence for neighboring paving and ivy.
+    gateWedges.push({room:r,px,centerY,front:front-.55-lip,depth:1.1+lip,radius,outer,start:start+.006,end:end-.006,key});
+   }
+   place(mosses,r,px,3.30+rise+.42+.012,front,.35,.035,.38,0,.91);
   }
   // Rear corner pillar remains and slumped caps create depth above the intact wall bases.
   for(const sign of [-1,1])for(let course=0;course<7;course++)place(caps,r,sign*(half-.18),.28+course*.58,back-.25,.75,.55,.88,course===6?sign*.035:0,.87+rng()*.17);
  }
  // The first court is a bespoke sundial monument: an interrupted stone oculus held by eroded piers.
  const heroParts=[];let heroElements=0;
- function extrudedShape(points,depth=.65){const shape=new THREE.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.055,bevelThickness:.045,curveSegments:8});}
+ function extrudedShape(points,depth=.65,bevel=.055){const shape=new THREE.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:bevel,bevelThickness:bevel*.82,curveSegments:8});}
  function heroPlace(r,geo,x,y,z,angle=0){const p=world(r,x,z),matrix=new THREE.Matrix4(),q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw(r),0));matrix.compose(new THREE.Vector3(p.x,y,p.z),q,new THREE.Vector3(1,1,1));if(angle){const rot=new THREE.Matrix4().makeRotationZ(angle);geo.applyMatrix4(rot);}geo.applyMatrix4(matrix);heroParts.push(geo);heroElements++;}
  function ringWedge(inner,outer,a0,a1,depth){const shape=new THREE.Shape();shape.absarc(0,0,outer,a0,a1,false);shape.lineTo(Math.cos(a1)*inner,Math.sin(a1)*inner);shape.absarc(0,0,inner,a1,a0,true);shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.045,bevelThickness:.04,curveSegments:5});}
+ for(const w of gateWedges){
+  const polar=(r,a)=>[Math.cos(a)*r,Math.sin(a)*r],mid=(w.start+w.end)/2;
+  // A clipped outer arris breaks the silhouette without rounding the bed joints.
+  const points=[polar(w.radius,w.start),polar(w.radius,mid),polar(w.radius,w.end),
+   polar(w.outer-.035,w.end),polar(w.outer,w.end-.009),polar(w.outer,mid),polar(w.outer,w.start)];
+  heroPlace(w.room,extrudedShape(points,w.depth,.009),w.px,w.centerY,w.front);
+ }
  for(const room of rooms)buildSideArcades(room,{heroPlace,ringWedge,extrudedShape,rootedCurve,place,vines});
  // The skyline tells the works apart from the trail. Every base stays over an existing rear wall.
  // Leave the central rear exit and the sightline to the mechanism at the left completely clear.
@@ -392,7 +418,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
    for(const side of [-1,1]){
     const span=half+.18;
     const band=extrudedShape([[0,0],[side*span,0],[side*span,.11],[side*span*.56,.13],[0,.08]],.095);
-    heroPlace(room,band,cx+side*.18,3.65,face);
+    heroPlace(room,band,cx+side*.18,3.84,face,-side*.13);
     for(let j=0;j<4;j++){
      if((j+room.chapter+(side>0?2:0))%7===0)continue;
      const u=j*.32+.25;
@@ -400,10 +426,10 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      tip.moveTo(0,0);tip.quadraticCurveTo(side*.19,.005,side*.29,.22);
      tip.quadraticCurveTo(side*.075,.215,0,0);
      const leaf=new THREE.ExtrudeGeometry(tip,{depth:.035,bevelEnabled:true,bevelSize:.013,bevelThickness:.01,bevelSegments:1,curveSegments:3});
-     heroPlace(room,leaf,cx+side*u,3.45,face-.028);
+     heroPlace(room,leaf,cx+side*u,3.80-u*.13,face-.028);
     }
    }
-   heroPlace(room,extrudedShape([[-.18,.19],[.16,.20],[.11,-.08],[.01,-.20],[-.12,-.095]],.085),cx,3.55,face-.07);
+   heroPlace(room,extrudedShape([[-.18,.19],[.16,.20],[.11,-.08],[.01,-.20],[-.12,-.095]],.085),cx,3.84,face-.07);
   }
  }
  if(heroParts.length){const heroGeometry=mineralPlanes(mergeGeometries(heroParts.map(g=>g.index?g.toNonIndexed():g),false));const heroColors=heroGeometry.attributes.color,heroPositions=heroGeometry.attributes.position;for(let i=0;i<heroColors.count;i++){const x=heroPositions.getX(i),y=heroPositions.getY(i),z=heroPositions.getZ(i),mottle=.90+noise(x*.08,z*.08,8)*.11,damp=Math.exp(-Math.max(0,y)*1.6);heroColors.setXYZ(i,heroColors.getX(i)*mottle*(1-damp*.12),heroColors.getY(i)*mottle*(1-damp*.045),heroColors.getZ(i)*mottle*(1-damp*.065));}const monument=new THREE.Mesh(heroGeometry,stone);monument.name='Hero Sundial Gate — carved broken oculus';monument.castShadow=true;monument.receiveShadow=true;group.add(monument);occluders.push(monument);}
@@ -431,7 +457,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   const buried=p=>rooms.some(r=>{const b=basis(r),x=(p.x-r.x)*b.dz-(p.z-r.z)*b.dx,z=(p.x-r.x)*b.dx+(p.z-r.z)*b.dz;return Math.abs(x)<7.05&&z> -6.05&&z<7.05;});let wasValid=false;
   for(let i=0;i<=samples;i++){const p=curve.getPoint(i/samples),d=curve.getTangent(i/samples),valid=!buried(p);positions.push(p.x-d.z*.27,p.y,p.z+d.x*.27,p.x+d.z*.27,p.y,p.z-d.x*.27);if(i&&valid&&wasValid){const a=(i-1)*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);linkedCanalSegments++;if(i%2===0)for(const sign of[-1,1])canalCurbs.push(v(p.x-d.z*sign*.35,.036,p.z+d.x*sign*.35,.12,.07,.48,Math.atan2(d.x,d.z),.84+rng()*.15));}wasValid=valid;}
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();const bed=new THREE.Mesh(geometry,dryChannelMaterial);bed.name=`Chapter ${current.chapter} worn feeder channel`;bed.position.y=-.008;bed.userData.targetId='ancient-canal';watercourse.add(bed);canalTargets.push(bed);canalSurfaces.push({mesh:bed,wet:false});const water=new THREE.Mesh(geometry.clone(),restoredWaterMaterial);water.name=`Chapter ${current.chapter} restored feeder water`;water.userData.targetId='ancient-canal';watercourse.add(water);canalTargets.push(water);canalSurfaces.push({mesh:water,wet:true});
-  for(let j=0;j<3;j++)place(waterStains,current,-6.1,.22+j*.12,-3.6,.03,.055,.54,0,.8);place(caps,current,-6.3,.36,-3.6,.45,.22,.85,0,.91);
+  for(let j=0;j<3;j++)place(sluiceScars,current,-6.1,.22+j*.12,-3.6,.03,.055,.54,0,.8);place(caps,current,-6.3,.36,-3.6,.45,.22,.85,0,.91);
  }
  const wetColors=[0x477f82,0x329095,0x698676,0xd3edef],dryColors=[0x756f53,0x8c8058,0x9d7749,0xc9d6cd];
  for(const surface of canalSurfaces){surface.mesh.updateWorldMatrix(true,false);const geometry=surface.mesh.geometry,points=geometry.attributes.position,worlds=[];for(let i=0;i<points.count;i++){const p=new THREE.Vector3().fromBufferAttribute(points,i).applyMatrix4(surface.mesh.matrixWorld);worlds.push(p.x,p.z);}surface.worlds=worlds;surface.seasons=new Uint8Array(points.count);surface.targetColors=new Float32Array(points.count*3);surface.pendingColor=true;geometry.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(points.count*3),3));}
@@ -460,9 +486,51 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   shortcutDoors.push({group:doorGroup,grille,rayPanel,wheel,lift:0,initialized:false,descriptor,steppingStones:steps+1});
  }
  // Rear exits remain physically legible until the letter advances the chapter.
+ // Oak boards are wet below the former water level. The same atlas serves each
+ // court; plank-specific UV offsets keep knots and split grain from lining up.
+ const boardW=256,boardH=256,grain=new Uint8Array(boardW*boardH*4);
+ for(let y=0;y<boardH;y++)for(let x=0;x<boardW;x++){
+  const u=x/boardW,t=y/boardH,grainU=u+.010*Math.sin(t*11+u*23)+.005*Math.sin(t*29+u*51);
+  const band=.5+.5*Math.cos(2*Math.PI*(grainU*44+.18*Math.sin(u*29)));
+  const fibre=hash(x,Math.floor(y/5)),wet=1-THREE.MathUtils.smoothstep(t,.20+.012*Math.sin(u*42),.245+.012*Math.sin(u*42));
+  const pale=Math.exp(-Math.pow((t-.243-.012*Math.sin(u*42))/.009,2));
+  const shade=109+22*band+fibre*13+7*Math.sin(grainU*52)-wet*28+pale*16,i=(y*boardW+x)*4;
+  grain.set([shade,shade*.87+wet*6,shade*.69+wet*5,255],i);
+ }
+ const boardMap=new THREE.DataTexture(grain,boardW,boardH);boardMap.colorSpace=THREE.SRGBColorSpace;boardMap.wrapS=THREE.RepeatWrapping;boardMap.generateMipmaps=true;boardMap.minFilter=THREE.LinearMipmapLinearFilter;boardMap.magFilter=THREE.LinearFilter;boardMap.needsUpdate=true;
+ const oakBoards=new THREE.MeshStandardMaterial({map:boardMap,roughness:.91,vertexColors:true});
+ const gateIron=new THREE.MeshStandardMaterial({color:0x655d50,metalness:.54,roughness:.62,vertexColors:true});
  for(const w of walls.filter(w=>w.exitDoor)){
-  const width=(w.halfWidth??1.5)*2,depth=(w.halfDepth??.5)*2,doorMaterial=stone.clone();doorMaterial.color.multiplyScalar(.83);
-  const door=new THREE.Mesh(blockGeo,doorMaterial);door.name=`Courtyard ${w.chapter} rear exit`;door.position.set(w.x,1.525,w.z);door.rotation.y=yaw(w);door.scale.set(width,3.05,depth);door.castShadow=true;door.receiveShadow=true;door.userData.exitDoor=true;door.userData.chapter=w.chapter;group.add(door);occluders.push(door);exitDoors.push({door,chapter:w.chapter,lift:0,initialized:false});
+  const width=(w.halfWidth??1.5)*2,depth=(w.halfDepth??.5)*2;
+  const boards=[],hardware=[],boardCount=Math.max(5,Math.ceil(width/.31)),pitch=width/boardCount;
+  function coloredPart(geometry,tone,collection){
+   const flat=geometry.index?geometry.toNonIndexed():geometry,col=[];
+   for(let v=0;v<flat.attributes.position.count;v++)col.push(tone,tone,tone);
+   flat.setAttribute('color',new THREE.Float32BufferAttribute(col,3));collection.push(flat);
+  }
+  for(let i=0;i<boardCount;i++){
+   const plank=new THREE.BoxGeometry(pitch-.012,3.05,depth*.88),u=plank.attributes.uv;
+   for(let v=0;v<u.count;v++)u.setX(v,(i*.187+w.chapter*.13+u.getX(v)*.224));
+   plank.translate((i+.5)*pitch-width/2,0,0);coloredPart(plank,.83+.17*hash(i,w.chapter),boards);
+  }
+  // A hidden tongue inside the joints also gives the raised door a solid ray surface.
+  coloredPart(new THREE.BoxGeometry(width,3.05,depth*.62),.47,boards);
+  for(const side of [-1,1]){
+   const face=side*(depth*.44+.017);
+   for(const y of [-.99,.84]){
+    const strap=new THREE.BoxGeometry(width-.034,.105,.037);strap.translate(0,y,face);coloredPart(strap,.81,hardware);
+    for(let i=0;i<boardCount;i++){
+     const bolt=new THREE.CylinderGeometry(.028,.033,.022,6);bolt.rotateX(Math.PI/2);bolt.translate((i+.5)*pitch-width/2,y,face+side*.025);coloredPart(bolt,1.18,hardware);
+    }
+   }
+   for(const sign of [-1,1]){
+    const dx=(width*.43),dy=1.75,strut=new THREE.BoxGeometry(Math.hypot(dx,dy),.060,.03);
+    strut.rotateZ(Math.atan2(dy,dx*sign));strut.translate(sign*dx/2,-.075,face);coloredPart(strut,.72,hardware);
+   }
+  }
+  const door=new THREE.Mesh(mergeGeometries(boards,false),oakBoards);
+  const straps=new THREE.Mesh(mergeGeometries(hardware,false),gateIron);straps.name='Forged straps and rivets';straps.castShadow=true;straps.receiveShadow=true;door.add(straps);
+  door.name=`Courtyard ${w.chapter} rear exit`;door.position.set(w.x,1.525,w.z);door.rotation.y=yaw(w);door.castShadow=true;door.receiveShadow=true;door.userData.exitDoor=true;door.userData.chapter=w.chapter;group.add(door);occluders.push(door);exitDoors.push({door,chapter:w.chapter,lift:0,initialized:false});
   place(caps,w,0,3.46,0,width+.38,.4,depth+.12,0,.91);
 
  }
@@ -475,8 +543,8 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  vines.forEach((p,i)=>{const original=new THREE.Vector3(p.x,p.y,p.z),groupVariant=Math.floor(i/7)%5;if(previousAnchor&&previousAnchor.distanceTo(original)<.75){const mid=previousAnchor.clone().lerp(original,.5);mid.x+=Math.sin(i*1.7)*.017;petioleParts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([previousAnchor,mid,original]),4,.0065,4,false));}previousAnchor=original;
  if(i%7===3||i%13===9)return;const sign=i%2?1:-1,offset=sign*(.045+(i%5)*.014),size=.60+(i%7)*.055,angle=p.a;const leaf={...p,x:p.x+Math.cos(angle)*offset,z:p.z-Math.sin(angle)*offset,y:p.y+Math.sin(i*2.17)*.035,sx:p.sx*size,sy:p.sy*(.43+groupVariant*.035),rz:sign*(.38+(i%4)*.10),rx:Math.sin(i*1.3)*.18,tint:p.tint*(.82+groupVariant*.055)};irregularLeaves.push(leaf);
  const base=new THREE.Vector3(0,.67*leaf.sy,0);base.applyEuler(new THREE.Euler(leaf.rx,angle,leaf.rz));base.add(new THREE.Vector3(leaf.x,leaf.y,leaf.z));const mid=original.clone().lerp(base,.55);mid.y+=.012;petioleParts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([original,mid,base]),3,.0055,4,false));
- });if(petioleParts.length){const stems=new THREE.Mesh(mergeGeometries(petioleParts.map(g=>g.index?g.toNonIndexed():g),false),creeperMaterial);stems.name='Branched ivy stems and leaf petioles';stems.receiveShadow=true;group.add(stems);}makeBatch(ivyLeafGeometry,actualIvyMaterial,irregularLeaves,'Jamb ivy');makeBatch(slabGeo,soilMaterial,crackSoil,'Dirt packed into stone joints');const tuftVertices=[];for(let j=0;j<5;j++){const point=(t,side)=>[t*t*.35+side*Math.sin(t*Math.PI)*.13,t,Math.sin(t*Math.PI)*.07];for(const p of[point(j/5,-1),point((j+1)/5,-1),point(j/5,1),point(j/5,1),point((j+1)/5,-1),point((j+1)/5,1)])tuftVertices.push(...p);}const tuftGeometry=new THREE.BufferGeometry();tuftGeometry.setAttribute('position',new THREE.Float32BufferAttribute(tuftVertices,3));tuftGeometry.computeVertexNormals();makeBatch(tuftGeometry,crackGrassMaterial,tuftPieces,'Narrow grass in high masonry cracks');makeBatch(slabGeo,dampLine,waterStains,'Old waterline stains');makeBatch(slabGeo,seam,sluiceScars,'Sluice guide slots and flood marks');
- const stats=Object.freeze({get generatedStoneReady(){return group.userData.stoneMaterialReady===true;},linkedWatercourseChapters:rooms.length,linkedCanalSegments,composedRuinsRevision:true,continuousUpperCourses:true,sculptedPierShoulders:true,heroMineralPlanes:true,foldedLobedIvy:true,ivyPetioles:true,irregularIvyLeaves:irregularLeaves.length,overgrownSilhouette:true,loadBearingRootCurves:greatRootParts.length,splitTendrils:fineRootParts.length,soilJoints:crackSoil.length,crackGrassTufts:tuftPieces.length,collapsedCourt:true,buriedArchitecturalFragments:6,sluiceGuideSlots:2,floodHeightCuts:6,emptyWindowFrames:4,brokenOculusSegments:9,wetBasalCourses:wetBlocks.length,oldWaterlineStains:waterStains.length,mineralStonePlanes:true,chippedUpperEdges:true,creeperStrands:creeperParts.length,sundialGnomon:true,sundialReliefRings:3,localCanalSeasons:true,canalSeasonInterpolation:true,canalRayTargets:canalTargets.length,ancientWatercourse:true,watercourseLength:Math.round(canalLength*100)/100,watercourseCurbs:canalCurbs.length,restoredCourtyardBasin:!!first,hydraulicShortcuts:shortcutDoors.length,shortcutClearWidth:2.4,shortcutSteppingStones:shortcutDoors.reduce((n,d)=>n+d.steppingStones,0),keeperCopperRepair:!!repairRoom,keeperRepairRivets:repairRoom?3:0,heroFacade:!!heroRoom,heroElements,heroOculusRadius:2.65,heroOculusCenterHeight:7.2,rooms:rooms.length,colliderWallSegments:walls.length,wallBaseFootprintsMatched:true,exitDoors:exitDoors.length,portalClearHeight:3.2,portalOpenings:rooms.reduce((n,r)=>n+(r.portals?.length??2),0),masonryBlocks:blocks.length+wetBlocks.length,upperCourseStones:caps.length,pavingSlabs:floors.length,smallDebris:debris.length,mossPatches:mosses.length,ivyLeaves:vines.length,drawBatches:group.children.length,largestFloorStep:.06,source:'Original Sundial Gate facade and courtyards; original AI-authored temple stone albedo, roughness.95 metal0; procedural stone fallback'});
+ });if(petioleParts.length){const stems=new THREE.Mesh(mergeGeometries(petioleParts.map(g=>g.index?g.toNonIndexed():g),false),creeperMaterial);stems.name='Branched ivy stems and leaf petioles';stems.receiveShadow=true;group.add(stems);}makeBatch(ivyLeafGeometry,actualIvyMaterial,irregularLeaves,'Jamb ivy');makeBatch(slabGeo,soilMaterial,crackSoil,'Dirt packed into stone joints');const tuftVertices=[];for(let j=0;j<5;j++){const point=(t,side)=>[t*t*.35+side*Math.sin(t*Math.PI)*.13,t,Math.sin(t*Math.PI)*.07];for(const p of[point(j/5,-1),point((j+1)/5,-1),point(j/5,1),point(j/5,1),point((j+1)/5,-1),point((j+1)/5,1)])tuftVertices.push(...p);}const tuftGeometry=new THREE.BufferGeometry();tuftGeometry.setAttribute('position',new THREE.Float32BufferAttribute(tuftVertices,3));tuftGeometry.computeVertexNormals();makeBatch(tuftGeometry,crackGrassMaterial,tuftPieces,'Narrow grass in high masonry cracks');if(watermarkCount)floodDatum.value=watermarkSum/watermarkCount;makeBatch(slabGeo,seam,sluiceScars,'Sluice guide slots and flood marks');
+ const stats=Object.freeze({get generatedStoneReady(){return group.userData.stoneMaterialReady===true;},linkedWatercourseChapters:rooms.length,linkedCanalSegments,composedRuinsRevision:true,continuousUpperCourses:true,sculptedPierShoulders:true,heroMineralPlanes:true,foldedLobedIvy:true,ivyPetioles:true,irregularIvyLeaves:irregularLeaves.length,overgrownSilhouette:true,loadBearingRootCurves:greatRootParts.length,splitTendrils:fineRootParts.length,soilJoints:crackSoil.length,crackGrassTufts:tuftPieces.length,collapsedCourt:true,buriedArchitecturalFragments:6,sluiceGuideSlots:2,floodHeightCuts:6,emptyWindowFrames:4,brokenOculusSegments:9,wetBasalCourses:wetBlocks.length,oldWaterlineStains:watermarkCount,mineralStonePlanes:true,chippedUpperEdges:true,creeperStrands:creeperParts.length,sundialGnomon:true,sundialReliefRings:3,localCanalSeasons:true,canalSeasonInterpolation:true,canalRayTargets:canalTargets.length,ancientWatercourse:true,watercourseLength:Math.round(canalLength*100)/100,watercourseCurbs:canalCurbs.length,restoredCourtyardBasin:!!first,hydraulicShortcuts:shortcutDoors.length,shortcutClearWidth:2.4,shortcutSteppingStones:shortcutDoors.reduce((n,d)=>n+d.steppingStones,0),keeperCopperRepair:!!repairRoom,keeperRepairRivets:repairRoom?3:0,heroFacade:!!heroRoom,heroElements,heroOculusRadius:2.65,heroOculusCenterHeight:7.2,rooms:rooms.length,colliderWallSegments:walls.length,wallBaseFootprintsMatched:true,exitDoors:exitDoors.length,portalClearHeight:3.2,portalOpenings:rooms.reduce((n,r)=>n+(r.portals?.length??2),0),masonryBlocks:blocks.length+wetBlocks.length,upperCourseStones:caps.length,pavingSlabs:floors.length,smallDebris:debris.length,mossPatches:mosses.length,ivyLeaves:vines.length,drawBatches:group.children.length,largestFloorStep:.06,source:'Original Sundial Gate facade and courtyards; original AI-authored temple stone albedo, roughness.95 metal0; procedural stone fallback'});
  function update(core,dt=0){const state=core?.state||core||{};gauge?.update(state,dt);waterRestored=!!state.cryptWaterRestored;const stamps=state.canalSeasons||[],lastStamp=stamps[stamps.length-1];if(canalNeedsReplay||stamps!==lastCanalArray||stamps.length!==lastCanalCount||lastStamp!==lastCanalStamp){resetCanalColors();for(const stamp of stamps)applySeason(stamp,stamp.season,stamp.radius??2.6);canalNeedsReplay=false;lastCanalArray=stamps;lastCanalCount=stamps.length;lastCanalStamp=lastStamp;if(!canalReplayInitialized){for(const surface of canalSurfaces){surface.mesh.geometry.attributes.color.array.set(surface.targetColors);surface.mesh.geometry.attributes.color.needsUpdate=true;surface.pendingColor=false;}canalReplayInitialized=true;}}for(const surface of canalSurfaces){if(!surface.pendingColor)continue;const colors=surface.mesh.geometry.attributes.color,array=colors.array,factor=1-Math.exp(-Math.min(.1,dt||0)*4.3);let maximum=0;for(let i=0;i<array.length;i++){array[i]+=(surface.targetColors[i]-array[i])*factor;maximum=Math.max(maximum,Math.abs(surface.targetColors[i]-array[i]));}if(maximum<.003){array.set(surface.targetColors);surface.pendingColor=false;}colors.needsUpdate=true;}restorationClock.value+=Math.max(0,Math.min(dt||0,.1));if(!restorationInitialized){waterFill=waterRestored?1:0;restorationInitialized=true;}else waterFill=THREE.MathUtils.damp(waterFill,waterRestored?1:0,1.2,Math.max(0,Math.min(dt||0,.1)));restoredWaterMaterial.opacity=waterFill*.91;watercourse.visible=true;const step=Math.min(.1,Math.max(0,Number.isFinite(dt)?dt:0));for(const entry of shortcutDoors){const target=state.cryptWaterRestored?3.12:0;if(!entry.initialized){entry.lift=target;entry.initialized=true;}else entry.lift=THREE.MathUtils.damp(entry.lift,target,4.5,step);if(Math.abs(entry.lift-target)<.01)entry.lift=target;entry.grille.position.y=entry.lift;entry.rayPanel.position.y=1.4+entry.lift;entry.wheel.rotation.z=entry.lift*1.7;entry.group.userData.open=!!state.cryptWaterRestored;}for(const entry of exitDoors){const target=(state.chapter??0)>entry.chapter?3.4:0;if(!entry.initialized){entry.lift=target;entry.initialized=true;}else entry.lift=THREE.MathUtils.damp(entry.lift,target,7,step);if(Math.abs(entry.lift-target)<.01)entry.lift=target;entry.door.position.y=1.525+entry.lift;entry.door.userData.open=target>0;}}
  return {group,stats,update,occluders,shortcutRoute,canalTargets,applySeason,canalProbe:(point)=>canalSurfaces.map(surface=>{let nearest=-1,distance=Infinity;for(let i=0;i<surface.seasons.length;i++){const d=Math.hypot(surface.worlds[i*2]-point.x,surface.worlds[i*2+1]-point.z);if(d<distance){distance=d;nearest=i;}}return {name:surface.mesh.name,wet:surface.wet,distance,season:surface.seasons[nearest],transitioning:surface.pendingColor,color:[surface.mesh.geometry.attributes.color.getX(nearest),surface.mesh.geometry.attributes.color.getY(nearest),surface.mesh.geometry.attributes.color.getZ(nearest)],opacity:surface.mesh.material.opacity};}),waterRestoration:()=>({restored:waterRestored,fill:waterFill,channelLength:canalLength,flowing:waterFill>.1,localSeasonStamps:lastCanalCount,shortcutOpen:shortcutDoors.length>0&&shortcutDoors.every(d=>d.group.userData.open),shortcutLift:shortcutDoors[0]?.lift??0})};
 }

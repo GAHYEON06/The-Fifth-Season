@@ -96,3 +96,5 @@ The bell garden stone piers, radial arch stones, aged bronze surface and soil-bu
 Forest foliage revision. Original layered canopy sprays, tapered fir needles and folded forest-floor leaflets were developed for Kelly with OpenAI Codex.
 
 Branch study. Kelly and OpenAI Codex developed the connected deciduous shoots, tapered fir boughs and simplified background crowns for this forest.
+
+Kelly and OpenAI Codex created the fitted arch stones, oak lift gates, hydraulic fittings, dressed lectern stones and letter-page detailing. The stone stands reuse the game's temple stone surface, and the copper samples share the keeper's repair material.

@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {dressMachine,patinatedSurface} from './machine-fittings.js';
 import {createKeeperRepair} from './keeper-marks.js';
 
 /** Five original hydraulic/botanical monuments, aligned to the actual chapter mechanics. */
 export function createChapterLandmarks({rooms,nodes,stoneMaterial,barkMaterial,finalTree}={}){
  const group=new THREE.Group();group.name='Five remembered works of the keeper';const occluders=[],machines=[];
  const stone=stoneMaterial.clone();stone.vertexColors=false;stone.roughness=.96;const bark=(barkMaterial||stoneMaterial).clone();bark.vertexColors=false;bark.roughness=.96;
- const copper=new THREE.MeshStandardMaterial({color:0x958169,metalness:.48,roughness:.68}),darkCopper=copper.clone();darkCopper.color.setHex(0x63766b);
+ const copper=new THREE.MeshStandardMaterial({...patinatedSurface,color:0xe1cbaa,metalness:.44,roughness:.84}),darkCopper=copper.clone();darkCopper.color.setHex(0x63766b);
  const waterMat=new THREE.MeshStandardMaterial({color:0x6faaa9,transparent:true,opacity:.72,side:THREE.DoubleSide,roughness:.22,metalness:.12});const iceMat=new THREE.MeshStandardMaterial({color:0xbddee0,side:THREE.DoubleSide,transparent:true,opacity:0,roughness:.30,metalness:.08});
  const green=new THREE.MeshStandardMaterial({color:0x91ac77,roughness:1,side:THREE.DoubleSide}),flower=new THREE.MeshStandardMaterial({color:0xe6d2b4,roughness:.92,side:THREE.DoubleSide});
  const unit=new RoundedBoxGeometry(1,1,1,1,.045),dummy=new THREE.Object3D();
@@ -41,6 +41,7 @@ export function createChapterLandmarks({rooms,nodes,stoneMaterial,barkMaterial,f
   // Four preserved seed tablets surround an empty centre: each season has a necessary place.
   const tablets=[];curve(mount,[[-1.40,-.15,.15],[-.90,.95,.18],[.10,1.22,.19],[1.42,.69,.15]],.11);for(let i=0;i<4;i++){const x=[-1.16,-.42,.40,1.18][i],y=[-.1,.38,.64,.02][i];const tablet=new THREE.Group();tablet.position.set(x,y,-.10);mount.add(tablet);const plaque=block(tablet,0,0,0,.52,.69,.18);const tabletLeaf=green.clone();tabletLeaf.color.setHex([0x96b87e,0x659067,0xc39b65,0xc6dcda][i]);const motif=add(tablet,leafGeo,tabletLeaf,0,0,-.14,1.35,1.35,1);motif.rotation.z=i*Math.PI/2;tablets.push({tablet,plaque,motif});}const seed=add(mount,new THREE.IcosahedronGeometry(.16,1),copper,0,.2,-.22);Object.assign(machine,{tablets,seed});
  }
+ dressMachine(machine);
  }
  // Every solid frame remains a real ray blocker while the original doorways stay untouched.
  group.traverse(object=>{if(object.isMesh){object.userData.chapterLandmark=true;if(object.material===stone||object.material===bark)occluders.push(object);}});

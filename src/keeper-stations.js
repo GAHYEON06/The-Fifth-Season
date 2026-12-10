@@ -1,6 +1,26 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {lecternStone} from './lectern-stone.js';
+import {KEEPER_LETTERS} from './core.js';
+import {keeperCopper} from './keeper-marks.js';
+import {templeStoneURL} from '../assets/art-materials.js';
+
+let lecternSurface;
+function dressLectern(material){
+ if(typeof document==='undefined')return;
+ if(!lecternSurface){
+  lecternSurface=new THREE.TextureLoader().load(templeStoneURL);
+  lecternSurface.wrapS=lecternSurface.wrapT=THREE.RepeatWrapping;
+  lecternSurface.colorSpace=THREE.SRGBColorSpace;
+  lecternSurface.anisotropy=4;
+ }
+ material.map=lecternSurface;
+ material.bumpMap=lecternSurface;
+ material.bumpScale=.019;
+ material.normalMap=null;
+ material.color.setHex(0xadafa5);
+}
 
 const inkDrawings = [
   // Pen sketches from the keeper's bench, as paths on the left page.
@@ -37,9 +57,17 @@ function notebookTexture(id){
  c.strokeStyle='#665c45';c.lineWidth=1.75;c.lineCap='round';c.lineJoin='round';
  for(const path of inkDrawings[id])c.stroke(new Path2D(path));
  c.fillStyle='#766546';c.font='italic 13px Georgia';c.fillText(chapterMarks[id],34,45);
- // Broken pen strokes follow a real baseline so the page still reads at grazing angles.
- for(let row=0;row<9;row++){const end=225-rand()*17;let x=146;const y=42+row*8;
-   while(x<end){const w=3+rand()*10;c.lineWidth=.6+rand()*.28;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+w*.19,y+2,x+w*.39,y-3,x+w*.62,y);c.lineTo(x+w,y-.5);c.stroke();x+=w+1.5+rand()*3;}}
+ // The physical copy carries the same passage that opens when the traveler reads it.
+ c.font='italic 6.8px Georgia';c.fillStyle='#574535';
+ let line='',baseline=37;
+ for(const word of KEEPER_LETTERS[id].body.split(/\s+/)){
+  const next=line?line+' '+word:word;
+  if(c.measureText(next).width<91){line=next;continue;}
+  c.fillText(line,141+rand(),baseline);baseline+=9;
+  if(baseline>131){line='';break;}
+  line=word;
+ }
+ if(line)c.fillText(line,141,baseline);
  c.strokeStyle='#9e8055';c.lineWidth=.6;c.beginPath();c.moveTo(20,134);c.lineTo(91,134);c.stroke();
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
 }
@@ -48,8 +76,8 @@ function notebookTexture(id){
 export function createKeeperStation(id,stoneSource){
  const group=new THREE.Group();group.name='Keeper letter stand '+chapterMarks[id];
  const material=(color,metalness=0,roughness=.83)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
- const copper=material(0x957253,.37),iron=material(0x505553,.38),wood=material(0x69553d),twig=material(0x73614c),blue=material(0x39727c,0,.30),leather=material(0x623f30),paper=material(0xd0bd98);
- const stone=stoneSource.clone();stone.vertexColors=false;stone.color.multiplyScalar(.88);
+ const copper=keeperCopper(),iron=material(0x505553,.38),wood=material(0x69553d),twig=material(0x73614c),blue=material(0x39727c,0,.30),leather=material(0x623f30),paper=material(0xd0bd98);
+ const stone=stoneSource.clone();stone.vertexColors=true;dressLectern(stone);
  const block=new RoundedBoxGeometry(1,1,1,1,.07),pebble=new THREE.IcosahedronGeometry(1,1);
  const pieces=new Map();
  function part(geo,mat,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){
@@ -59,14 +87,36 @@ export function createKeeperStation(id,stoneSource){
   copy.deleteAttribute('uv1');if(!pieces.has(mat))pieces.set(mat,[]);pieces.get(mat).push(copy);
  }
  function cord(points,radius,mat){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));part(new THREE.TubeGeometry(curve,12,radius,5,false),mat,0,0,0);}
- // Weathered slabs have a deliberate overhang and leave a dark joint under the cap.
- part(block,stone,.02,.23,.025,.87,.52,.52,0,.04,-.035);
- part(block,stone,.0,.60,.025,.78,.34,.48,0,-.08,.02);
- part(block,stone,0,.80,0,1.18,.16,.66,0,.012,0);
+ // Two rubble courses bear the cap. Offset the vertical joints, keep the bearing
+ // surfaces in contact, and sink the wider footing below the forest floor.
+ let quarrySeed=19531+id*73;
+ function course(x,base,z,w,d,h,yaw,cap=false){
+  part(lecternStone(w,d,h,quarrySeed++,cap),stone,x,base,z,1,1,1,0,yaw);
+ }
+ course(.02,-.09,.02,1.04,.65,.25,.032);
+ course(-.18,.156,.018,.59,.54,.268,-.028);
+ course(.267,.156,.021,.31,.53,.268,.046);
+ course(-.307,.421,.025,.26,.51,.285,.059);
+ course(.107,.421,.011,.565,.55,.285,-.025);
+ course(0,.704,0,1.18,.67,.176,.012,true);
  const book=new THREE.Group();book.rotation.set(.0,.12,0);book.position.set(-.17,.89,-.032);group.add(book);
  const bookTexture=notebookTexture(id);
  const cover=new THREE.Mesh(block,leather);cover.scale.set(.52,.034,.345);book.add(cover);
  const pages=new THREE.Mesh(block,paper);pages.position.y=.019;pages.scale.set(.49,.025,.319);book.add(pages);
+ // Folded gatherings have several distinct fore-edges inside the leather cover.
+ const edge=new THREE.BufferGeometry(),edgePos=[],edgeTint=[];
+ for(let j=0;j<5;j++){
+  const y=.011+j*.0043,lip=.159+(j%2)*.0018;
+  for(const side of [-1,1]){
+   const x=side*(.244+(j%3)*.001),crease=.002+.0005*(j%2);
+   for(const [xx,yy,zz] of [[0,y,lip],[x,y,lip],[x,y+crease,lip],[0,y,lip],[x,y+crease,lip],[0,y+crease,lip],
+    [x,y,lip],[x,y,-lip],[x,y+crease,-lip],[x,y,lip],[x,y+crease,-lip],[x,y+crease,lip]]){
+    edgePos.push(xx,yy,zz);const tint=j%2?.83:.64;edgeTint.push(tint,tint*.88,tint*.68);
+   }
+  }
+ }
+ edge.setAttribute('position',new THREE.Float32BufferAttribute(edgePos,3));edge.setAttribute('color',new THREE.Float32BufferAttribute(edgeTint,3));edge.computeVertexNormals();
+ const gatherings=new THREE.Mesh(edge,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93,side:THREE.DoubleSide}));book.add(gatherings);
  const faceMaterial=material(0xffffff);faceMaterial.map=bookTexture;faceMaterial.roughness=1;
  const faceGeo=new THREE.PlaneGeometry(.49,.319,12,6);
  const pos=faceGeo.attributes.position;
@@ -76,8 +126,19 @@ export function createKeeperStation(id,stoneSource){
  cord([[-.25,.89,-.17],[-.23,.89,-.25],[-.24,.883,-.29],[-.26,.84,-.327]],.008,leather);
  const x=.30,y=.883,z=.02;
  if(id===0||id===1){
-  part(block,id===0?copper:iron,x,y+.022,z,.24,.038,.10,0,.21,0);
-  for(let i=0;i<3;i++)part(pebble,copper,x-.071+i*.072,y+.044,z+.017-i*.014,.014,.008,.014);
+  // A strip cut from the gate repair lies convex-side up; the three heads
+  // follow its curve and the iron washer is visible under each peened rivet.
+  const strip=new THREE.ExtrudeGeometry(new THREE.Shape().moveTo(-.127,0)
+   .quadraticCurveTo(-.072,.039,.019,.033).quadraticCurveTo(.076,.033,.124,.009)
+   .lineTo(.123,.001).quadraticCurveTo(.065,.026,.016,.025)
+   .quadraticCurveTo(-.065,.030,-.123,-.006).closePath(),
+   {depth:.069,curveSegments:10,bevelEnabled:true,bevelThickness:.001,bevelSize:.001,bevelSegments:1});
+  strip.translate(0,0,-.0345);part(strip,id===0?copper:iron,x,y+.005,z);
+  for(const [i,lift] of [.023,.034,.028].entries()){
+   const xx=x-.071+i*.072;
+   part(pebble,iron,xx,y+lift+.004,z,.014,.005,.014);
+   part(pebble,copper,xx,y+lift+.009,z,.011,.007,.011);
+  }
   if(id===1)for(let i=0;i<2;i++)part(pebble,wood,x-.06+i*.10,y+.021,z-.113,.034,.022,.047,0,i*1.3,0);
  }else if(id===2){
   // A turned, glazed vessel with a hollow interior and a missing chip along one lip.

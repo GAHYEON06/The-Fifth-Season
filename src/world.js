@@ -1,4 +1,5 @@
-import {firShootMaterial,firShoots} from './fir-shoots.js';
+import {broadleafForks} from './broadleaf-forks.js';
+import {firShootMaterial,growFir} from './fir-shoots.js';
 import {makeRootFlare} from './root-flare.js';
 import {makeDrinkingStone} from './drinking-stone.js';
 import {createKeeperStation} from './keeper-stations.js';
@@ -80,25 +81,24 @@ export async function createWorld(scene){
  const [treeSource,firSource,rockSource,lanternSource]=await Promise.all(['tree','fir','rock','lantern'].map(load));
  // Decimating photographic alpha cards produced needle-sized dark fragments. Keep scanned trunks,
  // but replace the leaf-card slots with broad, curved, vertex-painted leaves in the SAME crown envelope.
- function paintedLeaves(source,count=420,minimum=.018){
-  const original=source.attributes.position;
+ function paintedLeaves(source,buds,minimum=.018){
   source.computeBoundingBox();
   const size=source.boundingBox.getSize(new THREE.Vector3());
   const blade=Math.max(minimum,size.y*.016);
-  const positions=[],colors=[],indices=[];
+  const positions=[],colors=[],indices=[],anchors=[];
   let seed=173;
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  for(let i=0;i<count;i++){
-   const center=new THREE.Vector3().fromBufferAttribute(original,Math.floor(random()*original.count));
-   const angle=random()*Math.PI*2,length=blade*(.82+.84*random()),width=length*(.26+.13*random());
+  for(const {root:center,angle} of buds){
+   const length=blade*(.82+.84*random()),width=length*(.26+.13*random());
    const pitch=(random()-.46)*1.8,roll=(random()-.5)*1.6,shade=.75+random()*.30;
    const base=positions.length/3;
    for(let row=0;row<5;row++){
     const t=row/4,bulge=Math.pow(Math.sin(Math.PI*t),.80);
     for(const side of [-1,0,1]){
-     const x=(t-.5)*length*2;
+     const x=t*length*2;
      const z=bulge*width*(side*(side<0?.91:1.05)+.13*t);
-     const y=length*(pitch*(t-.5)+.22*bulge-.23*t*t)+roll*z+width*bulge*(1-Math.abs(side))*.36;
+     const y=length*(pitch*t+.22*bulge-.23*t*t)+roll*z+width*bulge*(1-Math.abs(side))*.36;
+     anchors.push(center.x,center.y,center.z);
      positions.push(center.x+x*Math.cos(angle)-z*Math.sin(angle),center.y+y,center.z+x*Math.sin(angle)+z*Math.cos(angle));
      const tone=shade*(side===0?1.14:side===1?.92:.82)*(.89+.15*t);
      colors.push(tone*(.88+.09*t),tone,tone*.79);
@@ -113,20 +113,57 @@ export async function createWorld(scene){
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.setAttribute('leafAnchor',new THREE.Float32BufferAttribute(anchors,3));
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
+ const distantBroadleaf=new WeakMap();
  const firNeedles=firShootMaterial('fir_sapling_twigs');
- firSource.traverse(mesh=>{
-  if(mesh.isMesh && /twig/i.test(mesh.material.name)){
-   mesh.geometry=firShoots(mesh.geometry,420);mesh.material=firNeedles;
-  }
+ const firBark=new THREE.MeshStandardMaterial({name:'fir_sapling_branches',color:0x706252,vertexColors:true,roughness:.96});
+ const distantFirGeometry=new Map();
+ let firVariant=0;
+ firSource.traverse(node=>{
+  const twigs=node.children.find(child=>child.isMesh&&/twig/i.test(child.material.name));
+  const branches=node.children.find(child=>child.isMesh&&/branches/i.test(child.material.name));
+  if(!twigs||!branches)return;
+  const seed=8287+firVariant++*467;
+  const distant=growFir(twigs.geometry,seed,true);
+  const crown=growFir(twigs.geometry,seed);
+  distantFirGeometry.set(crown.wood,distant.wood);
+  distantFirGeometry.set(crown.needles,distant.needles);
+  branches.geometry=crown.wood;branches.material=firBark;
+  twigs.geometry=crown.needles;twigs.material=firNeedles;
  });
- treeSource.traverse(mesh=>{if(mesh.isMesh&&/leav|twig/i.test(mesh.material.name)){mesh.geometry=paintedLeaves(mesh.geometry,480);const material=new THREE.MeshStandardMaterial({name:mesh.material.name,color:0x91ac79,vertexColors:true,roughness:1,side:THREE.DoubleSide,emissive:0x47603c,emissiveIntensity:.15});material.userData.paintedLeafGeometry=true;mesh.material=material;}});
+ let broadTrunk,broadLeaves,oldTwigs;
+ treeSource.traverse(mesh=>{
+  if(mesh.isMesh&&/branches/i.test(mesh.material.name))oldTwigs=mesh;
+  if(mesh.isMesh&&/trunk/i.test(mesh.material.name))broadTrunk=mesh;
+  if(mesh.isMesh&&/leav/i.test(mesh.material.name))broadLeaves=mesh;
+ });
+ if(broadTrunk&&broadLeaves){
+  let treeSeed=173;
+  const sample=()=>{treeSeed=(Math.imul(treeSeed,1664525)+1013904223)>>>0;return treeSeed/4294967296;};
+  const sourceLeaves=broadLeaves.geometry;
+  oldTwigs?.removeFromParent();
+  const {geometry,buds}=broadleafForks(sourceLeaves,broadTrunk.geometry,sample);
+  const distant=broadleafForks(sourceLeaves,broadTrunk.geometry,sample,true);
+  const twigs=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({name:'deciduous boughs',color:0x655542,roughness:.94,side:THREE.DoubleSide}));
+  distantBroadleaf.set(twigs,distant.geometry);
+  distantBroadleaf.set(broadLeaves,paintedLeaves(sourceLeaves,distant.buds,.024));
+  broadLeaves.parent.add(twigs);
+  broadLeaves.geometry=paintedLeaves(broadLeaves.geometry,buds);
+  broadLeaves.material=new THREE.MeshStandardMaterial({name:'tree_small_02_leaves',color:0x91ac79,vertexColors:true,roughness:1,side:THREE.DoubleSide,emissive:0x47603c,emissiveIntensity:.15});
+  broadLeaves.material.userData.paintedLeafGeometry=true;
+ }
  function normalize(source,height){source.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(source),sz=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());const scale=height/sz.y;const root=new THREE.Group();source.position.sub(new THREE.Vector3(center.x,b.min.y,center.z));root.add(source);root.scale.setScalar(scale);root.updateMatrixWorld(true);return root;}
  const tree=normalize(treeSource,15),fir=normalize(firSource,18),rocks=normalize(rockSource,1.4),lanternModel=normalize(lanternSource,.48);
  const lantern=new THREE.Group();lanternModel.position.y=-.24;lantern.add(lanternModel);
- function parts(root){const out=[];root.updateMatrixWorld(true);root.traverse(o=>{if(o.isMesh){const geometry=o.geometry.clone();geometry.applyMatrix4(o.matrixWorld);out.push({geometry,material:o.material});}});return out;}
+ function parts(root,distant=false){const out=[];root.updateMatrixWorld(true);root.traverse(o=>{if(o.isMesh){const geometry=((distant&&distantBroadleaf.get(o))||o.geometry).clone();geometry.applyMatrix4(o.matrixWorld);geometry.getAttribute("leafAnchor")?.applyMatrix4(o.matrixWorld);out.push({geometry,material:o.material});}});return out;}
  const treeParts=parts(tree),firParts=parts(fir),rockParts=parts(rocks);
+ const distantFirParts=[];
+ fir.traverse(o=>{
+  const geometry=distantFirGeometry.get(o.geometry);
+  if(geometry)distantFirParts.push({geometry:geometry.applyMatrix4(o.matrixWorld),material:o.material});
+ });
  for(const p of [...treeParts,...firParts,...rockParts])if(p.material.normalMap){p.material.normalMap.flipY=false;p.material.normalScale.set(.48,.48);}const trunkDetail=treeParts.find(p=>/trunk/i.test(p.material.name))?.material.normalMap,rockDetail=rockParts[0]?.material.normalMap;if(trunkDetail){bark.normalMap=trunkDetail;bark.normalScale.set(.4,.4);bark.needsUpdate=true;}if(rockDetail){stone.normalMap=rockDetail;stone.normalScale.set(.35,.35);stone.roughness=.9;stone.needsUpdate=true;}
  const ruins=createRuins({rooms:RUIN_ROOMS,walls:RUIN_WALLS,stoneMaterial:rockParts[0].material,groundMaterial:ground.material,barkMaterial:treeParts.find(p=>/trunk/i.test(p.material.name))?.material,rng});group.add(ruins.group);for(const o of ruins.occluders||[])o.userData.targetId='ruin-stone';
  // The crypt and bell use unpainted geometry with the same stone maps.
@@ -140,7 +177,25 @@ export async function createWorld(scene){
  const paving=ruins.group.getObjectByName('Courtyard paving');if(paving){patchCryptOpening(paving.material,CRYPT.room,crypt.openingUniform);paving.castShadow=true;const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});patchCryptOpening(depth,CRYPT.room,crypt.openingUniform);paving.customDepthMaterial=depth;}
 
  const seasonal=[];
- function instance(parts,positions,kind){for(const p of parts){const mesh=new THREE.InstancedMesh(p.geometry,p.material.clone(),positions.length);mesh.frustumCulled=false;if(kind)mesh.userData.targetId='flora';mesh.material.roughness=1;mesh.receiveShadow=true;const leafy=/leav|twig/i.test(p.material.name);mesh.castShadow=kind==='tree';if(leafy){mesh.material.emissive=new THREE.Color(0x485940);mesh.material.emissiveIntensity=.15;}positions.forEach((v,i)=>{dummy.position.set(v.x,v.y||0,v.z);dummy.rotation.set(0,v.angle||0,0);dummy.scale.set((v.s||1)*(v.sx||1),(v.s||1)*(v.sy||1),(v.s||1)*(v.sz||1));dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new THREE.Color(0xffffff));});mesh.instanceMatrix.needsUpdate=true;group.add(mesh);if(kind)seasonal.push({mesh,positions,leaves:/leav|twig/i.test(p.material.name),evergreen:kind.includes('fir')});}}
+ function anchorSeasonalLeaves(mesh){
+  if(!mesh.geometry.hasAttribute("leafAnchor"))return;
+  const coverage={value:1};
+  if(mesh.isInstancedMesh){
+   mesh.geometry=mesh.geometry.clone();
+   const data=new THREE.InstancedBufferAttribute(new Float32Array(mesh.count).fill(1),1);
+   mesh.geometry.setAttribute("leafFullness",data);
+  }
+  mesh.material.onBeforeCompile=shader=>{
+   shader.uniforms.uLeafFullness=coverage;
+   const declaration=mesh.isInstancedMesh?"attribute float leafFullness;":"uniform float uLeafFullness;";
+   const amount=mesh.isInstancedMesh?"leafFullness":"uLeafFullness";
+   shader.vertexShader="attribute vec3 leafAnchor;\n"+declaration+"\n"+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","vec3 transformed=mix(leafAnchor,position,"+amount+");");
+  };
+  mesh.material.customProgramCacheKey=()=>mesh.isInstancedMesh?"leaf-anchor-instance":"leaf-anchor-single";
+  return coverage;
+ }
+ function instance(parts,positions,kind){for(const p of parts){const mesh=new THREE.InstancedMesh(p.geometry,p.material.clone(),positions.length);anchorSeasonalLeaves(mesh);mesh.frustumCulled=false;if(kind)mesh.userData.targetId='flora';mesh.material.roughness=1;mesh.receiveShadow=true;const leafy=/leav|twig/i.test(p.material.name);mesh.castShadow=kind==='tree';if(leafy){mesh.material.emissive=new THREE.Color(0x485940);mesh.material.emissiveIntensity=.15;}positions.forEach((v,i)=>{dummy.position.set(v.x,v.y||0,v.z);dummy.rotation.set(0,v.angle||0,0);dummy.scale.set((v.s||1)*(v.sx||1),(v.s||1)*(v.sy||1),(v.s||1)*(v.sz||1));dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new THREE.Color(0xffffff));});mesh.instanceMatrix.needsUpdate=true;group.add(mesh);if(kind)seasonal.push({mesh,positions,leaves:/leav|twig/i.test(p.material.name),evergreen:kind.includes('fir')});}}
  const shortcutRibbon=ruins.shortcutRoute||[];const inShortcut=(x,z,r=3.5)=>shortcutRibbon.some(p=>Math.hypot(x-p.x,z-p.z)<r);
  const walkRibbon=pathCurve.getPoints(120);const nearRoute=(x,z)=>Math.hypot(x-BELL_GARDEN.x,z-BELL_GARDEN.z)<3.5||RUIN_ROOMS.some(r=>{const dx=x-r.x,dz=z-r.z;return Math.abs(dx*r.dz-dz*r.dx)<8&&Math.abs(dx*r.dx+dz*r.dz)<8;})||walkRibbon.some(p=>Math.hypot(x-p.x,z-p.z)<3.5)||route.some(p=>Math.hypot(x-p.x,z-p.z)<6)||NODES.some(p=>Math.hypot(x-p.x,z-p.z)<4);
  const clearShortcut=(items,radius)=>{for(let i=items.length-1;i>=0;i--)if(inShortcut(items[i].x,items[i].z,radius))items.splice(i,1);};
@@ -171,10 +226,15 @@ export async function createWorld(scene){
   }
  }
  clearBellOverhang(firs);
- clearShortcut(trees,5.5);clearShortcut(firs,5.5);instance(treeParts,trees,'tree');instance(firParts,firs,'fir');
+ clearShortcut(trees,5.5);clearShortcut(firs,5.5);instance(treeParts,trees,'tree');const pathFirs=[],outerFirs=[];
+ for(const v of firs){
+  const close=walkRibbon.some(p=>Math.hypot(p.x-v.x,p.z-v.z)<24)||NODES.some(p=>Math.hypot(p.x-v.x,p.z-v.z)<24);
+  (close?pathFirs:outerFirs).push(v);
+ }
+ instance(firParts,pathFirs,'fir');instance(distantFirParts,outerFirs,'fir');
  // Four dense outer layers continue the scanned forest beyond the compact walking route.
  const farTrees=[],farFirs=[];let farAttempts=0;while(farTrees.length+farFirs.length<205&&farAttempts++<900){const i=farTrees.length+farFirs.length;let x,z;if(i%4===0){x=-55+rng()*200;z=112+rng()*92;}else if(i%4===1){x=-55+rng()*200;z=-85+rng()*47;}else if(i%4===2){x=-62+rng()*49;z=-30+rng()*188;}else{x=88+rng()*65;z=-25+rng()*220;}if(isWater(x,z)||nearRoute(x,z))continue;const v={x,z,s:.85+rng()*.75,angle:rng()*6.28};(i%3===0?farFirs:farTrees).push(v);}
- clearShortcut(farTrees,3.7);clearShortcut(farFirs,3.7);clearBellOverhang(farFirs);instance(treeParts,farTrees,'far-tree');instance(firParts,farFirs,'far-fir');
+ clearShortcut(farTrees,3.7);clearShortcut(farFirs,3.7);clearBellOverhang(farFirs);instance(parts(tree,true),farTrees,'far-tree');instance(distantFirParts,farFirs,'far-fir');
  const saplings=[];for(let i=0;i<42;i++){const x=-8+rng()*104,z=2+rng()*112;if(isWater(x,z)||nearRoute(x,z))continue;saplings.push({x,z,s:.24+rng()*.22,angle:rng()*6.28});}clearShortcut(saplings,4.5);instance(treeParts,saplings,'tree');
 
  // Center each actual scanned stone independently, retaining its UVs, normals and material.
@@ -257,7 +317,7 @@ export async function createWorld(scene){
  const artStats=Object.freeze({heroFacade:true,lighting:'warm directional light, cool shade, cached canopy shadows and depth fog',...dressing.stats,originalStoneTexture:true,materialsEmbedded:true,canopyTextureOriginal:true,stoneTexture:'assets/temple-stone.webp',compactExplorationHud:true});
  // Anchor the scanned crown by its actual trunk foot rather than the offset canopy bounds.
  const heartwoodCenter={x:FINAL_TREE.x,z:FINAL_TREE.z};
- const oldest=tree.clone(true);oldest.scale.multiplyScalar(2.1);oldest.position.set(heartwoodCenter.x-footX*2.1,0,heartwoodCenter.z-footZ*2.1);oldest.name='Oldest Tree — aligned scanned crown';const heartwoodLeaves=[];oldest.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.userData.targetId=FINAL_TREE.id;if(/leav|twig/i.test(o.material.name))heartwoodLeaves.push({mesh:o,scale:o.scale.clone()});}});group.add(oldest);
+ const oldest=tree.clone(true);oldest.scale.multiplyScalar(2.1);oldest.position.set(heartwoodCenter.x-footX*2.1,0,heartwoodCenter.z-footZ*2.1);oldest.name='Oldest Tree — aligned scanned crown';const heartwoodLeaves=[];oldest.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.userData.targetId=FINAL_TREE.id;if(/leav|twig/i.test(o.material.name))heartwoodLeaves.push({mesh:o,fullness:anchorSeasonalLeaves(o)});}});group.add(oldest);
  const heartwood=new THREE.Group();heartwood.name='Heartwood split trunk and buttress roots';heartwood.position.set(heartwoodCenter.x,0,heartwoodCenter.z);group.add(heartwood);const heartwoodMaterial=(trunkPart?.material||bark).clone();heartwoodMaterial.roughness=.96;if(heartwoodMaterial.normalMap)heartwoodMaterial.normalScale.set(.65,.65);
  const hv=[],hu=[],hi=[],rings=18,sides=20;for(let j=0;j<=rings;j++){const y=j/rings*6.0,base=.93+.44*Math.exp(-y*2)-y*.035;for(let k=0;k<=sides;k++){const a=k/sides*Math.PI*2,r=base*(1+.105*Math.cos(a*3+.3)+.045*Math.sin(a*7+y*.35));hv.push(Math.cos(a)*r+Math.sin(y*.4)*.1,y,Math.sin(a)*r*.86);hu.push(k/sides,j/rings*2);if(j<rings&&k<sides){const q=j*(sides+1)+k;hi.push(q,q+1,q+sides+1,q+1,q+sides+2,q+sides+1);}}}
  const heartGeo=new THREE.BufferGeometry();heartGeo.setAttribute('position',new THREE.Float32BufferAttribute(hv,3));heartGeo.setAttribute('uv',new THREE.Float32BufferAttribute(hu,2));heartGeo.setIndex(hi);heartGeo.computeVertexNormals();const heartTrunk=new THREE.Mesh(heartGeo,heartwoodMaterial);heartTrunk.name='Heartwood fluted ancient trunk';heartTrunk.castShadow=heartTrunk.receiveShadow=true;heartwood.add(heartTrunk);
@@ -295,7 +355,7 @@ export async function createWorld(scene){
   const useGrown=heartwoodGrowth>.18;if(useGrown!==heartwoodTargetGrown){heartwoodTargetGrown=useGrown;finalTreeTargets.splice(0,finalTreeTargets.length,...(useGrown?grownTargets:seedTargets));}
   const season=state.heartwoodSeason??3;heartwoodSeason=season;const color=new THREE.Color(palette[season]),alpha=first?1:1-Math.exp(-step*3.8);
   for(const seed of seedTargets)if(/leav|twig/i.test(seed.material.name))seed.material.color.lerp(color,alpha);
-  for(const entry of heartwoodLeaves){entry.mesh.material.color.lerp(color,alpha);const coverage=[.88,1,.55,.025][season];entry.coverage=first?coverage:THREE.MathUtils.lerp(entry.coverage??coverage,coverage,alpha);entry.mesh.scale.copy(entry.scale).multiplyScalar(entry.coverage);}
+  for(const entry of heartwoodLeaves){entry.mesh.material.color.lerp(color,alpha);const coverage=[.88,1,.55,.025][season];entry.coverage=first?coverage:THREE.MathUtils.lerp(entry.coverage??coverage,coverage,alpha);if(entry.fullness)entry.fullness.value=entry.coverage;}
   if(previous!==heartwoodGrowth)shadowUntil=elapsed+1.0;
  }
  const riverRepair=createKeeperRepair({radius:.29,width:.15});riverRepair.position.set(TUTORIAL_STONES[0].x,.33,TUTORIAL_STONES[0].z);riverRepair.scale.set(1.1,1,.85);group.add(riverRepair);
@@ -361,13 +421,13 @@ export async function createWorld(scene){
  }
  function advanceVegetation(dt){
   for(const batch of seasonal){if(!batch.transitions?.size)continue;
-   let matrices=false;for(const [i,t]of batch.transitions){
+   for(const [i,t]of batch.transitions){
     const alpha=t.instant?1:1-Math.exp(-Math.max(0,dt)*4.0);t.age+=dt;t.current.lerp(t.target,alpha);t.coverage=THREE.MathUtils.lerp(t.coverage,t.targetCoverage,alpha);
     if(t.instant||t.age>1.6){t.current.copy(t.target);t.coverage=t.targetCoverage;batch.transitions.delete(i);}
     batch.mesh.setColorAt(i,t.current);batch.coverage[i]=t.coverage;
-    if(batch.leaves){const p=batch.positions[i];dummy.position.set(p.x,p.y||0,p.z);dummy.rotation.set(0,p.angle||0,0);dummy.scale.set((p.s||1)*(p.sx||1)*t.coverage,(p.s||1)*(p.sy||1)*t.coverage,(p.s||1)*(p.sz||1)*t.coverage);dummy.updateMatrix();batch.mesh.setMatrixAt(i,dummy.matrix);matrices=true;}
+    const fullness=batch.mesh.geometry.getAttribute("leafFullness");if(fullness){fullness.setX(i,t.coverage);fullness.needsUpdate=true;}
    }
-   if(batch.mesh.instanceColor)batch.mesh.instanceColor.needsUpdate=true;if(matrices)batch.mesh.instanceMatrix.needsUpdate=true;
+   if(batch.mesh.instanceColor)batch.mesh.instanceColor.needsUpdate=true;
   }
  }
 

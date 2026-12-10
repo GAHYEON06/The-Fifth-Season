@@ -11,13 +11,13 @@ export const isWater = (x,z) => Math.abs(x-riverX(z)) < RIVER_HALF_WIDTH;
 const positions=[[31.5,28],[41,40],[56,52],[70,65],[61,82],[42,73],[41,57]];
 const places=['The First Bank','The Buried Gate','The Sunken Cloister','The Briar Court','The Frozen Cistern','The Archive Garden','The Heartwood Sanctuary'];
 const hints=[
- 'Follow the amber stones. Shine winter on the water ahead and continue the ice path as you walk.',
- 'Beyond the stream, old stonework rises through the trees.',
- 'Water has swallowed the lower cloister. The forest remembers another entrance.',
- 'Roots and thorns hold the doors of an abandoned court.',
- 'The old cistern lies still beneath the fallen towers.',
- 'The archive garden has kept the memory of every season.',
- 'Return the keeper’s lantern to the tree within the oldest sanctuary.'
+ 'Follow the amber stones to the river. The keeper left the first letter on the far bank.',
+ 'From the far-bank stone, turn inland. Look for a pale root reaching toward a socket at the old gate.',
+ 'Leave the gate courtyard through its rear arch. Look for two water channels at the cloister entrance. The stairs below the gate are a side trip.',
+ 'Beyond the cloister’s rear arch, look for the court with a briar wound round its latch.',
+ 'Leave the briar court by the rear arch. Look for standing water across the cistern’s left threshold.',
+ 'Beyond the cistern’s rear arch, look for the garden with the grafted stock. Read the cuts in its bark.',
+ 'Leave the archive by its rear arch and circle the outer wall toward the sanctuary. Look low for a living shoot among the roots.'
 ];
 export const CHAPTERS=Object.freeze(positions.map(([x,z],id)=>Object.freeze({id,x,z,name:places[id],hint:hints[id]})));
 export const FINAL_TREE=Object.freeze({...CHAPTERS[6],id:'heartwood',y:.7,requiredSeason:0,interactRadius:3.8});

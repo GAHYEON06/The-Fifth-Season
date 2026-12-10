@@ -59,39 +59,82 @@ export function firShootMaterial(name){
  });
 }
 
-export function firShoots(source,count=500){
+
+// Both buffers are built from the same branch curves. Forks start on a bough,
+// needles start on a fork, and the upright leader continues through the crown.
+export function growFir(source, seed, distant=false){
  source.computeBoundingBox();
- const bounds=source.boundingBox,centre=bounds.getCenter(new THREE.Vector3());
- const h=bounds.max.y-bounds.min.y,original=source.attributes.position;
- const positions=[],colours=[],uv=[],indices=[];
- let seed=8287;
+ const bounds=source.boundingBox, size=bounds.getSize(new THREE.Vector3());
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- for(let i=0;i<count;i++){
-  const anchor=new THREE.Vector3().fromBufferAttribute(original,Math.floor(random()*original.count));
-  const angle=Math.atan2(anchor.z-centre.z,anchor.x-centre.x)+(random()-.5)*1.23;
-  const dx=Math.cos(angle),dz=Math.sin(angle),length=h*(.093+.061*random());
-  const breadth=length*(.31+.12*random()),roll=(random()-.5)*1.22;
-  const tipLift=(random()-.39)*.59,fold=.14+random()*.22,shade=.72+random()*.32;
-  const start=positions.length/3;
-  for(let j=0;j<=2;j++){
-   const t=j/2;
-   for(const side of [-1,0,1]){
-    const across=side*breadth,along=(t-.45)*length;
-    positions.push(anchor.x+dx*along-dz*across,anchor.y+length*(tipLift*t-.17*t*t)+across*roll-Math.abs(across)*fold+length*.085*Math.sin(t*Math.PI),anchor.z+dz*along+dx*across);
-    uv.push((side+1)/2,t);
-    const value=shade*(.92+.12*t+(side===0?.04:0));
-    colours.push(value*.95,value,value*.94);
+ const wood={positions:[],colors:[],uv:[],indices:[]};
+ const needles={positions:[],colors:[],uv:[],indices:[]};
+ const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
+ const h=size.y, lean=random()*2*Math.PI;
+ const trunk=t=>vec(Math.cos(lean)*h*.027*t*t,bounds.min.y-h*.03+t*h,Math.sin(lean)*h*.027*t*t);
+ const tube=(point,radius,steps,sides)=>{
+  const base=wood.positions.length/3;
+  for(let j=0;j<=steps;j++){
+   const t=j/steps,c=point(t);
+   const tangent=point(Math.min(1,t+.001)).sub(point(Math.max(0,t-.001))).normalize();
+   const axis=Math.abs(tangent.y)>.8?vec(1,0,0):vec(0,1,0);
+   const normal=axis.cross(tangent).normalize(),bitangent=tangent.clone().cross(normal);
+   for(let k=0;k<sides;k++){
+    const a=2*Math.PI*k/sides,rad=radius(t)*(1+.055*Math.cos(a*3));
+    const v=c.clone().addScaledVector(normal,rad*Math.cos(a)).addScaledVector(bitangent,rad*Math.sin(a));
+    wood.positions.push(v.x,v.y,v.z);wood.uv.push(k/sides,t);
+    const tone=.83+.14*Math.sin(a*2.1)+.10*t;
+    wood.colors.push(tone,tone*.93,tone*.82);
+    if(j<steps){const i=base+j*sides+k,n=base+j*sides+(k+1)%sides;wood.indices.push(i,n,i+sides,n,n+sides,i+sides);}
    }
   }
-  for(let j=0;j<2;j++)for(let k=0;k<2;k++){
-   const a=start+j*3+k;
-   indices.push(a,a+1,a+3,a+3,a+1,a+4);
+ };
+ const spray=(origin,angle,length,rise)=>{
+  const base=needles.positions.length/3,dx=Math.cos(angle),dz=Math.sin(angle);
+  const width=length*(.28+.09*random()),roll=(random()-.5)*.85,shade=.79+.24*random();
+  for(let j=0;j<=2;j++)for(const side of [-1,0,1]){
+   // The atlas stem starts just inside its bottom margin.
+   const t=j/2,u=(t-.045)/.90,w=side*width;
+   const y=length*(rise*u+.085*Math.sin(u*Math.PI))+w*roll-Math.abs(w)*.22;
+   needles.positions.push(origin.x+dx*u*length-dz*w,origin.y+y,origin.z+dz*u*length+dx*w);
+   needles.uv.push((side+1)/2,t);const value=shade*(.93+.10*t);needles.colors.push(value*.95,value,value*.94);
+  }
+  for(let j=0;j<2;j++)for(let k=0;k<2;k++){const i=base+j*3+k;needles.indices.push(i,i+1,i+3,i+3,i+1,i+4);}
+ };
+ tube(trunk,t=>h*(.0009+.023*Math.pow(1-t,1.25)),distant?6:12,distant?5:9);
+ for(let tier=0;tier<9;tier+=distant?2:1){
+  const level=.12+tier*.095,phase=tier*2.399+random()*.64;
+  const count=distant?4:level>.8?4:5;
+  for(let arm=0;arm<count;arm++){
+   const t0=level+(random()-.5)*.043,root=trunk(t0);
+   const angle=phase+(arm+random()*.34)*Math.PI*2/count;
+   const span=.46*Math.hypot(size.x*Math.cos(angle),size.z*Math.sin(angle))*Math.pow(1-t0,.72)*(.83+.21*random());
+   const curl=(random()-.5)*.46,droop=.17+.21*random(),rise=.07+.13*random();
+   const bough=t=>{
+    const a=angle+curl*t;
+    return root.clone().add(vec(Math.cos(a)*span*t,span*(-droop*Math.sin(t*Math.PI)+rise*t*t),Math.sin(a)*span*t));
+   };
+   tube(bough,t=>h*(.0006+.0072*(1-t0)*(1-t)**1.2),distant?2:4,distant?3:5);
+   for(let k=0;k<5;k+=distant?2:1){
+    const joint=.22+k*.135+random()*.045, start=bough(joint);
+    const a=angle+curl*joint+(k%2?1:-1)*(.54+.45*random());
+    const reach=span*(.28+.18*(1-joint)),lift=.08+.21*random();
+    const fork=t=>start.clone().add(vec(Math.cos(a)*reach*t,reach*(lift*t-.12*Math.sin(t*Math.PI)),Math.sin(a)*reach*t));
+    if(!distant)tube(fork,t=>h*(.00032+.00165*(1-t)*(1-.5*t0)),2,3);
+    const fanLength=h*(.081+.048*random())*(1-.38*t0);
+    if(!distant){
+     spray(fork(.22),a+(k%2?.63:-.63),fanLength*.85,lift*.45);
+     spray(fork(.57),a+(k%2?-.42:.42),fanLength*.91,lift*.67);
+    }
+    spray(fork(distant?0:.93),a,fanLength*(distant?1.68:1),lift);
+   }
+   spray(bough(.95),angle+curl,h*(.087+.035*random())*(1-.36*t0),.24);
   }
  }
- const geo=new THREE.BufferGeometry();
- geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
- geo.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
- geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
- geo.setIndex(indices);geo.computeVertexNormals();
- return geo;
+ for(let i=0;i<7;i++)spray(trunk(.94+i*.007),lean+i*2.4,h*.044,.82);
+ const geometry=data=>{
+  const g=new THREE.BufferGeometry();
+  for(const [key,values,width] of [['position',data.positions,3],['color',data.colors,3],['uv',data.uv,2]])g.setAttribute(key,new THREE.Float32BufferAttribute(values,width));
+  g.setIndex(data.indices);g.computeVertexNormals();g.computeBoundingSphere();return g;
+ };
+ return {wood:geometry(wood),needles:geometry(needles)};
 }

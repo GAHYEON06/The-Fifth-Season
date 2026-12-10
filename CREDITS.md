@@ -94,3 +94,5 @@ Silk garden. Kelly's optional two-season bell and seed harvest uses original bro
 The bell garden stone piers, radial arch stones, aged bronze surface and soil-buried tree root flares are original procedural art made for Kelly with OpenAI Codex.
 
 Forest foliage revision. Original layered canopy sprays, tapered fir needles and folded forest-floor leaflets were developed for Kelly with OpenAI Codex.
+
+Branch study. Kelly and OpenAI Codex developed the connected deciduous shoots, tapered fir boughs and simplified background crowns for this forest.

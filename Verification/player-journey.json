@@ -3,7 +3,10 @@
   "platform": "Desktop Chrome",
   "entry": "New journey, first-person web build, default settings",
   "method": "Automated keyboard input using visible HUD and optional H help. Space faces the marked step. No QA mode, teleport, save editing, reload, or movie skip.",
-  "bundleSha256": "1740573557aea907316f2d3dc9469a6a886db3f4a185d6d1da866227e69c595e",
+  "bundleSha256": "619d4a53fc37501a0e0d1c8617ea8c53d85a3a578607dfc6c5d162da5a35f480",
+  "publicUrl": "https://gahyeon06.github.io/The-Fifth-Season/",
+  "gameCommit": "18f86ffd7d5be7ffe7a8356c2f711583550426be",
+  "matchedVisualComparison": "canal-and-tree.jpg",
   "chapterCount": 7,
   "letters": [
     "The question at the bank",
@@ -33,10 +36,5 @@
   "helpMode": "Automatic in Chapter I; requested with H in later chapters. Main trail.",
   "runtimeErrors": [],
   "navigationInterruptions": 0,
-  "screenshot": "player-journey.jpg",
-  "releaseVisualCheck": {
-    "bundleSha256": "619d4a53fc37501a0e0d1c8617ea8c53d85a3a578607dfc6c5d162da5a35f480",
-    "description": "After the full run, a cosmetic revision seated all three rivets on the split trunk. Matched first-person fixtures checked the final copper plate and dry canal bed.",
-    "image": "canal-and-tree.jpg"
-  }
+  "screenshot": "player-journey.jpg"
 }

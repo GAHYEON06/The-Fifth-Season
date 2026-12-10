@@ -90,3 +90,5 @@ Sunken Cloister art direction. Original catch tower, sluice gauge, masonry palet
 - Japan Studio, The Last Guardian VR developer notes (perceived scale from a first-person viewpoint in ruins): https://blog.playstation.com/2017/12/08/experience-the-last-guardian-vr-demo-on-playstation-vr/
 
 Silk garden. Kelly's optional two-season bell and seed harvest uses original bronze lily tracery, modeled seed pods and seed-silk, reactive animation and synthesized pod sounds developed with OpenAI Codex.
+
+The bell garden stone piers, radial arch stones, aged bronze surface and soil-buried tree root flares are original procedural art made for Kelly with OpenAI Codex.

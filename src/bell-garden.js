@@ -3,7 +3,7 @@ import {dressBellGarden} from './bell-metalwork.js';
 import {createMemoryKeepsake} from './memory-keepsake.js';
 import * as THREE from 'three';
 import {createKeeperRepair} from './keeper-marks.js';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {makeGardenStonework} from './garden-stonework.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** An original optional bell shrine: living roots hold the bronze bell, not a quest arrow. */
@@ -12,12 +12,8 @@ export function createBellGarden({location,stoneMaterial,barkMaterial}={}){
  const stone=stoneMaterial?.clone()||new THREE.MeshStandardMaterial({color:0x8b8d7d,roughness:.96});stone.color.multiplyScalar(.89);stone.roughness=.95;stone.metalness=0;
  const rootMat=barkMaterial?.clone()||new THREE.MeshStandardMaterial({color:0x625c42,roughness:.96});rootMat.roughness=.98;if(rootMat.normalMap)rootMat.normalScale.set(.55,.55);
  const brass=new THREE.MeshStandardMaterial({color:0xa99c6a,metalness:.68,roughness:.38});const darkBrass=brass.clone();darkBrass.color.setHex(0x64684c);darkBrass.roughness=.7;
- const masonry=[],occluders=[],targets=[];const unit=new RoundedBoxGeometry(1,1,1,2,.065);const chipPositions=unit.attributes.position;for(let i=0;i<chipPositions.count;i++){const x=chipPositions.getX(i),y=chipPositions.getY(i),z=chipPositions.getZ(i),edge=Math.max(Math.abs(x),Math.abs(y),Math.abs(z));if(edge>.43){const d=.014*Math.sin(x*31+y*17+z*29);chipPositions.setXYZ(i,x+d,y+d*.65,z-d*.6);}}unit.computeVertexNormals();
- function block(x,y,z,w,h,d,rz=0){const g=unit.clone();g.scale(w,h,d);g.rotateZ(rz);g.translate(x,y,z);masonry.push(g.index?g.toNonIndexed():g);}
- // Asymmetrical weathered belfry with an open middle and crumbled rather than box-like crown.
- for(const [x,height,width]of[[-1.3,4.2,.62],[1.32,3.15,.57]]){for(let i=0;i<5;i++){const h=height/5;block(x+(i>3?-.05:0),h*(i+.5),.35,width*(1-i*.055),h-.018,.82,(i>3?(x<0?-.04:.055):0));}block(x,.1,.35,.95,.2,1.1);}
- const archShape=new THREE.Shape();archShape.absarc(0,0,1.68,.2,Math.PI-.12,false);archShape.lineTo(Math.cos(Math.PI-.12)*1.34,Math.sin(Math.PI-.12)*1.34);archShape.absarc(0,0,1.34,Math.PI-.12,.2,true);archShape.closePath();const arch=new THREE.ExtrudeGeometry(archShape,{depth:.54,bevelEnabled:true,bevelThickness:.045,bevelSize:.045,bevelSegments:1,curveSegments:18});arch.translate(0,3.05,.10);masonry.push(arch.index?arch.toNonIndexed():arch);block(-1.35,4.43,.32,.42,.3,.73,-.12);block(-.98,4.71,.32,.29,.22,.65,.14);
- const stoneMesh=new THREE.Mesh(mergeGeometries(masonry,false),stone);stoneMesh.name='Bell Garden eroded stone belfry';stoneMesh.castShadow=true;stoneMesh.receiveShadow=true;group.add(stoneMesh);occluders.push(stoneMesh);
+ const occluders=[],targets=[];
+ const stoneMesh=makeGardenStonework(stone);stoneMesh.name='Bell Garden eroded stone belfry';stoneMesh.castShadow=true;stoneMesh.receiveShadow=true;group.add(stoneMesh);occluders.push(stoneMesh);
  // Thick roots emerge from the soil and weave under the shrine; none crosses the public shortcut.
  const seedSpray=createSeedSpray(rootMat);group.add(seedSpray.group);
  const rootMeshes=[];for(let i=0;i<7;i++){const a=i*2.399;const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(Math.cos(a)*1.55,.035,Math.sin(a)*1.02),new THREE.Vector3(Math.cos(a)*.90,.10,Math.sin(a)*.6),new THREE.Vector3(-.45,.28,.08),new THREE.Vector3(-.70,.60,.12)]);const geo=new THREE.TubeGeometry(curve,14,.11+(i%3)*.025,8,false);const pos=geo.attributes.position;for(let j=0;j<pos.count;j++){const t=Math.floor(j/9)/14,c=curve.getPointAt(Math.min(1,t)),shrink=.6+t*.65+Math.sin(t*23+i)*.06;pos.setXYZ(j,c.x+(pos.getX(j)-c.x)*shrink,c.y+(pos.getY(j)-c.y)*shrink,c.z+(pos.getZ(j)-c.z)*shrink);}geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,rootMat);mesh.receiveShadow=true;group.add(mesh);rootMeshes.push(mesh);}

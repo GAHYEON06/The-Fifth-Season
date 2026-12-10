@@ -33,6 +33,28 @@ function castBatch(name){
  return {add,rib,finish};
 }
 
+// A small tile wraps the cast shell. Green oxide collects in rain tracks;
+// the rolled lower lip stays smoother than the shoulders and pits.
+function ageBellShell(material){
+ const width=192,height=128,data=new Uint8Array(width*height*4);
+ const grain=(x,y)=>{const n=Math.sin(x*37.27+y*79.31)*17421.59;return n-Math.floor(n);};
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const t=y/(height-1),a=x/width*Math.PI*2,index=(y*width+x)*4;
+  const patch=.46*Math.sin(a*3+2*t)+.30*Math.sin(a*7-8*t)+.24*Math.cos(a*13+3*Math.sin(t*5));
+  const pores=grain(x,y),oxidation=Math.max(0,Math.min(1,(patch+.21*pores-.06)*1.8));
+  const lip=Math.exp(-((t-.045)**2)/.001);
+  const v=.84+.11*pores+.05*Math.sin(t*187+Math.sin(a*3));
+  data[index]=v*(159-81*oxidation+28*lip);
+  data[index+1]=v*(113-7*oxidation+23*lip);
+  data[index+2]=v*(76+15*oxidation+16*lip);
+  data[index+3]=255;
+ }
+ const texture=new THREE.DataTexture(data,width,height,THREE.RGBAFormat);
+ texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;
+ texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;
+ material.color.setHex(0xffffff);material.map=texture;material.metalness=.48;material.roughness=.57;
+}
+
 // The forked tree still carries the moving bell. A fixed pair of wrought branches
 // springs from the pier capitals, filling the otherwise blank opening above it.
 export function dressBellGarden(group,bell,bellMesh){
@@ -72,6 +94,6 @@ export function dressBellGarden(group,bell,bellMesh){
  relief.rib([v(0,-.12,0),v(.006,-.50,.003),v(.012,-.83,.006)],.021,colours.bronze);
  const pear=new THREE.SphereGeometry(.073,12,8);pear.scale(.84,1.2,.84);pear.translate(.012,-.844,.006);relief.add(pear,colours.edge);
  const reliefMesh=relief.finish();bell.add(reliefMesh);
- bellMesh.material.color.setHex(0x987758);bellMesh.material.metalness=.56;bellMesh.material.roughness=.48;
+ ageBellShell(bellMesh.material);
  return reliefMesh;
 }

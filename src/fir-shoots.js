@@ -67,19 +67,21 @@ export function growFir(source, seed, distant=false){
  const bounds=source.boundingBox, size=bounds.getSize(new THREE.Vector3());
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const wood={positions:[],colors:[],uv:[],indices:[]};
- const needles={positions:[],colors:[],uv:[],indices:[]};
+ const needles={positions:[],colors:[],uv:[],indices:[],anchors:[]};
  const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
  const h=size.y, lean=random()*2*Math.PI;
  const trunk=t=>vec(Math.cos(lean)*h*.027*t*t,bounds.min.y-h*.03+t*h,Math.sin(lean)*h*.027*t*t);
- const tube=(point,radius,steps,sides)=>{
+ const tube=(point,radius,steps,sides,stem=false)=>{
   const base=wood.positions.length/3;
   for(let j=0;j<=steps;j++){
-   const t=j/steps,c=point(t);
+   const t=stem?(j/steps)**1.55:j/steps,c=point(t);
    const tangent=point(Math.min(1,t+.001)).sub(point(Math.max(0,t-.001))).normalize();
    const axis=Math.abs(tangent.y)>.8?vec(1,0,0):vec(0,1,0);
    const normal=axis.cross(tangent).normalize(),bitangent=tangent.clone().cross(normal);
    for(let k=0;k<sides;k++){
-    const a=2*Math.PI*k/sides,rad=radius(t)*(1+.055*Math.cos(a*3));
+    const a=2*Math.PI*k/sides;
+    const rootShoulder=stem?.048*h*Math.exp(-t*28)*(.36+.64*(.5+.5*Math.cos(5*a+lean+.43*Math.sin(2*a)))**2):0;
+    const rad=radius(t)*(1+.055*Math.cos(a*3))+rootShoulder;
     const v=c.clone().addScaledVector(normal,rad*Math.cos(a)).addScaledVector(bitangent,rad*Math.sin(a));
     wood.positions.push(v.x,v.y,v.z);wood.uv.push(k/sides,t);
     const tone=.83+.14*Math.sin(a*2.1)+.10*t;
@@ -96,11 +98,12 @@ export function growFir(source, seed, distant=false){
    const t=j/2,u=(t-.045)/.90,w=side*width;
    const y=length*(rise*u+.085*Math.sin(u*Math.PI))+w*roll-Math.abs(w)*.22;
    needles.positions.push(origin.x+dx*u*length-dz*w,origin.y+y,origin.z+dz*u*length+dx*w);
+   needles.anchors.push(origin.x,origin.y,origin.z);
    needles.uv.push((side+1)/2,t);const value=shade*(.93+.10*t);needles.colors.push(value*.95,value,value*.94);
   }
   for(let j=0;j<2;j++)for(let k=0;k<2;k++){const i=base+j*3+k;needles.indices.push(i,i+1,i+3,i+3,i+1,i+4);}
  };
- tube(trunk,t=>h*(.0009+.023*Math.pow(1-t,1.25)),distant?6:12,distant?5:9);
+ tube(trunk,t=>h*(.0009+.023*Math.pow(1-t,1.25)),distant?8:16,distant?10:24,true);
  for(let tier=0;tier<9;tier+=distant?2:1){
   const level=.12+tier*.095,phase=tier*2.399+random()*.64;
   const count=distant?4:level>.8?4:5;
@@ -134,6 +137,7 @@ export function growFir(source, seed, distant=false){
  const geometry=data=>{
   const g=new THREE.BufferGeometry();
   for(const [key,values,width] of [['position',data.positions,3],['color',data.colors,3],['uv',data.uv,2]])g.setAttribute(key,new THREE.Float32BufferAttribute(values,width));
+  if(data.anchors)g.setAttribute('leafAnchor',new THREE.Float32BufferAttribute(data.anchors,3));
   g.setIndex(data.indices);g.computeVertexNormals();g.computeBoundingSphere();return g;
  };
  return {wood:geometry(wood),needles:geometry(needles)};

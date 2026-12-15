@@ -1,59 +1,32 @@
-// Short observations are read in person, at the actual mechanism.
-// The writing follows what the player has changed, including reversible water levels.
+// Field notes are read at the mechanism, without moving the player's camera.
 export function readRuinMechanism(state, node) {
- const index = node.index;
- const left = index === 0;
- const mark = state.chapterMechanics;
- const season = state.nodeSeasons[node.id];
- let name, text;
+ const left = node.index === 0;
+ if (node.index > 1) return null;
  switch (node.chapter) {
   case 1:
-   if (!left) return null;
-   name = 'the root socket';
-   text = 'A pale root-tip curls just short of the socket. There is soil in the notch, and room for one more inch of growth.';
-   break;
+   return left ? {name:'the root socket', text:'Beneath a skin of frost, one pale bud nearly touches the empty notch. A new shoot would fit it exactly.'} : null;
   case 2:
-   if (index > 1) return null;
-   name = left ? 'the snow sill' : 'the intake';
-   text = left
-    ? (season === 1 ? 'Meltwater runs clear on this side. Across the opening the other lip still has to fill.' : 'Beneath the packed snow, a groove leads to the foot of the gate. Even the little hollow where sunlight reaches it is dripping.')
-    : (season === 0 ? 'The intake is feeding its half of the channel. A second groove leads under the snow on the other side.' : 'A root has pulled away from the mouth of this channel. A tender shoot could bridge that last finger-width and lead the water in.');
-   break;
+   return left
+    ? {name:'the gauge', text:'Melt the snow on the left first. The meltwater feeds the right-hand root. The gauge is joined to the axle; once that root lifts the sluice, the wheel can turn.'}
+    : {name:'the summer root', text:'A living root is threaded beneath the timber. Last year’s leaves hang well above it. A full summer of growth could lift the whole gate.'};
   case 3:
-   if (index > 1) return null;
-   name = left ? 'the briar latch' : 'the flooded catch';
-   text = [
-    'Green growth pulls the latch tight. In the hinge there is one old brown leaf, and a loose tooth where its stalk came away.',
-    'The bare latch hangs free, but the catch across from it bobs out of reach. A skim of ice along the rim holds perfectly still.',
-    'The catch holds fast now. Across from it, the tip of the bare vine almost touches the latch. One new shoot would close the gap.'
-   ][Math.min(mark.releaseStep, 2)];
-   break;
+   return left
+    ? {name:'the briar latch', text:'Green leaves crowd the iron tooth. An old brown leaf lies loose on the ground beneath it. Autumn loosens its grip. Only darkness lets the latch slip free.'}
+    : {name:'the catch', text:'The catch is pegged to the briar on the other side. You can follow its pull along the timber.'};
   case 4:
-   if (index > 1) return null;
-   name = left ? 'the hollow step' : 'the sluice';
-   text = mark.frostCrossed
-    ? 'From this side you can see the sluice hinge. Ice binds it to the stone. Water is pressing against the other face.'
-    : state.nodeSeasons['ch4-node0'] === 3
-     ? 'Frost reaches all the way across the left threshold. Beyond it, the inner face of the sluice catches the light.'
-     : 'The water over the left threshold is deeper than it looks. A rim of ice at its edge takes the weight of your boot.';
-   break;
+   return left
+    ? {name:'the hollow step', text:state.nodeSeasons[node.id]===3 ? 'The surface has frozen from sill to sill. Beyond the ice, the letter-stone is on dry ground.' : 'Dark water hides the hollow step. A rim of frost along the stone is solid under your boot.'}
+    : {name:'the spillway', text:'The deep threshold is on the left. On the far side a dry path leads straight to the letter-stone.'};
   case 5: {
-   name = left ? 'the old stock' : 'the graft';
-   const rootNotes = [
-    'The first cut shows a bud with its scales just parting.',
-    'The second cut holds the imprint of a broad leaf in full sun.',
-    'The third shows the stalk of a ripe fruit, bent under its weight.',
-    'The fourth is a twig at rest. Frost fills each fine cut in the bark.'
+   if (!left) return {name:'the graft', text:'Its carved line runs back to the same old stock. All four rings grew on that one tree.'};
+   const notes=[
+    'A tight bud rests under the lowest cut.',
+    'The bud has opened. The next cut holds the imprint of a full leaf.',
+    'The bough is heavy with leaves. The next cut shows a seed coming loose.',
+    'The seed has fallen. The last cut shows a bare twig with a white rim of frost.'
    ];
-   const stockNotes = [
-    'Three cuts in one piece of wood. The first is a tight bud; the others have nearly healed over.',
-    'The bud has broken. The second cut looks like a leaf spread wide to catch the longest day.',
-    'A full leaf covers the second cut. In the third, a seed hangs loose in its husk.'
-   ];
-   text = left ? (state.solved.includes(node.id) ? 'The stock has taken. Four old grafts fan out from here, each carrying a different cut.' : stockNotes[Math.min(state.sequence[node.id] || 0, 2)]) : rootNotes[index-1];
-   break;
+   return {name:'the old stock', text:notes[Math.min(3,state.sequence[node.id]||0)]};
   }
   default: return null;
  }
- return {name, text};
 }

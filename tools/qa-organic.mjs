@@ -1,10 +1,11 @@
+import {turnLanternTo} from './browser-season-input.mjs';
 /** Actual seasonal ray + movement fixtures, no full-route or hardware benchmark claim. */
 import {chromium} from 'playwright-core';
 import {OBSTACLES,NODES} from '../src/core.js';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const out=fileURLToPath(new URL('../../../outputs/',import.meta.url));await mkdir(out,{recursive:true});
-const report={checks:{},samples:[],errors:[],consoleErrors:[],passed:false,method:'Chrome d3d11 1440x900; controlled camera/state resets; actual Digit/F rays and WASD passage movement. Not an unassisted route or representative hardware benchmark.'};
+const report={checks:{},samples:[],errors:[],consoleErrors:[],passed:false,method:'Chrome d3d11 1440x900; controlled camera/state resets; actual R/F rays and WASD passage movement. Not an unassisted route or representative hardware benchmark.'};
 let browser;const check=(k,v)=>{report.checks[k]=!!v;console.log(k,v);if(!v)throw Error(k);};
 try{
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--use-angle=d3d11']});
@@ -15,18 +16,18 @@ try{
  const inspect=async id=>p.evaluate(id=>{const t=window.__test,r=t.world.puzzleMeshes.get(id);let sprites=0,meshes=0;r.traverse(o=>{if(o.isSprite)sprites++;if(o.isMesh)meshes++;});return{season:r.userData.season,transition:r.userData.transition,organicStats:r.userData.organicStats,renderOpen:r.userData.open,coreOpen:t.core.isObstacleOpen(id),coreSeason:t.core.state.nodeSeasons[id],sprites,meshes,renderFrame:t.renderer.info.render.frame,calls:t.renderer.info.render.calls,triangles:t.renderer.info.render.triangles};},id);
  if(process.argv.includes('--context-only')){
   for(const kind of ['root-bridge','thorns'])for(const season of [0,2]){
-   const o=OBSTACLES.find(o=>o.kind===kind);
-   await p.evaluate(({o,nodes,season})=>{const t=window.__test,v=t.core.toJSON();v.chapter=o.chapter;v.solved=nodes.filter(n=>n.id!==o.id).map(n=>n.id);v.nodeSeasons=Object.fromEntries(nodes.map(n=>[n.id,n.requiredSeason<0?2:n.requiredSeason]));v.nodeSeasons[o.id]=season;v.position={x:o.x-o.dx*4.4-o.dz*1.7,z:o.z-o.dz*4.4+o.dx*1.7};v.safe={...v.position};v.lanternOn=false;v.phase='playing';v.season=season;t.setCore(v);t.aimAt(o.x,.8,o.z);},{o,nodes:NODES,season});
+   const o=OBSTACLES.find(o=>o.kind===kind&&o.index===0);
+   await p.evaluate(({o,nodes,season})=>{const t=window.__test,v=t.core.toJSON();v.chapter=o.chapter;v.assist=false;v.chapterMechanics.intake=false;v.chapterMechanics.releaseStep=0;v.solved=nodes.filter(n=>n.id!==o.id).map(n=>n.id);v.nodeSeasons=Object.fromEntries(nodes.map(n=>[n.id,n.requiredSeason<0?2:n.requiredSeason]));v.nodeSeasons[o.id]=season;v.position={x:o.x-o.dx*4.4-o.dz*1.7,z:o.z-o.dz*4.4+o.dx*1.7};v.safe={...v.position};v.lanternOn=false;v.phase='playing';v.season=season;t.setCore(v);t.aimAt(o.x,.8,o.z);},{o,nodes:NODES,season});
    await p.waitForTimeout(1800);const name=`Organic_Context_${kind==='root-bridge'?'Root':'Thorns'}_${season===0?'Spring':'Autumn'}.png`;await p.screenshot({path:out+name});report.samples.push({kind,season,image:name,fixture:'direct seasonal context snapshot, not actual ray test',metadata:await inspect(o.id)});
   }
   check('context_no_page_errors',report.errors.length===0);check('context_no_console_errors',report.consoleErrors.length===0);report.passed=true;
  }else{
  for(const kind of ['root-bridge','thorns']){
-  const o=OBSTACLES.find(o=>o.kind===kind);check(kind+'_fixture_exists',!!o);
+  const o=OBSTACLES.find(o=>o.kind===kind&&o.index===0);check(kind+'_fixture_exists',!!o);
   for(let season=0;season<4;season++){
    // Contrasting state ensures the selected season is an observed new ray application.
-   await p.evaluate(({o,nodes,season})=>{const t=window.__test,v=t.core.toJSON();v.chapter=o.chapter;v.solved=nodes.filter(n=>n.id!==o.id).map(n=>n.id);v.nodeSeasons=Object.fromEntries(nodes.map(n=>[n.id,n.requiredSeason<0?2:n.requiredSeason]));v.nodeSeasons[o.id]=(season+1)%4;v.position={x:o.x-o.dx*2.25,z:o.z-o.dz*2.25};v.safe={...v.position};v.lanternOn=false;v.season=(season+1)%4;v.phase='playing';t.setCore(v);t.aimAt(o.x,1.15,o.z);},{o,nodes:NODES,season});
-   await p.waitForTimeout(450);await p.keyboard.press('Digit'+(season+1));await p.keyboard.press('KeyF');
+   await p.evaluate(({o,nodes,season})=>{const t=window.__test,v=t.core.toJSON();v.chapter=o.chapter;v.assist=false;v.chapterMechanics.intake=false;v.chapterMechanics.releaseStep=0;v.solved=nodes.filter(n=>n.id!==o.id).map(n=>n.id);v.nodeSeasons=Object.fromEntries(nodes.map(n=>[n.id,n.requiredSeason<0?2:n.requiredSeason]));v.nodeSeasons[o.id]=(season+1)%4;v.position={x:o.x-o.dx*2.25,z:o.z-o.dz*2.25};v.safe={...v.position};v.lanternOn=false;v.season=(season+1)%4;v.phase='playing';t.setCore(v);t.aimAt(o.x,1.15,o.z);},{o,nodes:NODES,season});
+   await p.waitForTimeout(450);await turnLanternTo(p,season);await p.keyboard.press('KeyF');
    let applied=false;for(const height of [.18,.5,1.15,1.8,2.4]){await p.evaluate(({o,height})=>window.__test.aimAt(o.x,height,o.z),{o,height});try{await p.waitForFunction(({id,s})=>window.__test.core.state.nodeSeasons[id]===s,{id:o.id,s:season},{timeout:700});applied=true;break;}catch{}}check(`${kind}_${season}_visible_ray_found`,applied);
    const transitions=[];for(const wait of [0,90,180,400]){if(wait)await p.waitForTimeout(wait);transitions.push(await inspect(o.id));}
    await p.waitForTimeout(800);const stable=await inspect(o.id);
@@ -45,7 +46,7 @@ try{
    report.samples.push({kind,season,transitions,stable,crossedDistance:crossed,observation:{milliseconds:end.at-start.at,renderFrameDelta:end.frame-start.frame}});
   }
  }
- await p.keyboard.press('KeyH');if(await p.evaluate(()=>!!window.__test.modal))await p.keyboard.press('KeyE');await p.keyboard.press('Space');await p.keyboard.press('KeyR');
+ await p.keyboard.press('KeyR');
  check('after_chapter1_no_direction',!await p.locator('#direction').isVisible());check('after_chapter1_no_recommended_season',!await p.locator('#suggested-season').isVisible());check('after_chapter1_no_target_marker',!await p.locator('#world-marker').isVisible());
  check('no_page_errors',report.errors.length===0);check('no_console_errors',report.consoleErrors.length===0);report.passed=true;
  }

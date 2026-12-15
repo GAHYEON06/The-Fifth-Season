@@ -1,39 +1,63 @@
 import {makeCloisterGauge} from './cloister-gauge.js';
+import {spalledBlock,cutRootSockets} from './spalled-block.js';
+import {makeJointGrowth} from './joint-growth.js';
 import {buildSideArcades} from './side-arcades.js';
 import {rubbleStone,layExposedCore} from './fractured-crown.js';
+import {plantRubblePockets} from './rubble-gardens.js';
 import {cloisterFresco} from './cloister-fresco.js';
 import * as THREE from 'three';
 import {templeStoneURL,canopyLeafURL} from '../assets/art-materials.js';
 import {createKeeperRepair} from './keeper-marks.js';
-import {ConvexGeometry} from 'three/addons/geometries/ConvexGeometry.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Original weathered courtyard architecture. All wall footprints come from gameplay colliders. */
 export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,barkMaterial,registerWaterMesh,rng=Math.random}={}){
  const group=new THREE.Group();group.name='The Fifth Season — overgrown courtyards';
- // Three points replace each exposed corner. Their unequal setbacks cut a broad
- // spall through one corner while leaving fine dressed edges on the other faces.
- function hewnAshlar(exposed){
-  const points=[];
-  for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1]){
-   const corner=(x>0?4:0)+(y>0?2:0)+(z>0?1:0);
-   const losses=[.07,.044,.14,.06,.055,.095,.065,.195];
-   const loss=losses[corner]*(exposed?1.35:1);
-   const tilt=.011*(x+z*.6);
-   const height=y*(.5-Math.abs(tilt))+tilt;
-   points.push(new THREE.Vector3(x*(.5-loss),height,z*.5),
-    new THREE.Vector3(x*.5,height-y*loss*(.51+.09*corner),z*.5),
-    new THREE.Vector3(x*.5,height,z*(.5-loss*(1.1-.065*corner))));
-  }
-  const shape=new ConvexGeometry(points);
-  const pos=shape.attributes.position,norm=shape.attributes.normal,uv=[];
+ // Work the original quarry faces back toward a rounded core. Keeping vertices
+ // along the arris gives light a curved transition before it reaches a chip.
+ function hewnAshlar(exposed,phase=0){
+  const shape=new THREE.BoxGeometry(1,1,1,5,5,5);
+  const pos=shape.attributes.position, knots=[-.5,-.44,-.27,.18,.415,.5];
+  const knot=v=>knots[Math.round((v+.5)*5)];
+  const point=new THREE.Vector3(), core=new THREE.Vector3(), n=new THREE.Vector3();
+  const weld=new Map();
   for(let i=0;i<pos.count;i++){
-   const ax=Math.abs(norm.getX(i)),ay=Math.abs(norm.getY(i)),az=Math.abs(norm.getZ(i));
-   if(ay>=ax&&ay>=az)uv.push(pos.getX(i)+.5,pos.getZ(i)+.5);
-   else uv.push((ax>az?pos.getZ(i):pos.getX(i))+.5,pos.getY(i)+.5);
+   const x=knot(pos.getX(i)),y=knot(pos.getY(i)),z=knot(pos.getZ(i));
+   const key=[x,y,z].join(',');
+   if(!weld.has(key))weld.set(key,[]);
+   weld.get(key).push(i);
+   const bedding=.5+.5*Math.sin(x*5.8+y*2.7-z*4.6+phase);
+   const radius=(exposed?.15:.095)+.07*bedding;
+   const limit=.5-radius;
+   point.set(x,y,z);
+   core.copy(point).clampScalar(-limit,limit);
+   n.subVectors(point,core).normalize();
+   // A sloping flake has broken away near one end of the dressed face.
+   const failure=Math.max(0,Math.abs(x*.78+z*.56+y*.33)-.46);
+   const chip=(exposed?.28:.20)*failure;
+   const toolMarks=.010*(1+Math.sin(9*x+7*z+phase)*Math.cos(8*y-3*x));
+   point.copy(core).addScaledVector(n,radius-chip-toolMarks);
+   // Bedding fails in planes. An oblique break removes the crest on one
+   // shoulder and trails away across the long face into a shallow step.
+   const end=x*Math.cos(phase)+z*Math.sin(phase);
+   const bed=Math.max(0,end*.83+y*.94-z*.26-.55);
+   point.y-=bed*.38;
+   point.x-=Math.cos(phase)*bed*.12;
+   point.z-=Math.sin(phase)*bed*.12;
+   pos.setXYZ(i,point.x,point.y,point.z);
   }
-  shape.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  shape.computeVertexNormals();
+  const normals=shape.attributes.normal;
+  // Box UV islands have duplicate edge vertices. Share their normals so the
+  // two adjoining faces reflect the lantern across one continuous worn rim.
+  for(const ids of weld.values()){
+   if(ids.length<2)continue;
+   const mean=new THREE.Vector3();
+   for(const i of ids)mean.add(n.fromBufferAttribute(normals,i));
+   mean.normalize();
+   for(const i of ids)normals.setXYZ(i,mean.x,mean.y,mean.z);
+  }
   return shape;
  }
  const blockGeo=hewnAshlar(false);
@@ -57,7 +81,8 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));return geometry;
  }
  mineralPlanes(blockGeo);mineralPlanes(slabGeo);
- const brokenCapGeo=mineralPlanes(hewnAshlar(true),true);
+ const brokenCapGeo=mineralPlanes(hewnAshlar(true,1.92));
+ const waterlineGeo=mineralPlanes(hewnAshlar(false,2.84));
  // A dedicated seamless stone material avoids applying a scanned rock UV atlas to box faces.
  const texSize=256,pixels=new Uint8Array(texSize*texSize*4),height=new Float32Array(texSize*texSize),normals=new Uint8Array(texSize*texSize*4);
  const hash=(x,y)=>{let h=Math.imul(x+6173,374761393)^Math.imul(y+107,668265263);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;};
@@ -92,7 +117,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  const floodDatum={value:.8};
  for(const material of [stone,dampStone,floor]){
   material.userData.ruinPatina=true;
-  material.customProgramCacheKey=()=>material===floor?'courtyard-floor-2':'aged-ashlar-2';
+  material.customProgramCacheKey=()=>material===floor?'courtyard-floor-2':'aged-ashlar-3';
   material.onBeforeCompile=shader=>{
    shader.uniforms.ruinPatina={value:patina};
    shader.uniforms.floodDatum=floodDatum;
@@ -105,7 +130,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
     #endif
     ruinStonePoint=(modelMatrix*stoneVertex).xyz;
     #include <project_vertex>`);
-   shader.fragmentShader='uniform sampler2D ruinPatina; uniform float floodDatum; varying vec3 ruinStonePoint, blockPoint; varying float quarryOffset; float mineralHeight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   shader.fragmentShader='uniform sampler2D ruinPatina; uniform float floodDatum; varying vec3 ruinStonePoint, blockPoint; varying float quarryOffset; float mineralHeight, surfaceDamp;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     {
      vec3 p=ruinStonePoint;
@@ -154,11 +179,32 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      vec3 dryStone=diffuseColor.rgb*(.87+.29*sediment);
      diffuseColor.rgb=mix(dryStone,dryStone*vec3(.52,.63,.58),wet*(.43+.49*flecks.g));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.365,.27),salts*.43*(1.-abs(face.y)));
+     // Micropores and lime inclusions become visible where the weather has
+     // stripped the outer skin. Mip-filter the grain at a centimetre scale.
+     vec2 toolUV=mat2(.91,.416,-.416,.91)*bedding;
+     vec4 grit=texture2D(ruinPatina,toolUV*4.6);
+     float closeRead=1.-smoothstep(3.,11.,distance(cameraPosition,p));
+     vec3 halfSize=abs(blockPoint);
+     float secondAxis=max(min(halfSize.x,halfSize.y),min(halfSize.z,max(halfSize.x,halfSize.y)));
+     float shoulder=smoothstep(.40,.485,secondAxis);
+     float spall=shoulder*smoothstep(.37,.69,pits.g);
+     float pocket=smoothstep(.53,.76,grit.g+.18*(grit.b-.5));
+     float chalk=smoothstep(.59,.79,grit.b)*(.22+.78*spall);
+     vec3 dryGrain=diffuseColor.rgb*(1.-.22*pocket);
+     dryGrain=mix(dryGrain,vec3(.50,.46,.36),(.12*spall+.34*chalk)*(1.-wet*.78));
+     // Groove bottoms stay dark. Only the irregular lip catches mineral dust.
+     float arris=smoothstep(.475,.504,secondAxis)*smoothstep(.32,.66,pits.b);
+     dryGrain*=1.-.28*arris;
+     diffuseColor.rgb=mix(diffuseColor.rgb,dryGrain,closeRead);
+     mineralHeight+=closeRead*(.0018*chalk-.0032*pocket-.005*spall);
+     surfaceDamp=clamp(wet*.72+runoff*.32,0.,1.)*(.68+.32*pits.g);
      ${cloisterFresco(rooms.find(room=>room.chapter===2))}
      `}
 
     }`);
-   if(material!==floor)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   if(material!==floor)shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
+    '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.60,surfaceDamp);'
+   ).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);
     vec3 tangentX=cross(py,normal),tangentY=cross(normal,px);
     float determinant=dot(px,tangentX);
@@ -168,6 +214,24 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  }
  const moss=new THREE.MeshStandardMaterial({color:0x566c41,roughness:1,emissive:0x203221,emissiveIntensity:.09});
  const seam=new THREE.MeshStandardMaterial({color:0x51554b,roughness:1});
+ const mortar=new THREE.MeshStandardMaterial({color:0x8e8672,roughness:1});
+ mortar.customProgramCacheKey=()=> 'recessed-lime-mortar-1';
+ mortar.onBeforeCompile=shader=>{
+  shader.uniforms.ruinPatina={value:patina};
+  shader.vertexShader='varying vec3 mortarPosition;\n'+shader.vertexShader.replace('#include <project_vertex>',
+   '#include <project_vertex>\n mortarPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
+  shader.fragmentShader='uniform sampler2D ruinPatina; varying vec3 mortarPosition;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec3 pMortar=mortarPosition;
+   vec2 mortarUV=vec2(pMortar.x*.76+pMortar.z*.65,pMortar.y);
+   vec3 sand=texture2D(ruinPatina,mortarUV*3.8).rgb;
+   float oldWash=texture2D(ruinPatina,mortarUV*.43).g;
+   float lime=smoothstep(.52,.75,sand.b)*smoothstep(.28,.67,oldWash);
+   float soaked=(1.-smoothstep(.22,1.1,pMortar.y))*(.45+.55*oldWash);
+   diffuseColor.rgb*=mix(vec3(.50,.48,.42),vec3(1.3,1.25,1.14),lime);
+   diffuseColor.rgb*=1.-.38*soaked;
+  `);
+ };
  const ivyMap=typeof document!=='undefined'?new THREE.TextureLoader().load(canopyLeafURL):null;if(ivyMap)ivyMap.colorSpace=THREE.SRGBColorSpace;const ivy=new THREE.MeshStandardMaterial({map:ivyMap,color:0x789d65,alphaTest:.55,roughness:1,emissive:0x263923,emissiveIntensity:.025,side:THREE.DoubleSide});
  const blocks=[],wetBlocks=[],caps=[],floors=[],debris=[],mosses=[],vines=[],backings=[],occluders=[],exitDoors=[],shortcutDoors=[],shortcutRoute=[],creeperParts=[],sluiceScars=[],greatRootParts=[],fineRootParts=[],crackSoil=[],tuftPieces=[];
  const greatRootMaterial=barkMaterial?.clone()||new THREE.MeshStandardMaterial({color:0x63604b,roughness:1,normalMap:stoneMaterial?.normalMap||null});greatRootMaterial.roughness=.97;if(greatRootMaterial.normalMap)greatRootMaterial.normalScale.set(.62,.62);greatRootMaterial.userData.seasonSurface='bark';const soilMaterial=new THREE.MeshStandardMaterial({color:0x4c4f38,roughness:1});const crackGrassMaterial=new THREE.MeshStandardMaterial({color:0x788563,roughness:1,side:THREE.DoubleSide});crackGrassMaterial.userData.seasonSurface='foliage';
@@ -188,24 +252,40 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  let watermarkCount=0,watermarkSum=0;
  const place=(array,r,x,y,z,sx,sy,sz,a=0,tint=1)=>{const p=world(r,x,z);array.push(v(p.x,y,p.z,sx,sy,sz,yaw(r)+a,tint));};
  const exposedCore=[],gateWedges=[];
+ const wallRoots=makeJointGrowth(greatRootMaterial);
  // Solid base courses retain every collider's footprint, including rear and side walls.
  for(const w of walls){
   if(w.exitDoor||w.shortcutDoor)continue;
+  const dryStart=blocks.length,wetStart=wetBlocks.length;
   const hw=Math.max(.08,w.halfWidth??.5),hd=Math.max(.08,w.halfDepth??.5),alongX=hw>=hd;
   const length=(alongX?hw:hd)*2,thickness=(alongX?hd:hw)*2;
-  place(backings,w,0,.915,0,Math.max(.04,hw*2-.055),1.83,Math.max(.04,hd*2-.055),0,.94);
+  const outfall=w.id?.endsWith('-middle-pier');
+  const throatX=w.chapter%2===0?-.19:.17;
+  // Leave real depth for the old drain. The still-solid back of the pier
+  // stops daylight coming through what is only a niche, not a passage.
+  place(backings,w,0,.895,outfall?.22:0,Math.max(.04,hw*2-(alongX?.12:.22)),1.79,outfall?.43:Math.max(.04,hd*2-(alongX?.22:.12)),0,.72);
   const count=Math.max(1,Math.ceil(length/1.05)),pitch=length/count;
   for(let j=0;j<count;j++){
    const roll=rng(),oldCourt=w.chapter===1,courses=oldCourt?(roll<.33?3:roll<.72?4:6):(roll<.24?3:roll<.68?4:5),pos=-length/2+(j+.5)*pitch;
    const centerZ=(w.x-(rooms[0]?.x??0))*(rooms[0]?.dx??0)+(w.z-(rooms[0]?.z??0))*(rooms[0]?.dz??1),windowZ=w.id?.includes('right-wall')?[-1.3,5]:[-1.3,3.8];const windowVoid=oldCourt&&!alongX&&windowZ.some(z=>Math.abs(centerZ+pos-z)<.64);
    let actualCourses=0;for(let course=0;course<courses;course++){
     if(oldCourt&&course>=3&&(windowVoid||(j+course)%4===0))break;actualCourses++;
-    const thick=thickness*(1.005+rng()*.008),upperOffset=course>2?(rng()-.5)*.13:0;
+    const thick=thickness*(.975+rng()*.062),upperOffset=course>2?(rng()-.5)*.13:0;
     // Broken bond: slide alternate joints while keeping both wall ends and portal widths fixed.
     const joint=k=>k===0||k===count?k:k+(course%2?.40:-.055)+.11*Math.sin(k*2.31+course*.91);
     const begin=joint(j),end=joint(j+1),center=-length/2+(begin+end)*pitch*.5,span=(end-begin)*pitch;
-    const inset=course===0?.018:.025;
+    const inset=(course===0?.023:.034)+.010*Math.sin(j*3.12-course);
     place(course<2?wetBlocks:blocks,w,(alongX?center:0)+upperOffset,.30+course*.61,alongX?0:center,alongX?span-inset:thick,.59,alongX?thick:span-inset,(rng()-.5)*(course>2?.11:.009)+(Math.sin(center*78.31+course*4.58)>0?Math.PI:0),.84+rng()*.20);
+    if(outfall&&(course===1||course===2)){
+     const batch=course===1?wetBlocks:blocks,b=batch.at(-1);
+     const l=center-b.sx*.5,h=center+b.sx*.5,gapL=throatX-.42,gapR=throatX+.42;
+     if(h<=gapL||l>=gapR)continue;
+     batch.pop();
+     for(const [left,right,recess] of [[l,Math.min(gapL,h),false],[Math.max(gapL,l),Math.min(gapR,h),true],[Math.max(gapR,l),h,false]]){
+      if(right-left<.025)continue;
+      place(batch,w,(left+right)*.5,b.y,recess?.22:0,right-left,b.sy,recess?.45:b.sz,0,b.tint*(recess?.67:1));
+     }
+    }
    }
    if(oldCourt){watermarkCount++;watermarkSum+=.58+(.30+rng()*.4)*.5+(rng()-.5)*.02;}
    const top=actualCourses*.61;
@@ -223,20 +303,27 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
     }
    }
   }
+  const wallStones=[...wetBlocks.slice(wetStart),...blocks.slice(dryStart)];
+  cutRootSockets(w,wallStones);
+  wallRoots.plant(w,wallStones);
   // Tiny grounded rubble on the wall side, below the allowed low-step height.
   for(let j=0;j<3;j++){const pos=(rng()-.5)*length;place(debris,w,alongX?pos:hw+.22,.035,alongX?hd+.23:pos,.13+rng()*.25,.06,.13+rng()*.22,rng()*6.28,.8+rng()*.23);}
   // Actual curved creepers drape along a solid wall face, away from every portal.
   if(length>3.5){
    const start=(rng()-.5)*Math.max(.2,length-1.4),drop=1.1+rng()*.8,high=2.05+rng()*.45;
-   const points=[];
+   const replaced=wallStones.some(s=>s.fractures),points=[];
    for(let j=0;j<7;j++){
     const t=j/6,along=start+Math.sin(t*4.4)*.18,face=(alongX?hd:hw)+.035;
     const p=world(w,alongX?along:face,alongX?face:along);points.push(new THREE.Vector3(p.x,high-drop*t,p.z));
-    if(j%2===0)place(vines,w,alongX?along:face,high-drop*t,alongX?face:along,.17,.23,.027,(alongX?0:Math.PI/2)+t*.4,.78+rng()*.3);
+    if(j%2===0){
+     const tint=.78+rng()*.3;
+     if(!replaced)place(vines,w,alongX?along:face,high-drop*t,alongX?face:along,.17,.23,.027,(alongX?0:Math.PI/2)+t*.4,tint);
+    }
    }
-   creeperParts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),12,.022,4,false));
+   if(!replaced)creeperParts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),12,.022,4,false));
   }
  }
+ wallRoots.finish(group);
  // Window voids and broken buttresses rise out of the surviving wall footprints.
  // Their bottoms stay above the solid collision base; no new walkable aperture is implied.
  const firstRoom=rooms[0];if(firstRoom){
@@ -290,6 +377,33 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  function extrudedShape(points,depth=.65,bevel=.055){const shape=new THREE.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:bevel,bevelThickness:bevel*.82,curveSegments:8});}
  function heroPlace(r,geo,x,y,z,angle=0){const p=world(r,x,z),matrix=new THREE.Matrix4(),q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw(r),0));matrix.compose(new THREE.Vector3(p.x,y,p.z),q,new THREE.Vector3(1,1,1));if(angle){const rot=new THREE.Matrix4().makeRotationZ(angle);geo.applyMatrix4(rot);}geo.applyMatrix4(matrix);heroParts.push(geo);heroElements++;}
  function ringWedge(inner,outer,a0,a1,depth){const shape=new THREE.Shape();shape.absarc(0,0,outer,a0,a1,false);shape.lineTo(Math.cos(a1)*inner,Math.sin(a1)*inner);shape.absarc(0,0,inner,a1,a0,true);shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.045,bevelThickness:.04,curveSegments:5});}
+ // The builders ran water out through the central pier. A short horseshoe
+ // vault shelters a hollow channel; its open mouth faces the approaching path.
+ for(const room of rooms){
+  const x=room.chapter%2===0?-.19:.17, front=room.frontZ??-5.5;
+  const segments=7, spring=1.32, r=.37;
+  for(let i=0;i<segments;i++){
+   const a=i*Math.PI/segments+.012,b=(i+1)*Math.PI/segments-.012;
+   const crown=i===3, chipped=i===(room.chapter+1)%segments;
+   const outer=crown?.61:chipped?.49:.55;
+   heroPlace(room,ringWedge(r,outer,a,b,.48),x,spring,front-.57-(crown?.055:0));
+  }
+  for(const sign of [-1,1]){
+   // Jambs end against the springers and leave the dark reveal exposed.
+   const points=[[.37,.58],[.56,.58],[.52,1.32],[.37,1.32]].map(([u,v])=>[u*sign,v]);
+   heroPlace(room,extrudedShape(points,.46,.018),x,0,front-.55);
+  }
+  // A concave stone trough made from a half annulus leaves a hollow lip.
+  const lip=ringWedge(.266,.358,Math.PI,Math.PI*2,.71);
+  lip.rotateX(-.075);
+  heroPlace(room,lip,x,1.03,front-.77);
+  const bracket=[[-.20,.79],[.19,.79],[.12,.55],[0,.49],[-.13,.58]];
+  heroPlace(room,extrudedShape(bracket,.31,.018),x,0,front-.62);
+  for(let i=0;i<5;i++){
+   const side=room.chapter%2===0?-1:1;
+   place(mosses,room,x+side*(.42+i*.042),spring+.12-i*.087,front-.57,.11,.045,.09,.28*i,.72+i*.035);
+  }
+ }
  for(const w of gateWedges){
   const polar=(r,a)=>[Math.cos(a)*r,Math.sin(a)*r],mid=(w.start+w.end)/2;
   // A clipped outer arris breaks the silhouette without rounding the bed joints.
@@ -554,8 +668,17 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
 
  }
  function makeBatch(geo,mat,items,name){if(!items.length)return;const mesh=new THREE.InstancedMesh(geo,mat,items.length);mesh.name=name;const dummy=new THREE.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set(p.sx,p.sy,p.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);const mineral=name==='Waterline masonry'||name==='Stone masonry'||name==='Broken upper courses'||name==='Grounded small debris';const swatches=[0xd7d9cd,0xb9cbc5,0xd2d3cd,0xc2c9b9,0xaebcaf];const tone=mineral?new THREE.Color(swatches[i%swatches.length]).multiplyScalar(p.tint):new THREE.Color().setScalar(p.tint);mesh.setColorAt(i,tone);});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=name==='Stone masonry'||name==='Broken upper courses'||name==='Exposed rubble hearting';mesh.receiveShadow=true;mesh.frustumCulled=false;group.add(mesh);if(['Solid masonry backing','Waterline masonry','Stone masonry','Broken upper courses','Exposed rubble hearting'].includes(name))occluders.push(mesh);return mesh;}
+ const splitFaces=Array.from({length:4},(_,i)=>mineralPlanes(spalledBlock(i)));
+ function batchCourses(base,material,items,name){
+  makeBatch(base,material,items.filter(s=>!s.spall),name);
+  splitFaces.forEach((geometry,i)=>{
+   const facing=items.filter(s=>s.spall?.variant===i).map(s=>({...s,...s.spall}));
+   makeBatch(geometry,material,facing,name);
+  });
+ }
+ plantRubblePockets({rooms,world,yaw,debris,stone,makeBatch});
  makeBatch(rubbleStone(),stone,exposedCore,'Exposed rubble hearting');
- makeBatch(slabGeo,seam,backings,'Solid masonry backing');makeBatch(blockGeo,dampStone,wetBlocks,'Waterline masonry');makeBatch(blockGeo,stone,blocks,'Stone masonry');makeBatch(brokenCapGeo,stone,caps,'Broken upper courses');makeBatch(slabGeo,floor,floors,'Courtyard paving');makeBatch(blockGeo,stone,debris,'Grounded small debris');makeBatch(blockGeo,stone,canalCurbs,'Ancient watercourse curbs');const mossPatchGeo=new THREE.IcosahedronGeometry(1,1);const mp=mossPatchGeo.attributes.position;for(let i=0;i<mp.count;i++){const x=mp.getX(i),y=mp.getY(i),z=mp.getZ(i),irregular=1+.16*Math.sin(x*11+z*7);mp.setXYZ(i,x*irregular*.52,y*.5,z*irregular*.52);}mossPatchGeo.computeVertexNormals();makeBatch(mossPatchGeo,moss,mosses,'Moss seams and cap growth');// Folded three-lobed ivy leaves, with petioles, air between blades and irregular branching.
+ makeBatch(slabGeo,mortar,backings,'Solid masonry backing');batchCourses(waterlineGeo,dampStone,wetBlocks,'Waterline masonry');batchCourses(blockGeo,stone,blocks,'Stone masonry');makeBatch(brokenCapGeo,stone,caps,'Broken upper courses');makeBatch(slabGeo,floor,floors,'Courtyard paving');makeBatch(blockGeo,stone,debris,'Grounded small debris');makeBatch(blockGeo,stone,canalCurbs,'Ancient watercourse curbs');const mossPatchGeo=new THREE.IcosahedronGeometry(1,1);const mp=mossPatchGeo.attributes.position;for(let i=0;i<mp.count;i++){const x=mp.getX(i),y=mp.getY(i),z=mp.getZ(i),irregular=1+.16*Math.sin(x*11+z*7);mp.setXYZ(i,x*irregular*.52,y*.5,z*irregular*.52);}mossPatchGeo.computeVertexNormals();makeBatch(mossPatchGeo,moss,mosses,'Moss seams and cap growth');// Folded three-lobed ivy leaves, with petioles, air between blades and irregular branching.
  const ivyPositions=[],ivyColors=[],outline=[[0,.67],[-.36,.43],[-.83,.16],[-.42,-.08],[-.39,-.49],[0,-1],[.42,-.47],[.45,-.05],[.85,.20],[.34,.45]];
  for(let i=0;i<outline.length;i++){const a=outline[i],b=outline[(i+1)%outline.length],shade=i<5?.79:.96;ivyPositions.push(0,-.02,.15,a[0],a[1],0,b[0],b[1],0);ivyColors.push(1.10,1.10,1.10,shade,shade,shade,shade*.97,shade*.97,shade*.97);}const ivyLeafGeometry=new THREE.BufferGeometry();ivyLeafGeometry.setAttribute('position',new THREE.Float32BufferAttribute(ivyPositions,3));ivyLeafGeometry.setAttribute('color',new THREE.Float32BufferAttribute(ivyColors,3));ivyLeafGeometry.computeVertexNormals();
  const actualIvyMaterial=new THREE.MeshStandardMaterial({color:0x66815b,vertexColors:true,roughness:1,side:THREE.DoubleSide});actualIvyMaterial.userData.seasonSurface='foliage';const irregularLeaves=[],petioleParts=[];let previousAnchor=null;

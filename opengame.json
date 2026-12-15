@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opengame.io/schema/opengame.json",
+  "title": "The Fifth Season",
+  "tagline": "auto",
+  "description": "Carry a lantern that changes the seasons wherever its light falls. Discover the keeper's letters, open the ruined waterworks, and bring the forest's oldest tree back to life.",
+  "genre": "action-adventure",
+  "kind": "game",
+  "build": {
+    "command": "npm run build",
+    "output": "dist"
+  },
+  "controls": "auto",
+  "players": {
+    "mode": "single"
+  }
+}

@@ -98,3 +98,16 @@ Forest foliage revision. Original layered canopy sprays, tapered fir needles and
 Branch study. Kelly and OpenAI Codex developed the connected deciduous shoots, tapered fir boughs and simplified background crowns for this forest.
 
 Kelly and OpenAI Codex created the fitted arch stones, oak lift gates, hydraulic fittings, dressed lectern stones and letter-page detailing. The stone stands reuse the game's temple stone surface, and the copper samples share the keeper's repair material.
+
+Forest floor and creek. The wood sorrel's painted vein pattern, folded leaflets, dry leaf litter, granular frost and stream ice were made for this game with OpenAI Codex. The soil uses the existing ground scan at two scales.
+
+Bank gravel, exposed root shoulders, raised forest soil and the weathering on the ruin masonry were developed for Kelly's game with OpenAI Codex. The roots and stonework reuse the project's existing surface materials.
+
+Forest and ruin close-ups. Kelly's web edition uses original rounded trunk geometry, procedural bark relief, worn courtyard stone profiles and recessed stone joints developed with OpenAI Codex.
+
+Woodland wind and waterkeepers' courts. The folded woodland plants, wind animation and recessed stone outfalls are original work developed with OpenAI Codex. Environment design reading:
+
+- Sucker Punch, “How stunning visual effects bring Ghost of Tsushima to life” (coordinated wind direction and layers of gusts): https://blog.playstation.com/2021/01/12/how-stunning-visual-effects-bring-ghost-of-tsushima-to-life/
+- PlayStation, “Uncharted: The Lost Legacy New Gameplay Video, Hands-on Details” (structures visible across the Western Ghats landscape): https://blog.playstation.com/?p=193212
+
+Reclaimed courts. The masonry-root strands, lobed ivy and rubble-pocket grasses and ferns were created for this game with OpenAI Codex. Environmental references included Naughty Dog's discussion of nature reclaiming built spaces in The Last of Us (https://blog.playstation.com/?p=375106) and the varied settings of Horizon Forbidden West's Relic Ruins in Daniel Wewerinke's GDC presentation (https://media.gdcvault.com/gdc2024/Slides/GDC%2Bslide%2Bpresentations/Wewerinke_Daniel_CreatingEnvironmentalPuzzles.pdf).

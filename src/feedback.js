@@ -185,5 +185,10 @@ export function createGameFeedback(){
   tone(660,.029,.38,.14,'sine',-.25);
   tone(988,.021,.48,.29,'sine',.30);
  }
- return {seedRelease,pipeCall,knockBack,unlock,sync,step,season,lantern,landmark,mechanism,waterRelease,gardenBell,ruinMovement,heartwoodGrowth,status};
+ function fireflyNote(hit){
+  if(!usable())return;
+  tone([0,523,659,784][hit],.045,.46,.01);
+  if(hit===3)tone(1046,.035,.72,.14);
+ }
+ return {fireflyNote,seedRelease,pipeCall,knockBack,unlock,sync,step,season,lantern,landmark,mechanism,waterRelease,gardenBell,ruinMovement,heartwoodGrowth,status};
 }

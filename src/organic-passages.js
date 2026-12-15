@@ -36,15 +36,32 @@ function leafMap(){
  for(let i=0;i<11;i++){const y=15+i*23;x.beginPath();x.moveTo(64,y);x.lineTo(5,y+30);x.moveTo(64,y);x.lineTo(123,y+30);x.stroke();}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
-function soilPatch(rng){
+function soilPatch(rng,groundMaterial){
  const s=new THREE.Shape();for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,r=1+(rng()-.5)*.12,x=Math.cos(a)*4.5*r,y=Math.sin(a)*1.0*r;i?s.lineTo(x,y):s.moveTo(x,y);}
  const g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);
- const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),gradient=x.createRadialGradient(64,64,12,64,64,64);gradient.addColorStop(0,'#191e18');gradient.addColorStop(.6,'#30352a');gradient.addColorStop(1,'#64634a');x.fillStyle=gradient;x.fillRect(0,0,128,128);
- const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
- const uv=g.attributes.uv,p=g.attributes.position;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/9+.5,p.getZ(i)/2+.5);
- const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:tex,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));mesh.position.y=.023;return mesh;
+ // Humus is deepest at the root and breaks into thin pockets at its margins.
+ const c=document.createElement('canvas');c.width=256;c.height=96;
+ const ctx=c.getContext('2d'),mask=ctx.createImageData(c.width,c.height);
+ for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){
+  const u=(i+.5)/c.width*2-1,v=(j+.5)/c.height*2-1;
+  const fringe=.11*Math.sin(19*u+5*v)+.07*Math.sin(38*u-9*v);
+  const thick=1-THREE.MathUtils.smoothstep(Math.hypot(u,v)+fringe,.18,.86);
+  const index=4*(j*c.width+i),shade=255*thick;
+  mask.data.set([shade,shade,shade,255],index);
+ }
+ ctx.putImageData(mask,0,0);
+ const alphaMap=new THREE.CanvasTexture(c);alphaMap.channel=1;
+ const uv=g.attributes.uv,p=g.attributes.position,maskUV=uv.clone();g.setAttribute('uv1',maskUV);
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getZ(i);
+  maskUV.setXY(i,x/9+.5,z/2+.5);uv.setXY(i,x/250+.5,-z/320+.5);
+ }
+ const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:groundMaterial?.map,alphaMap,
+  color:0x9f876d,opacity:.83,transparent:true,depthWrite:false,roughness:1,
+  side:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:-2}));
+ mesh.receiveShadow=true;mesh.position.y=.023;return mesh;
 }
-export function createOrganicPassage(kind,{barkMaterial,rng}){
+export function createOrganicPassage(kind,{barkMaterial,groundMaterial,rng}){
  const group=new THREE.Group(),plants=[],roots=[],leaves=[],dummy=new THREE.Object3D();
  const bark=barkMaterial.clone();bark.color.setHex(0xbdb9a4);bark.roughness=.97;bark.vertexColors=true;bark.normalScale?.set(.65,.65);for(const name of ['map','normalMap','roughnessMap'])if(bark[name]){bark[name]=bark[name].clone();bark[name].wrapS=bark[name].wrapT=THREE.RepeatWrapping;bark[name].needsUpdate=true;}
  const stemsMaterial=bark.clone(),leafMaterial=new THREE.MeshStandardMaterial({map:leafMap(),color:0x99aa69,roughness:.93,side:THREE.DoubleSide});
@@ -71,7 +88,7 @@ export function createOrganicPassage(kind,{barkMaterial,rng}){
    const geo=mergeGeometries(geometries,false);geometries.forEach(g=>g.dispose());const mesh=new THREE.Mesh(geo,stemsMaterial);mesh.castShadow=true;mesh.receiveShadow=true;plant.add(mesh);
   }
  }else{
-  group.add(soilPatch(rng));
+  group.add(soilPatch(rng,groundMaterial));
   for(let i=0;i<16;i++){
    const reverse=i%2?-1:1,x=-4.0+rng()*8,span=2.4+rng()*.9;
    const pts=[V(x,-.03,-reverse*(1.4+rng()*.5)),V(x+(rng()-.5)*.75,.08+rng()*.16,-reverse*.55),V(x+(rng()-.5)*1.1,.12+rng()*.14,reverse*.40),V(x+(rng()-.5)*1.3,.03,reverse*(span-1.5))];
@@ -105,16 +122,25 @@ export function createOrganicPassage(kind,{barkMaterial,rng}){
  const stats=Object.freeze({kind,woodBranches:branchCount,leafCount:leaves.length,tapered:true,scannedBark:true,mergedPlantMeshes:plants.length,rootSegments:roots.length,rectangularBase:false,wholeGroupSquash:false});
  function update(season,open,dt,memoryStage=0){
   const target=open?1:0,drop=season>=2?1:0;
+  const newShoots=lastSeason>=2&&season<2;
+  const firstFrame=initial;
+  if(newShoots)fall=0;
   if(initial){openness=target;fall=drop;leafMaterial.color.setHex(colors[season]);bark.color.setHex(woodColors[season]);stemsMaterial.color.copy(bark.color);initial=false;}
   openness=THREE.MathUtils.damp(openness,target,4,dt);fall=THREE.MathUtils.damp(fall,drop,2.7,dt);
   tint.setHex(colors[season]);leafMaterial.color.lerp(tint,1-Math.exp(-dt*2.4));woodTint.setHex(woodColors[season]);bark.color.lerp(woodTint,1-Math.exp(-dt*2));stemsMaterial.color.copy(bark.color);
   plants.forEach(p=>{p.group.rotation.x=p.lean*openness;p.group.rotation.z=p.twist*openness;p.group.updateMatrix();});
   if(leafMesh){leaves.forEach((l,i)=>{
-   const growing=season===0||season===1;const shed=growing||season===2&&l.seed>.84?0:THREE.MathUtils.smoothstep(fall,l.seed*.4,.4+l.seed*.4);pos.copy(l.position).applyMatrix4(l.plant.matrix);
+   const growing=season<2,heldLeaf=season===2&&l.seed>.84;
+   const shed=growing||heldLeaf?0:THREE.MathUtils.smoothstep(fall,l.seed*.4,.4+l.seed*.4);
+   const leafSize=season===0?(l.seed<.65?.47:.09):season===1?1.16:season===2?.82:.06;
+   if(firstFrame)l.scale=leafSize;
+   if(newShoots)l.scale=.035;
+   l.scale=THREE.MathUtils.damp(l.scale,leafSize,3.1,dt);
+   pos.copy(l.position).applyMatrix4(l.plant.matrix);
    if(shed>0){pos.y=THREE.MathUtils.lerp(pos.y,.035,shed);pos.x+=Math.sin(l.angle)*shed*.36;pos.z+=Math.cos(l.angle)*shed*.42;}
-   dummy.position.copy(pos);dummy.rotation.set(shed>.95?Math.PI/2:l.tilt+shed*1.4,l.angle+shed*.7,shed*.6);dummy.scale.setScalar(l.size*(growing?Math.max(.03,1-fall):season===3&&shed>.95?.45:1));dummy.updateMatrix();leafMesh.setMatrixAt(i,dummy.matrix);
+   dummy.position.copy(pos);dummy.rotation.set(shed>.95?Math.PI/2:l.tilt+shed*1.4,l.angle+shed*.7,shed*.6);dummy.scale.setScalar(l.size*l.scale);dummy.updateMatrix();leafMesh.setMatrixAt(i,dummy.matrix);
   });leafMesh.instanceMatrix.needsUpdate=true;}
-  const growth=kind==='memory-roots'&&!open?.12+memoryStage*.23:.12+openness*.88;
+  const growth=kind==='memory-roots'&&!open?Math.min(1,.12+memoryStage*.22):.12+openness*.88;
   rootGrowth.value=growth;
   lastSeason=season;
   return {growth:Math.round(growth*1000)/1000,openness:Math.round(openness*1000)/1000,leafFall:Math.round(fall*1000)/1000,season:lastSeason};

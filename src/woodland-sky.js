@@ -40,6 +40,13 @@ export function createWoodlandSky() {
     fragmentShader: `
       varying vec3 bearing;
       uniform sampler2D forestEdge;
+      float skyNoise(vec2 p) {
+        vec2 cell=floor(p), f=fract(p);
+        f=f*f*(3.-2.*f);
+        vec4 corners=dot(cell,vec2(127.1,311.7))+vec4(0.,127.1,311.7,438.8);
+        vec4 values=fract(sin(corners)*4375.5);
+        return mix(mix(values.x,values.y,f.x),mix(values.z,values.w,f.x),f.y);
+      }
       float ridge(vec2 p, float shift) {
         return .075 + .050*sin(4.*p.x+shift) + .035*cos(7.*p.y-shift)
           + .018*sin(18.*p.x+9.*p.y+shift) + .007*cos(39.*p.y+shift);
@@ -49,8 +56,11 @@ export function createWoodlandSky() {
         vec2 az=normalize(d.xz+vec2(.00001));
         float elevation=d.y;
         vec3 sky=mix(vec3(.76,.84,.73),vec3(.22,.56,.75),smoothstep(.02,.67,elevation));
-        float cloud=.34+.045*sin(5.*az.x)+.035*cos(9.*az.y)+.015*sin(25.*az.x);
-        sky=mix(sky,vec3(.92,.92,.78),.48*(1.-smoothstep(.013,.063,abs(elevation-cloud))));
+        vec2 cloudPlane=d.xz/(.28+max(elevation,0.))*vec2(3.4,5.2);
+        float vapour=.61*skyNoise(cloudPlane)+.27*skyNoise(cloudPlane*2.3)+.12*skyNoise(cloudPlane*5.2);
+        float sunward=max(0.,dot(d,normalize(vec3(-47.,42.,-24.))));
+        sky=mix(sky,vec3(.91,.90,.80),smoothstep(.46,.76,vapour)*.64);
+        sky+=vec3(.31,.21,.09)*pow(sunward,12.);
         float farRidge=ridge(az,2.7)+.085;
         float nearRidge=ridge(az,.3);
         vec2 treeHeight=texture2D(forestEdge,vec2(atan(az.y,az.x)*.15915494+.5,.5)).rg;

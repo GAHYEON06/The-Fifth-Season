@@ -6,3 +6,4 @@ tools/audio/deps/
 tools/audio/*.wav
 tools/audio/*.mp3
 tools/audio/*_old.mp4
+.opengame/

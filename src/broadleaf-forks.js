@@ -6,16 +6,19 @@ export function broadleafForks(leafSource,trunkSource,random,distant=false){
  const crown=leafSource.attributes.position,trunk=trunkSource.attributes.position;
  leafSource.computeBoundingBox();
  const size=leafSource.boundingBox.getSize(new THREE.Vector3()),span=Math.max(size.y,size.x);
- const wood=[],indices=[],buds=[];
- function limb(points,radii){
-  const base=wood.length/3,sides=distant?3:4;
+ const wood=[],indices=[],buds=[],uv=[];
+ function limb(points,radii,sides=distant?4:7){
+  const base=wood.length/3,stride=sides+1;
+  let length=0;
   points.forEach((p,i)=>{
+   if(i)length+=p.distanceTo(points[i-1]);
    const tangent=points[Math.min(i+1,points.length-1)].clone().sub(points[Math.max(0,i-1)]).normalize();
    const right=new THREE.Vector3(-tangent.z,0,tangent.x).normalize(),up=new THREE.Vector3().crossVectors(tangent,right);
-   for(let j=0;j<sides;j++){
+   for(let j=0;j<=sides;j++){
     const a=j*Math.PI*2/sides,v=p.clone().addScaledVector(right,radii[i]*Math.cos(a)).addScaledVector(up,radii[i]*Math.sin(a));
     wood.push(v.x,v.y,v.z);
-    if(i){const n=base+(i-1)*sides+j,k=base+(i-1)*sides+(j+1)%sides;indices.push(n,k,n+sides,k,k+sides,n+sides);}
+    uv.push(j/sides,length/(Math.max(.035,radii[0])*7));
+    if(i&&j<sides){const n=base+(i-1)*stride+j,k=n+1;indices.push(n,k,n+stride,k,k+stride,n+stride);}
    }
   });
  }
@@ -34,7 +37,10 @@ export function broadleafForks(leafSource,trunkSource,random,distant=false){
   return center;
  }
  const foot=sliceCenter(.025,.035),mid=sliceCenter(.43,.055),top=sliceCenter(.77,.08);
- limb([foot,mid,top],[height*.032,height*.029,height*.011]);
+ // The scan already carries the lower bole. Start the added leader inside
+ // the trunk below the first living bough so its base never protrudes at eye height.
+ const join=foot.clone().lerp(mid,(.20-.025)/(.43-.025));
+ limb([join,mid,top],[height*.009,height*.024,height*.011],distant?9:18);
  for(let b=0;b<(distant?8:20);b++){
   const end=new THREE.Vector3().fromBufferAttribute(crown,Math.floor(random()*crown.count));
   const fraction=THREE.MathUtils.clamp((end.y-foot.y)/height-.20,.26,.72);
@@ -65,6 +71,6 @@ export function broadleafForks(leafSource,trunkSource,random,distant=false){
    }
   }
  }
- const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(wood,3));geometry.setIndex(indices);geometry.computeVertexNormals();
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(wood,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();
  return {geometry,buds};
 }

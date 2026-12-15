@@ -1,47 +1,103 @@
-const test=require('node:test'),assert=require('node:assert/strict');const {pathToFileURL}=require('node:url');const path=require('node:path');
-const api=import(pathToFileURL(path.join(__dirname,'../src/core.js')).href);
-const at=(g,p)=>{g.state.position={x:p.x,z:p.z};g.state.safe={...g.state.position};};
-const cast=(g,id,season)=>{g.chooseSeason(season);return g.applySeason(id);};
-test('intake is one Spring lesson; unrelated and wrong light cannot open it',async()=>{
- const m=await api,g=new m.GameCore();g.state.chapter=1;cast(g,'ch1-node1',2);assert.equal(g.isChapterSolved(),false);cast(g,'ch1-node0',1);assert.equal(g.isObstacleOpen('ch1-node0'),false);
- assert.equal(cast(g,'ch1-node0',0).mechanicAdvanced,true);assert.equal(g.getChapterMechanic().step,1);assert.equal(g.isChapterSolved(),true);assert.equal(g.isObstacleOpen('ch1-node1'),true);
+const test=require('node:test'),assert=require('node:assert/strict');
+const api=import('../src/core.js');
+const {turnTo,solveChapter}=require('./mechanic-helper.cjs');
+const cast=(g,id,season)=>{turnTo(g,season);return g.applySeason(id);};
+
+test('only clockwise single steps are accepted and spring wraps normally',async()=>{
+ const {GameCore}=await api,g=new GameCore();
+ for(const wrong of [0,2,3,-1,NaN])assert.equal(g.chooseSeason(wrong).type,'noop');
+ assert.equal(g.state.season,0);
+ g.toggleLantern();
+ assert.equal(g.chooseSeason(1).season,1);
+ assert.equal(g.chooseSeason(0).type,'noop');
+ assert.equal(g.advanceSeason().season,2);assert.equal(g.advanceSeason().season,3);
+ const reload=GameCore.load(g.save());assert.deepEqual(reload.advanceSeason(),{type:'selected',season:0});
+ assert.equal(reload.applySeason('flora',reload.state.position).reason,'lantern-off');
+ assert.equal(reload.state.age,undefined);
+ reload.setPaused(true);assert.equal(reload.advanceSeason().type,'noop');
 });
-test('balanced channels require two simultaneous states and ignore unrelated illumination',async()=>{
- const m=await api,g=new m.GameCore();g.state.chapter=2;cast(g,'ch2-node0',1);assert.equal(g.isChapterSolved(),false);cast(g,'ch2-node1',0);assert.equal(g.isChapterSolved(),true);
- cast(g,'ch2-node2',1);assert.equal(g.isChapterSolved(),true);assert.equal(g.getChapterMechanic().step,2);
- cast(g,'ch2-node0',3);assert.equal(g.isChapterSolved(),false);assert.equal(g.isObstacleOpen('ch2-node1'),false);cast(g,'ch2-node0',1);assert.equal(g.isChapterSolved(),true);
-});
-test('briar prescribed order latches each step; repeated and incidental casts cannot erase it',async()=>{
- const m=await api,g=new m.GameCore();g.state.chapter=3;cast(g,'ch3-node1',3);assert.equal(g.getChapterMechanic().step,0);
- for(const [id,season,step]of [['ch3-node0',2,1],['ch3-node1',3,2],['ch3-node0',0,3]]){
-  cast(g,id,season);assert.equal(g.getChapterMechanic().step,step);
-  for(let i=0;i<5;i++)cast(g,id,season);assert.equal(g.getChapterMechanic().step,step,'steady beam is idempotent');
-  if(step<3){cast(g,'ch3-node2',1);assert.equal(g.getChapterMechanic().step,step);const wrong=id==='ch3-node0'?1:0;cast(g,id,wrong);assert.equal(g.getChapterMechanic().step,step);}
+
+test('spring, summer, autumn and winter each open the next courtyard on one forward pass',async()=>{
+ const m=await api,g=new m.GameCore();
+ const required=[];
+ for(let ch=1;ch<=4;ch++){
+  g.state.chapter=ch;const n=g.getMechanicTarget();required.push(g.getRequiredSeason(n.id));
+  assert.equal(g.isChapterSolved(),false);
+  solveChapter(m,g,ch);assert.equal(g.isChapterSolved(),true);
+  assert.equal(g.getMechanicTarget(),null);assert.equal(g.getCompletion(),1);
+  if(ch<=3){g.advanceSeason();g.applySeason(n.id);assert.equal(g.isChapterSolved(),true);}
  }
- assert.equal(g.isChapterSolved(),true);assert.equal(g.isObstacleOpen('ch3-node0'),true);assert.equal(g.state.nodeSeasons['ch3-node0'],0);
+ assert.deepEqual(required,[0,0,2,3]);
 });
-test('cistern demands a real frozen outside-to-inside crossing and an inside Summer cast, even if prepainted',async()=>{
- const m=await api,g=new m.GameCore();g.state.chapter=4;const r=m.RUIN_ROOMS[3];at(g,m.ruinLocalPoint(r,-2.6,-7));
- cast(g,'ch4-node1',1);cast(g,'ch4-node0',3);assert.equal(g.isChapterSolved(),false);assert.equal(g.guidance().stage,'cross-ice');
- const target=m.ruinLocalPoint(r,-2.6,-3.5);assert.equal(g.tryMove(target.x,target.z).type,'moved');assert.equal(g.state.chapterMechanics.frostCrossed,true);assert.equal(g.isChapterSolved(),false);assert.equal(g.guidance().requiredKey,2);
- const age=g.state.age,event=cast(g,'ch4-node1',1);assert.equal(event.sameSeason,true);assert.equal(event.mechanicAdvanced,true);assert.equal(g.state.age,age);assert.equal(g.isChapterSolved(),true);
- const fake=new m.GameCore();fake.state.chapter=4;at(fake,m.CHAPTERS[4]);cast(fake,'ch4-node0',3);fake.tryMove(fake.state.position.x+.1,fake.state.position.z);cast(fake,'ch4-node1',1);assert.equal(fake.isChapterSolved(),false,'being placed inside never counts as crossing');
+
+test('only the summer root lifts the sluice and only the autumn briar releases the catch',async()=>{
+ const m=await api,g=new m.GameCore();
+ g.state.chapter=2;cast(g,'ch2-node0',0);assert.equal(g.isChapterSolved(),false);
+ cast(g,'ch2-node1',3);assert.equal(g.isChapterSolved(),false);
+ cast(g,'ch2-node1',1);assert.equal(g.isChapterSolved(),true);
+ g.state.chapter=3;cast(g,'ch3-node1',3);assert.equal(g.isChapterSolved(),false);
+ cast(g,'ch3-node0',2);assert.equal(g.isChapterSolved(),false);g.toggleLantern();assert.equal(g.isChapterSolved(),true);g.toggleLantern();
+ assert.equal(g.applySeason('ch3-node0').reason,'same-season');
 });
-test('archive opens for memory but needs four simultaneous roots before its letter',async()=>{
+
+test('frozen threshold requires actual travel across winter water and blocks a later thaw',async()=>{
+ const m=await api,g=new m.GameCore();g.state.chapter=4;
+ const r=m.RUIN_ROOMS[3],outside=m.ruinLocalPoint(r,-2.6,-7),inside=m.ruinLocalPoint(r,-2.6,-3.5);
+ g.state.position=outside;g.state.safe={...outside};
+ assert.equal(g.tryMove(inside.x,inside.z).reason,'obstacle');
+ cast(g,'ch4-node0',3);assert.equal(g.isChapterSolved(),false);
+ assert.equal(g.tryMove(inside.x,inside.z).type,'moved');assert.equal(g.isChapterSolved(),true);
+ assert.equal(g.guidance().stage,'letter');cast(g,'ch4-node0',0);
+ assert.equal(g.isObstacleOpen('ch4-node0'),false);assert.equal(g.isChapterSolved(),true);
+});
+
+test('one archive tree records all four seasons; missed stages wait, surrounding grafts are optional',async()=>{
  const m=await api,g=new m.GameCore();g.state.chapter=5;
- for(const season of [0,1,2])cast(g,'ch5-node0',season);assert.equal(g.isObstacleOpen('ch5-node0'),true);assert.equal(g.isChapterSolved(),false);assert.equal(g.getChapterMechanic().step,3);
- at(g,m.CHAPTERS[5]);assert.equal(g.guidance().stage,'mechanism');
- for(let i=1;i<=4;i++)cast(g,`ch5-node${i}`,i-1);assert.equal(g.isChapterSolved(),true);assert.equal(g.getChapterMechanic().step,7);assert.equal(g.guidance().stage,'letter');
- cast(g,'ch5-node3',0);assert.equal(g.isChapterSolved(),false);assert.equal(g.isObstacleOpen('ch5-node0'),true);assert.equal(g.guidance().requiredKey,3);
+ cast(g,'ch5-node4',3);assert.equal(g.isChapterSolved(),false);
+ for(const [season,step] of [[0,1],[2,1],[1,2],[2,3],[3,4]]){
+  cast(g,'ch5-node0',season);assert.equal(g.getChapterMechanic().step,step);
+  assert.equal(g.applySeason('ch5-node0').reason,'same-season');
+ }
+ assert.equal(g.isChapterSolved(),true);
+ const loaded=m.GameCore.load(g.save());assert.equal(loaded.isChapterSolved(),true);
+ assert.equal(loaded.state.sequence['ch5-node0'],4);
 });
-test('legacy inside letters and old partial memory survive migration; new same-season casts never trap',async()=>{
- const m=await api,old=new m.GameCore().toJSON();delete old.mechanicVersion;delete old.chapterMechanics;old.chapter=2;old.position={x:m.CHAPTERS[2].x,z:m.CHAPTERS[2].z};old.safe={...old.position};old.nodeSeasons['ch2-node0']=1;old.age=34;old.batteryItems=5;
- const loaded=m.GameCore.load(old);assert.equal(loaded.isChapterSolved(),true);assert.equal(loaded.guidance().stage,'letter');assert.equal(loaded.interact().type,'chapter-complete');assert.equal(loaded.state.age,34);assert.equal(loaded.state.batteryItems,6);
- const partial=new m.GameCore().toJSON();delete partial.mechanicVersion;partial.chapter=5;partial.position=m.ruinEntryPoint(5);partial.safe={...partial.position};partial.sequence['ch5-node0']=2;partial.nodeSeasons['ch5-node0']=2;
- const memory=m.GameCore.load(partial);assert.equal(memory.isChapterSolved(),false);assert.equal(cast(memory,'ch5-node0',2).sameSeason,true);assert.equal(memory.state.sequence['ch5-node0'],3);assert.equal(memory.isObstacleOpen('ch5-node0'),true);
+
+test('older saves keep opened chambers, partial memories, completed passages and exact graves',async()=>{
+ const m=await api;
+ for(const [ch,configure] of [[2,s=>{s.nodeSeasons['ch2-node0']=1;s.nodeSeasons['ch2-node1']=0;}],[3,s=>s.chapterMechanics.releaseStep=2],[4,s=>s.chapterMechanics.frostCrossed=true],[5,s=>{s.solved=['ch5-node0'];s.sequence['ch5-node0']=3;}]]){
+  const old=new m.GameCore().toJSON();old.mechanicVersion=1;old.chapter=ch;old.age=31;old.graves=[{x:33,z:29,age:60,generation:1}];configure(old);
+  const g=m.GameCore.load(old);assert.equal(g.isChapterSolved(),true);assert.deepEqual(g.state.graves,old.graves);assert.equal(g.state.age,undefined);
+ }
+ const legacy=new m.GameCore().toJSON();delete legacy.mechanicVersion;legacy.chapter=5;legacy.sequence['ch5-node0']=2;
+ const g=m.GameCore.load(legacy);assert.equal(g.getChapterMechanic().step,2);cast(g,'ch5-node0',2);assert.equal(g.getChapterMechanic().step,3);
 });
-test('node credit and optional reward happen only once; mechanic progress persists and rebirth resets it',async()=>{
- const m=await api,g=new m.GameCore();g.state.chapter=3;const cells=g.state.batteryItems;cast(g,'ch3-node2',2);assert.ok(g.state.solved.includes('ch3-node2'));assert.equal(g.state.batteryItems,cells+1);cast(g,'ch3-node2',1);cast(g,'ch3-node2',2);assert.equal(g.state.batteryItems,cells+1);
- cast(g,'ch3-node0',2);cast(g,'ch3-node1',3);const restored=m.GameCore.load(g.save());assert.equal(restored.getChapterMechanic(3).step,2);
- restored.state.age=59;restored.state.cycleStep=3;cast(restored,'ch3-node0',0);assert.equal(restored.state.age,15);assert.equal(restored.getChapterMechanic(3).step,0);
+
+test('side-chamber rewards can be collected only once and forward gates stay open across seasons',async()=>{
+ const m=await api,g=new m.GameCore();g.state.chapter=3;const cells=g.state.batteryItems;
+ cast(g,'ch3-node2',2);assert.equal(g.state.batteryItems,cells+1);cast(g,'ch3-node2',1);cast(g,'ch3-node2',2);
+ assert.equal(g.state.batteryItems,cells+1);cast(g,'ch3-node0',2);assert.equal(g.isChapterSolved(),false);g.toggleLantern();assert.equal(g.isChapterSolved(),true);g.toggleLantern();
+ turnTo(g,3);assert.equal(g.advanceSeason().type,'selected');assert.equal(g.state.age,undefined);assert.equal(g.isChapterSolved(3),true);
+});
+
+test('a half-full basin and a sleeping briar resume without skipping a stage',async()=>{
+ const {GameCore}=await api;
+ const game=new GameCore();
+ game.state.chapter=2;
+ cast(game,'ch2-node1',1);
+ assert.equal(game.getCompletion(),0);
+ cast(game,'ch2-node0',0);
+ const loaded=GameCore.load(game.save());
+ assert.equal(loaded.getMechanicTarget().id,'ch2-node1');
+ cast(loaded,'ch2-node1',1);
+ assert.equal(loaded.isChapterSolved(),true);
+ loaded.state.chapter=3;
+ cast(loaded,'ch3-node0',2);
+ assert.equal(loaded.isObstacleOpen('ch3-node0'),false);
+ const saved=GameCore.load(loaded.save());
+ assert.equal(saved.guidance().requiredKey,'F');
+ saved.toggleLantern();
+ assert.equal(saved.isChapterSolved(),true);
+ saved.toggleLantern();
+ assert.equal(saved.isObstacleOpen('ch3-node0'),true);
 });

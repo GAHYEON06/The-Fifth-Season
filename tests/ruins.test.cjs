@@ -1,3 +1,4 @@
+const {turnTo}=require('./mechanic-helper.cjs');
 const {solveChapter}=require('./mechanic-helper.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
@@ -7,7 +8,7 @@ const api=import(pathToFileURL(path.join(__dirname,'../src/core.js')).href);
 const roomFor=(m,ch)=>m.RUIN_ROOMS.find(r=>r.chapter===ch);
 function fixture(m,ch){const g=new m.GameCore();g.state.chapter=ch;g.state.assist=false;g.state.lanternOn=true;g.state.battery=180;return g;}
 function at(g,p){g.state.position={...p};g.state.safe={...p};}
-function open(m,g,n){at(g,{x:n.x+1.5,z:n.z});for(const s of n.memory?[0,1,2]:[n.requiredSeason]){g.chooseSeason(s);const e=g.applySeason(n.id,{x:n.x,z:n.z});assert.equal(e.type,'season-applied');}assert.equal(g.isObstacleOpen(n.id),true);}
+function open(m,g,n){at(g,{x:n.x+1.5,z:n.z});for(const s of n.memory?[0,1,2]:[n.requiredSeason]){turnTo(g,s);const e=g.applySeason(n.id,{x:n.x,z:n.z});assert.equal(e.type,'season-applied');}assert.equal(g.isObstacleOpen(n.id),true);}
 
 test('five bounded ruin rooms with two entry obstacles each',async()=>{
  const m=await api;assert.equal(m.RUIN_ROOMS.length,5);assert.ok(m.RUIN_WALLS.length>=30);
@@ -48,7 +49,7 @@ test('legacy layout relocates outside courtyard while preserving chapter, graves
 });
 test('five alternative entries lead to a valid final interaction and serializable completed save',async()=>{
  const m=await api,g=fixture(m,1);for(let ch=1;ch<=5;ch++){solveChapter(m,g,ch);at(g,m.CHAPTERS[ch]);assert.equal(g.interact().type,'chapter-complete');}
- at(g,m.CHAPTERS[6]);g.chooseSeason(0);assert.equal(g.applySeason('heartwood').grew,true);assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);assert.equal(m.GameCore.load(g.save()).state.completed,true);
+ at(g,m.CHAPTERS[6]);turnTo(g,0);assert.equal(g.applySeason('heartwood').grew,true);assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);assert.equal(m.GameCore.load(g.save()).state.completed,true);
 });
 
 

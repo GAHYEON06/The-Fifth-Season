@@ -35,18 +35,20 @@ export function createSeasonImpacts(scene,{capacity=128,seed=1307}={}){
  const counts=[0,0,0,0];
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  function dirty(){for(const name of attributeNames)geo.attributes[name].needsUpdate=true;}
- function emit(point,season,camera){
+ function emit(point,season,camera,target){
   if(!point||![point.x,point.y,point.z].every(Number.isFinite)||!Number.isInteger(season)||season<0||season>3)return false;
   if(clock-lastEmission<.11&&lastSeason===season)return false;
   let ox=0,oy=.025,oz=0;
   if(camera){const dx=camera.position.x-point.x,dy=camera.position.y-point.y,dz=camera.position.z-point.z,d=Math.hypot(dx,dy,dz)||1;ox=dx/d*.06;oy+=dy/d*.06;oz=dz/d*.06;}
-  const number=[10,8,9,12][season],color=palette[season];
+  const shedding=season===2&&['flora','heartwood','ch3-node0','ch5-node0','bell-garden'].includes(target);
+  const number=shedding?14:[10,8,9,12][season],color=palette[season];
   for(let n=0;n<number;n++){
-   const i=cursor++%capacity,j=i*3,a=random()*Math.PI*2,r=.05+random()*.19;
-   positions[j]=point.x+ox+Math.cos(a)*r;positions[j+1]=point.y+oy+(random()-.35)*.18;positions[j+2]=point.z+oz+Math.sin(a)*r;
+   const i=cursor++%capacity,j=i*3,a=random()*Math.PI*2,r=shedding?.18+random()*.72:.05+random()*.19;
+   positions[j]=point.x+ox+Math.cos(a)*r;positions[j+1]=point.y+oy+(shedding?.22+random()*.91:(random()-.35)*.18);positions[j+2]=point.z+oz+Math.sin(a)*r;
    velocity[j]=(random()-.5)*.38;velocity[j+1]=season===1?.12+random()*.20:season===0?.1+random()*.18:season===2?-.08-random()*.12:.03+random()*.06;velocity[j+2]=(random()-.5)*.38;
    colors[j]=color.r;colors[j+1]=color.g;colors[j+2]=color.b;kinds[i]=season;angles[i]=random()*Math.PI*2;spin[i]=(random()-.5)*(season===2?4:1.7);
-   sizes[i]=season===1?.035+random()*.02:.05+random()*.025;age[i]=0;life[i]=[1.05,.82,1.20,.64][season]*(.8+random()*.35);opacity[i]=season===1?.46:.63;
+   sizes[i]=shedding?.08+random()*.055:season===1?.035+random()*.02:.05+random()*.025;age[i]=0;life[i]=(shedding?2.05:[1.05,.82,1.20,.64][season])*(.8+random()*.35);opacity[i]=season===1?.46:.63;
+   if(shedding){const shade=.69+random()*.42;colors[j]*=shade;colors[j+1]*=.69+random()*.44;}
   }
   lastEmission=clock;lastSeason=season;emissions++;counts[season]++;spawned+=number;dirty();return true;
  }
@@ -56,6 +58,10 @@ export function createSeasonImpacts(scene,{capacity=128,seed=1307}={}){
    if(!life[i]||age[i]>=life[i])continue;age[i]+=dt;const j=i*3,t=age[i]/life[i],kind=kinds[i];
    if(t>=1){opacity[i]=0;life[i]=0;changed=true;continue;}
    velocity[j+1]-=(kind===2?.48:kind===3?.18:.07)*dt;
+   if(kind===2){
+    positions[j]+=Math.sin(age[i]*5.1+i)*dt*.21;
+    positions[j+2]+=Math.cos(age[i]*3.4+i)*dt*.16;
+   }
    positions[j]+=velocity[j]*dt;positions[j+1]+=velocity[j+1]*dt;positions[j+2]+=velocity[j+2]*dt;angles[i]+=spin[i]*dt;
    opacity[i]=(kind===1?.46:.63)*(1-t);changed=true;
   }

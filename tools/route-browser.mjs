@@ -64,7 +64,7 @@ try{
  await page.waitForTimeout(200);await page.screenshot({path:output+'/Web_FinalTree.png'});report.screenshots.push('Web_FinalTree.png');
  await page.keyboard.press('KeyE');await page.waitForFunction(()=>window.__test.screen==='ending',{timeout:3000});
  report.chapter_gates.push({chapter:6,passed:await page.evaluate(()=>window.__test.core.state.completed&&window.__test.core.state.chapter===6),ending:true});
- report.final=await page.evaluate(()=>({chapter:window.__test.core.state.chapter,solved:window.__test.core.state.solved.length,age:window.__test.core.state.age,screen:window.__test.screen,completed:window.__test.core.state.completed}));
+ report.final=await page.evaluate(()=>({chapter:window.__test.core.state.chapter,solved:window.__test.core.state.solved.length,screen:window.__test.screen,completed:window.__test.core.state.completed}));
  report.passed=report.all17_actual_ray&&report.chapter_gates.length===7&&report.chapter_gates.every(c=>c.passed)&&report.errors.length===0;
 }catch(error){report.failure=error.stack||String(error);console.error(error);}
 finally{

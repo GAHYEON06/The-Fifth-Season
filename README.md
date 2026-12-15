@@ -1,16 +1,18 @@
 # The Fifth Season
 
-A first-person woodland journey by **kelly**. Play the [web edition](https://gahyeon06.github.io/The-Fifth-Season/). The lantern changes the season where its beam lands. Choose a season with **1–4**, switch the lantern with **F**, walk with **WASD**, and interact with **E**. **Tab** opens the bag and **J** opens the letters. Journey guidance is available throughout the game and can be switched off in Settings.
+A first-person woodland journey by **kelly**. The lantern changes the forest where its light lands. Press **R** or click **Next season** to turn its dial one step: **Spring → Summer → Autumn → Winter → Spring**. Spring thaws the water and brings new shoots. Summer fills out the branches and grass. Autumn sheds leaves. Winter leaves bare stems and freezes water. Seasons can be cycled freely without aging the traveler or resetting progress.
+
+Use **F** for the lantern, **WASD** to walk and **E** to interact. **Tab** opens the bag and **J** opens the letters. Chapter I guides your first crossing. Press **H** for a hint later, or choose journey guidance in Settings. The current local build opens at `dist/index.html`.
 
 <details>
 <summary>Chapter guide (puzzle spoilers)</summary>
 
 1. **The First Bank.** Freeze the stream a few steps at a time and cross on the ice.
 2. **The Buried Gate.** Grow the intake root in spring to lift the gate.
-3. **The Sunken Cloister.** Keep one channel in summer and the other in spring at the same time.
-4. **The Briar Court.** Wither the latch in autumn, brace the counterweight in winter, then return spring to the latch.
-5. **The Frozen Cistern.** Freeze the sill, walk through that opening, and thaw the sluice from inside.
-6. **The Archive Garden.** Wake the memory tree through spring, summer and autumn, then give each of the four garden beds its own season.
+3. **The Sunken Cloister.** Thaw the snow in the left basin with spring. When the copper float rises halfway, bring summer to the root beside the right channel. Its growth lifts the watergate.
+4. **The Briar Court.** Shine autumn on the briar, then switch the lantern off with F so the vine releases the latch. Relight it for the next crossing.
+5. **The Frozen Cistern.** Freeze the flooded threshold and walk across it into the courtyard.
+6. **The Archive Garden.** Stay with the grafted stock and give that one tree a full year, from spring buds to bare winter wood.
 7. **The Heartwood Sanctuary.** Bring spring to the shoot and leave the lantern. If you carried the keeper's seed-case from the Bell Garden, plant it here first.
 
 </details>
@@ -52,9 +54,9 @@ Each courtyard has **two alternative seasonal entrances**. Opening either one an
 
 The 17 seasonal mechanisms are retained, but restoring every mechanism is no longer mandatory. Seven optional alcove/garden mechanisms grant one battery cell on first restoration. The archive’s memory-root entrance remains an optional alternate route. The root/thorn shapes are fitted to actual 3m stone doorways, rather than lined up across open forest ground.
 
-Local 2.6m lantern footprints, winter ice traversal, Chapter 1-only guidance, English UI, inventory, age/graves and original music/narration are retained. Chapter 2 onward has no direction arrows, answer glyphs or recommended season. Courtyard destinations are physical architecture rather than glowing markers.
+Local 2.6m lantern footprints, winter ice traversal, Chapter 1-only guidance, English UI, inventory, legacy graves and original music/narration are retained. Chapter 2 onward has no direction arrows, answer glyphs or recommended season. Courtyard destinations are physical architecture rather than glowing markers.
 
-Save layout version 3 keeps chapter, age, graves, inventory and mechanism history while relocating older saves to the approach outside the current courtyard. Existing grave coordinates are not moved. The final interaction and completed save no longer require all 17 optional/alternate mechanisms.
+Save layout version 3 keeps chapter, graves, inventory and mechanism history while relocating older saves to the approach outside the current courtyard. Existing grave coordinates are not moved. The final interaction and completed save no longer require all 17 optional/alternate mechanisms.
 
 Run `npm test` for 23 core/courtyard checks and `npm run test:ruins` for controlled Chrome ray/WASD/collision/exit captures. Browser checks reset positions for repeatable encounters; they are not an unassisted full-route playthrough or a long hardware benchmark. Old general passage scripts describe previous layouts; qa-ruins is the current acceptance flow.
 
@@ -112,7 +114,7 @@ Use a current desktop Chrome or Edge browser. No installation or player account 
 
 Guided mode is the default. It shows the next goal and required season, forgives small aiming errors, starts with two battery cells, reduces drain to 35%, and awards a cell for each completed chapter. Explore mode retains less explicit guidance. Flowing water blocks movement; winter light freezes a crossing, and thawing ice returns the traveler to dry land.
 
-Progress, inventory and gravestones are saved in the browser. Export a JSON backup from the pause menu before changing browser or moving local files. Old route saves preserve their chapter, bindings, age, inventory and gravestones, and resume at a safe place in the compact route.
+Progress, inventory and gravestones are saved in the browser. Export a JSON backup from the pause menu before changing browser or moving local files. Old route saves preserve their chapter, bindings, inventory and gravestones, and resume at a safe place in the compact route.
 
 ## Visual direction
 
@@ -137,7 +139,7 @@ The browser test uses an installed desktop Chrome. Set CHROME_PATH if its execut
 
 Thirteen core tests pass. The final browser report is Verification/Web_Polish_Verification.json and includes real keyboard/mouse input, a physically walked first crossing, all seventeen actual lantern bindings, inventory use, saved progress/gravestone restoration, and ending playback. Title, HUD, settings, help, notes, bag and credits are checked for English-only visible text, starting with legacy Korean preferences.
 
-Region transfers and selected age/state conditions are controlled test fixtures. A full manual route playthrough and long-session GPU benchmark have not been performed. Actual screenshots are reviewed separately from numeric checks.
+Region transfers and selected state conditions are controlled test fixtures. A full manual route playthrough and long-session GPU benchmark have not been performed. Actual screenshots are reviewed separately from numeric checks.
 
 
 ## Forest density and stone dressing

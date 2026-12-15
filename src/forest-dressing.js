@@ -78,12 +78,34 @@ export function createForestDressing({rockParts=[],rng=Math.random,avoid=()=>fal
   // Narrow tapered stalk joins all four leaf pairs to the soil.
   groundBlade(broadPoints,broadColours,new THREE.Vector3(),direction,.004,0);
  }
- const leafPoints=[];leaflet(leafPoints,new THREE.Vector3(-.5,0,0),new THREE.Vector3(.5,.035,0),.23);
+ // A fallen leaf curls up at its dry edges. The underside rests on the
+ // forest floor, so its silhouette stays attached when seen across the bank.
+ const litterGeometry=new THREE.BufferGeometry();
+ const litterPoints=[],litterColours=[],litterIndices=[];
+ const margin=[0,.43,.79,1,.90,.79,.64,.33,0];
+ for(let row=0;row<margin.length;row++){
+  const t=row/(margin.length-1),x=t-.47,bend=Math.sin(t*Math.PI)*.04;
+  for(let col=0;col<5;col++){
+   const side=(col-2)/2,width=margin[row]*(side<0?.21:.17);
+   const curled=.018+.077*side*side*margin[row]+.09*t*t*t*t;
+   litterPoints.push(x,curled+side*t*.028,bend+side*width);
+   const vein=col===2,edge=col===0||col===4;
+   litterColours.push(vein?.72:edge?.41:.60,vein?.47:edge?.27:.34,vein?.22:edge?.14:.16);
+   if(row&&col){const i=row*5+col;litterIndices.push(i-6,i-5,i,i-6,i,i-1);}
+  }
+ }
+ litterGeometry.setAttribute('position',new THREE.Float32BufferAttribute(litterPoints,3));
+ litterGeometry.setAttribute('color',new THREE.Float32BufferAttribute(litterColours,3));
+ litterGeometry.setIndex(litterIndices);litterGeometry.computeVertexNormals();
  const fernMat=new THREE.MeshStandardMaterial({color:0x8eab78,vertexColors:true,roughness:.93,emissive:0x31492d,emissiveIntensity:.16,side:THREE.DoubleSide});
  const broadMat=new THREE.MeshStandardMaterial({color:0x7f995e,vertexColors:true,roughness:.87,emissive:0x304326,emissiveIntensity:.14,side:THREE.DoubleSide});
- const litterMat=new THREE.MeshStandardMaterial({color:0x8c7450,roughness:1,side:THREE.DoubleSide});
+ const litterMat=new THREE.MeshStandardMaterial({color:0xb99c72,vertexColors:true,roughness:.94,side:THREE.DoubleSide});
  function instanced(geometry,material,items,name,cast=false){if(!items.length)return;const batch=new THREE.InstancedMesh(geometry,material,items.length);batch.name=name;items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set(p.s*(p.sx||1),p.s*(p.sy||1),p.s*(p.sz||1));dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);batch.setColorAt(i,new THREE.Color().setScalar(p.tint||1));});batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;batch.receiveShadow=true;batch.castShadow=cast;group.add(batch);batchCount++;if(!cast)plantBatches.push({batch,items});}
- stoneVariants.forEach((p,i)=>{p.material.roughness=.95;instanced(p.geometry,p.material,stoneItems[i],'Scanned foreground outcrops',true);});instanced(groundGeometry(fernPoints,fernColours),fernMat,ferns,'Original pinnate ferns');instanced(groundGeometry(broadPoints,broadColours),broadMat,broadleaf,'Broadleaf understory');instanced(geometryFrom(leafPoints),litterMat,litter,'Scattered fallen leaves');
+ // Placement excludes the higher trail ribbon. These dry leaves and twigs
+ // lie directly on the soil plane at -0.045 m.
+ for(const item of litter)item.y=-.044;
+ for(const twig of twigs)twig.y=-.044+twig.s*.022;
+ stoneVariants.forEach((p,i)=>{p.material.roughness=.95;instanced(p.geometry,p.material,stoneItems[i],'Scanned foreground outcrops',true);});instanced(groundGeometry(fernPoints,fernColours),fernMat,ferns,'Original pinnate ferns');instanced(groundGeometry(broadPoints,broadColours),broadMat,broadleaf,'Broadleaf understory');instanced(litterGeometry,litterMat,litter,'Scattered fallen leaves');
  const twigCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.5,0,-.05),new THREE.Vector3(0,.025,.02),new THREE.Vector3(.5,0,.13)]);instanced(new THREE.TubeGeometry(twigCurve,5,.022,4,false),new THREE.MeshStandardMaterial({color:0x675d48,roughness:1}),twigs,'Small fallen twigs');
  // Water returning to the old channel wakes a small bank of pale woodland flowers.
  const riparianFlowers=[];for(let i=0;i<72;i++){const x=28+rng()*10,z=33+rng()*16;if(plantAvoid(x,z))continue;riparianFlowers.push({x,y:.09,z,s:.5+rng()*.35,a:rng()*6.28,tint:.9+rng()*.15});}

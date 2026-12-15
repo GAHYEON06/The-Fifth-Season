@@ -1,3 +1,4 @@
+import {turnLanternTo} from './browser-season-input.mjs';
 /** Asset-ready visual fixtures and actual entry actions; quality still needs human review. */
 import {chromium} from 'playwright-core';
 import {GameCore,CHAPTERS,NODES,RUIN_ROOMS,ruinLocalPoint} from '../src/core.js';
@@ -25,10 +26,10 @@ try{
  const room=RUIN_ROOMS.find(r=>r.chapter===1);await fixture(1,ruinLocalPoint(room,10,-12));await aim(CHAPTERS[1],3.8);await snap('HeroExterior');
  for(const [index,lx]of [[0,-2.6],[1,2.6]]){
   const node=NODES.filter(n=>n.chapter===1)[index];const at=ruinLocalPoint(room,lx,-8.4);
-  const v=new GameCore().toJSON();v.chapter=1;v.assist=false;v.position=at;v.safe={...at};v.lanternOn=false;
-  await p.evaluate(v=>window.__test.setCore(v),v);await p.keyboard.press('Digit'+(node.requiredSeason+1));await p.keyboard.press('KeyF');
-  let visible=false;for(const y of [.18,.8,1.4,2]){await aim(node,y);try{await p.waitForFunction(id=>window.__test.core.isObstacleOpen(id),node.id,{timeout:800});visible=true;break;}catch{}}
-  check(`portal${index}_actual_ray_opens`,visible);await p.keyboard.press('KeyF');await aim(ruinLocalPoint(room,lx,-1.8),.8);await p.keyboard.down('KeyW');await p.waitForTimeout(1600);await p.keyboard.up('KeyW');
+  const v=new GameCore().toJSON();v.chapter=1;v.assist=false;v.position=ruinLocalPoint(room,-2.6,-8.4);v.safe={...v.position};v.lanternOn=false;v.season=3;
+  await p.evaluate(v=>window.__test.setCore(v),v);await turnLanternTo(p,0);await p.keyboard.press('KeyF');
+  let visible=false;for(const y of [.18,.8,1.4,2]){await aim(NODES.find(n=>n.chapter===1&&n.index===0),y);try{await p.waitForFunction(id=>window.__test.core.isObstacleOpen(id),node.id,{timeout:800});visible=true;break;}catch{}}
+  check(`portal${index}_actual_ray_opens`,visible);await p.keyboard.press('KeyF');await p.evaluate(at=>window.__test.teleport(at.x,at.z),at);await aim(ruinLocalPoint(room,lx,-1.8),.8);await p.keyboard.down('KeyW');await p.waitForTimeout(1600);await p.keyboard.up('KeyW');
   check(`portal${index}_WASD_inside`,await p.evaluate(room=>{const a=window.__test.core.state.position;return(a.x-room.x)*room.dx+(a.z-room.z)*room.dz>-4.8;},room));await aim(CHAPTERS[1],1.5);await snap(`Interior_${index===0?'Root':'Thorns'}`);
  }
  check('no_visible_Hangul',!/\p{Script=Hangul}/u.test(await p.locator('body').innerText()));check('no_page_errors',report.errors.length===0);check('no_console_errors',report.consoleErrors.length===0);report.passed=true;

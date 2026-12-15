@@ -52,9 +52,8 @@ export function makeCloisterGauge(){
  float.scale.set(.113,.082,.099);group.add(water,float);
  let height;
  function update(state,dt){
-  const seasons=state.nodeSeasons||{};
-  const full=state.chapter>2||state.chapterMechanics?.legacyCompleted?.includes(2);
-  const steps=full?2:Number(seasons['ch2-node0']===1)+Number(seasons['ch2-node1']===0);
+  const full=state.chapter>2||state.chapterMechanics?.sluiceRaised||state.chapterMechanics?.legacyCompleted?.includes(2);
+  const steps=full?2:state.chapterMechanics?.basinFull?1:0;
   const target=.39+.66*steps;
   height=height===undefined||dt<=0?target:THREE.MathUtils.damp(height,target,2.4,dt);
   water.scale.y=height-.18;water.position.set(.095,.18+water.scale.y*.5,-.077);

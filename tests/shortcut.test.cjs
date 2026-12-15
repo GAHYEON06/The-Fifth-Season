@@ -1,3 +1,4 @@
+const {turnTo}=require('./mechanic-helper.cjs');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
@@ -9,7 +10,7 @@ function at(g,p){g.state.position={...p};g.state.safe={...p};g.state.inCrypt=fal
 function releaseWater(m,g){
  g.state.cryptOpen=true;g.state.inCrypt=true;g.state.lanternOn=true;
  const p=m.ruinLocalPoint(m.CRYPT.room,0,3);g.state.position={...p};g.state.safe={...p};
- for(const seal of m.CRYPT_SEALS){g.chooseSeason(seal.requiredSeason);assert.equal(g.applySeason(seal.id).type,'season-applied');}
+ for(const seal of m.CRYPT_SEALS){turnTo(g,seal.requiredSeason);assert.equal(g.applySeason(seal.id).type,'season-applied');}
  const relic=m.ruinLocalPoint(m.CRYPT.room,-.5,3);g.state.position={...relic};
  assert.equal(g.interact().waterRestored,true);
 }

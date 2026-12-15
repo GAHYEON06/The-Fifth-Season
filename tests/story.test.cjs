@@ -1,6 +1,20 @@
+const {turnTo}=require('./mechanic-helper.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');const path=require('node:path');
 const api=import(pathToFileURL(path.join(__dirname,'../src/core.js')).href);
+test('the interaction prompt and action share the same reach at a letter and the oldest tree',async()=>{
+ const {GameCore,CHAPTERS}=await api;
+ for(const chapter of [0,6]){
+  const g=new GameCore(),s=g.state,stone=CHAPTERS[chapter];
+  s.chapter=chapter;s.tutorialStep=3;s.heartwoodGrown=chapter===6;
+  s.position={x:stone.x,z:stone.z+3.9};
+  assert.equal(g.isNearChapterStone(),false);
+  assert.equal(g.interact().reason,'too-far');
+  s.position.z=stone.z+3.75;
+  assert.equal(g.isNearChapterStone(),true);
+  assert.equal(g.interact().type,chapter===6?'ending':'chapter-complete');
+ }
+});
 test('six earned letters establish one keeper’s repair habit without giving puzzle answers',async()=>{
  const m=await api;assert.equal(m.KEEPER_LETTERS.length,6);
  assert.match(m.KEEPER_LETTERS[0].body,/strip of copper/);assert.match(m.KEEPER_LETTERS[0].body,/three rivets/);
@@ -14,7 +28,7 @@ test('final actual E yields distinct, complete epilogues for a heard and unheard
  const m=await api;
  for(const found of [false,true]){
   const g=new m.GameCore();g.state.chapter=6;g.state.solved=m.NODES.map(n=>n.id);g.state.bellGardenRung=found;g.state.position={x:m.CHAPTERS[6].x,z:m.CHAPTERS[6].z};
-  g.chooseSeason(0);assert.equal(g.applySeason('heartwood').grew,true);const event=g.interact();assert.equal(event.type,'ending');assert.equal(event.bellGardenFound,found);assert.equal(event.text,m.getEndingStory(g.state).text);
+  turnTo(g,0);assert.equal(g.applySeason('heartwood').grew,true);const event=g.interact();assert.equal(event.type,'ending');assert.equal(event.bellGardenFound,found);assert.equal(event.text,m.getEndingStory(g.state).text);
   assert.match(event.text,/next traveler/);assert.match(event.text,/three crooked rivets/);assert.equal(event.caption,'The light stays. Your road goes on.');
   if(found)assert.match(event.text,/bell hanger/);else{assert.match(event.text,/paths you did not take/);assert.doesNotMatch(event.text,/you rang|bell hanger/);}
   assert.equal(g.state.completed,true);

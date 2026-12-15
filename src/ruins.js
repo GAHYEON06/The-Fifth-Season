@@ -588,7 +588,25 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  // hydraulic network, with buried stretches omitted wherever masonry or a human doorway crosses.
  let linkedCanalSegments=0;for(let roomIndex=1;roomIndex<rooms.length;roomIndex++){const previous=rooms[roomIndex-1],current=rooms[roomIndex],controls=[world(previous,-7.3,4.4),world(previous,-8.1,8.5),world(current,-8.2,-8.5),world(current,-7.35,-6.8),world(current,-7.35,3.8)],curve=new THREE.CatmullRomCurve3(controls.map(p=>new THREE.Vector3(p.x,.052,p.z)),false,'centripetal'),length=curve.getLength(),samples=Math.ceil(length/.5),positions=[],indices=[];
   const buried=p=>rooms.some(r=>{const b=basis(r),x=(p.x-r.x)*b.dz-(p.z-r.z)*b.dx,z=(p.x-r.x)*b.dx+(p.z-r.z)*b.dz;return Math.abs(x)<7.05&&z> -6.05&&z<7.05;});let wasValid=false;
-  for(let i=0;i<=samples;i++){const p=curve.getPoint(i/samples),d=curve.getTangent(i/samples),valid=!buried(p);positions.push(p.x-d.z*.27,p.y,p.z+d.x*.27,p.x+d.z*.27,p.y,p.z-d.x*.27);if(i&&valid&&wasValid){const a=(i-1)*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);linkedCanalSegments++;if(i%2===0)for(const sign of[-1,1])canalCurbs.push(v(p.x-d.z*sign*.35,.036,p.z+d.x*sign*.35,.12,.07,.48,Math.atan2(d.x,d.z),.84+rng()*.15));}wasValid=valid;}
+  // Each visible span carries its own two banks. Use the real chord
+  // length so sharp bends do not leave the water floating above the turf.
+  let last;
+  for(let i=0;i<=samples;i++){
+   const t=i/samples,p=curve.getPoint(t),d=curve.getTangent(t),valid=!buried(p);
+   positions.push(p.x-d.z*.27,p.y,p.z+d.x*.27,p.x+d.z*.27,p.y,p.z-d.x*.27);
+   if(i&&valid&&wasValid){
+    const a=(i-1)*2;
+    indices.push(a,a+2,a+1,a+1,a+2,a+3);linkedCanalSegments++;
+    for(const sign of [-1,1]){
+     const color=i%2===0?.84+rng()*.15:.86+.09*hash(i,roomIndex);
+     const start=last.p.clone().addScaledVector(new THREE.Vector3(-last.d.z,0,last.d.x),sign*.34);
+     const end=p.clone().addScaledVector(new THREE.Vector3(-d.z,0,d.x),sign*.34);
+     const delta=end.clone().sub(start),mid=start.lerp(end,.5);
+     canalCurbs.push(v(mid.x,.028,mid.z,.205,.16+.038*hash(i,sign),delta.length()+.035,Math.atan2(delta.x,delta.z),color));
+    }
+   }
+   last={p,d};wasValid=valid;
+  }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();const bed=new THREE.Mesh(geometry,dryChannelMaterial);bed.name=`Chapter ${current.chapter} worn feeder channel`;bed.position.y=-.008;bed.userData.targetId='ancient-canal';watercourse.add(bed);canalTargets.push(bed);canalSurfaces.push({mesh:bed,wet:false});const water=new THREE.Mesh(geometry.clone(),restoredWaterMaterial);water.name=`Chapter ${current.chapter} restored feeder water`;water.userData.targetId='ancient-canal';watercourse.add(water);canalTargets.push(water);canalSurfaces.push({mesh:water,wet:true});
   for(let j=0;j<3;j++)place(sluiceScars,current,-6.1,.22+j*.12,-3.6,.03,.055,.54,0,.8);place(caps,current,-6.3,.36,-3.6,.45,.22,.85,0,.91);
  }
@@ -613,8 +631,11 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  function applySeason(point,season,radius=2.6){for(const surface of canalSurfaces){const colors=surface.mesh.geometry.attributes.color,c=new THREE.Color((surface.wet?wetColors:dryColors)[season]);let changed=false;for(let i=0;i<colors.count;i++)if(Math.hypot(surface.worlds[i*2]-point.x,surface.worlds[i*2+1]-(point.z??point.y))<=radius){surface.targetColors[i*3]=c.r;surface.targetColors[i*3+1]=c.g;surface.targetColors[i*3+2]=c.b;surface.seasons[i]=season;changed=true;}if(changed)surface.pendingColor=true;}canalNeedsReplay=true;}
  resetCanalColors(true);
  restoredWaterMaterial.onBeforeCompile=shader=>{shader.uniforms.uWatercourseTime=restorationClock;shader.vertexShader='varying vec3 vWatercourseLocal;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vWatercourseLocal=position;');shader.fragmentShader='uniform float uWatercourseTime;varying vec3 vWatercourseLocal;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- float ribbon = pow(max(0.0,sin(vWatercourseLocal.x*3.0+vWatercourseLocal.z*4.5-uWatercourseTime*1.8)),12.0);
- float canalIce=smoothstep(.65,.80,vColor.b);diffuseColor.rgb += vec3(.05,.08,.075)*ribbon*(1.0-canalIce);diffuseColor.rgb += vec3(.035)*pow(abs(sin(vWatercourseLocal.x*6.1+vWatercourseLocal.z*2.3)),30.0)*canalIce;`);};
+ vec2 wet=vWatercourseLocal.xz;
+ float eddy=sin(wet.x*11.+wet.y*6.+uWatercourseTime)+.53*sin(wet.y*24.-wet.x*8.);
+ float ribbon=pow(max(0.,sin(dot(wet,vec2(15.,21.))+eddy*1.8-uWatercourseTime*2.3)),9.);
+ diffuseColor.rgb*=.55+.13*eddy;
+ float canalIce=smoothstep(.65,.80,vColor.b);diffuseColor.rgb += vec3(.14,.24,.23)*ribbon*(1.0-canalIce);diffuseColor.rgb += vec3(.035)*pow(abs(sin(vWatercourseLocal.x*6.1+vWatercourseLocal.z*2.3)),30.0)*canalIce;`);};
  // Restored hydraulic pressure lifts a worn grille in the first court's right-hand wall.
  for(const descriptor of walls.filter(w=>w.shortcutDoor)){
   const room=rooms.find(r=>r.chapter===descriptor.chapter)||rooms[0];if(!room)continue;

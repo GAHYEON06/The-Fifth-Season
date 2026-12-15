@@ -7,10 +7,11 @@ test('the interaction prompt and action share the same reach at a letter and the
  for(const chapter of [0,6]){
   const g=new GameCore(),s=g.state,stone=CHAPTERS[chapter];
   s.chapter=chapter;s.tutorialStep=3;s.heartwoodGrown=chapter===6;
-  s.position={x:stone.x,z:stone.z+3.9};
+  const reach=chapter===6?7.5:3.8;
+  s.position={x:stone.x,z:stone.z+reach+.1};
   assert.equal(g.isNearChapterStone(),false);
   assert.equal(g.interact().reason,'too-far');
-  s.position.z=stone.z+3.75;
+  s.position.z=stone.z+reach-.05;
   assert.equal(g.isNearChapterStone(),true);
   assert.equal(g.interact().type,chapter===6?'ending':'chapter-complete');
  }
@@ -38,4 +39,10 @@ test('Bell discovery affects only its letter and epilogue branch, never main end
  const m=await api,base=new m.GameCore().state;const without=m.getEndingStory(base),withBell=m.getEndingStory({...base,bellGardenRung:true});
  assert.notEqual(without.text,withBell.text);assert.equal(without.caption,withBell.caption);assert.equal(without.title,withBell.title);
  assert.match(m.BELL_LETTER,/go where you wish/);assert.doesNotMatch(m.BELL_LETTER,/press|choose|winter|spring/i);
+});
+
+test('only the restored waterworks echo in the final letter',async()=>{
+ const m=await api,s=new m.GameCore().state;
+ assert.doesNotMatch(m.getEndingStory(s).text,/iron grille/);
+ assert.match(m.getEndingStory({...s,cryptWaterRestored:true}).text,/iron grille/);
 });

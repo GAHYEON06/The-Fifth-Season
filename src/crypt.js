@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {createReservoir} from './reservoir.js';
 import {CRYPT,CRYPT_SEALS} from './core.js';
 
 const getBasis=room=>{const length=Math.hypot(room.dx??0,room.dz??1)||1,dx=(room.dx??0)/length,dz=(room.dz??1)/length;return {dx,dz,yaw:Math.atan2(dx,dz)};};
@@ -81,11 +82,11 @@ export function createCrypt({room,registerWaterMesh,stoneMaterial}={}){
   }
  }
  // Room bounds x[-2,5], z[1.2,5.8]; northern opening matches stair width exactly.
- const wallBoxes=[[-2.12,-1.55,3.5,.24,3.1,4.84],[5.12,-1.55,3.5,.24,3.1,4.84],[1.5,-1.55,5.92,7.48,3.1,.24],[.05,-1.55,1.08,4.10,3.1,.24],[4.85,-1.55,1.08,.30,3.1,.24]];
+ const wallBoxes=[[-2.12,-1.55,3.5,.24,3.1,4.84],[5.12,-1.55,3.5,.24,3.1,4.84],[.02,-1.55,5.92,4.48,3.1,.24],[4.9,-1.55,5.92,.72,3.1,.24],[.05,-1.55,1.08,4.10,3.1,.24],[4.85,-1.55,1.08,.30,3.1,.24]];
  for(const b of wallBoxes){const wall=new THREE.Mesh(geo,stone);wall.name='Crypt enclosing stone';wall.position.set(b[0],b[1],b[2]);wall.scale.set(b[3],b[4],b[5]);wall.receiveShadow=true;group.add(wall);occluders.push(wall);}
  // Weathered courses, recessed wall niches and modest buttresses keep the interior intimate.
- for(let c=0;c<5;c++){const y=-2.83+c*.58;for(let j=0;j<7;j++)piece(stonePieces,-1.5+j*.97,y,5.765,.94,.55,.09);for(const x of [-1.98,4.98])for(let j=0;j<4;j++)piece(stonePieces,x,y,1.75+j*1.04,.085,.55,1.0);}
- for(const x of [-.85,3.25]){piece(shadowPieces,x,-1.48,5.70,.68,1.0,.025);for(const sign of [-1,1])piece(stonePieces,x+sign*.42,-1.48,5.65,.16,1.24,.19);piece(stonePieces,x,-.82,5.65,1,.16,.22);piece(stonePieces,x,-2.10,5.65,1,.16,.25);}
+ for(let c=0;c<5;c++){const y=-2.83+c*.58;for(let j=0;j<4;j++)piece(stonePieces,-1.5+j*.97,y,5.765,.94,.55,.09);for(const x of [-1.98,4.98])for(let j=0;j<4;j++)piece(stonePieces,x,y,1.75+j*1.04,.085,.55,1.0);}
+ for(const x of [-.85]){piece(shadowPieces,x,-1.48,5.70,.68,1.0,.025);for(const sign of [-1,1])piece(stonePieces,x+sign*.42,-1.48,5.65,.16,1.24,.19);piece(stonePieces,x,-.82,5.65,1,.16,.22);piece(stonePieces,x,-2.10,5.65,1,.16,.25);}
  // Low columns stay against the west wall, clear of stairs and the central walking line.
  for(const z of [2.0,5.0]){piece(stonePieces,-1.72,-2.98,z,.50,.24,.50);piece(stonePieces,-1.72,-2.10,z,.29,1.55,.32);piece(stonePieces,-1.72,-1.27,z,.50,.18,.5);}
  const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.39,.48,.6,9),stone);pedestal.name='Relic pedestal';pedestal.position.set(-.5,-2.8,4.3);pedestal.receiveShadow=true;group.add(pedestal);occluders.push(pedestal);
@@ -96,12 +97,28 @@ export function createCrypt({room,registerWaterMesh,stoneMaterial}={}){
  const targets=[],devices=[],waterSegments=[];
  const rootMat=new THREE.MeshStandardMaterial({color:0x604b36,roughness:1});
  const leafMat=new THREE.MeshStandardMaterial({color:0x70955b,roughness:.95,side:THREE.DoubleSide});
- const waterMat=new THREE.MeshStandardMaterial({color:0x6c9c9b,roughness:.28,metalness:.1,transparent:true,opacity:.8});
+ const waterMat=new THREE.MeshStandardMaterial({color:0x397d80,emissive:0x135457,roughness:.26,metalness:.12});
+ const current={value:0};
+ waterMat.onBeforeCompile=shader=>{
+  shader.uniforms.current=current;
+  shader.vertexShader='varying vec2 channelUV;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nchannelUV=uv;');
+  shader.fragmentShader='varying vec2 channelUV; uniform float current;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+   #include <emissivemap_fragment>
+   float wave = sin(31.*channelUV.y-3.*current+1.8*sin(5.*channelUV.x+current));
+   totalEmissiveRadiance += vec3(.14,.37,.34)*smoothstep(.74,1.,wave);
+  `);
+ };
  const iceMat=new THREE.MeshStandardMaterial({color:0xb2d7d2,roughness:.36,transparent:true,opacity:.88});
  function tube(parent,points,radius,material){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,12,radius,6,false),material);parent.add(mesh);return mesh;}
- function leaf(parent,x,y,z,angle=0){const mesh=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),leafMat);mesh.position.set(x,y,z);mesh.scale.set(.38,1,.65);mesh.rotation.z=angle;parent.add(mesh);return mesh;}
+ function leaf(parent,x,y,z,angle=0){
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(.13,9,7),leafMat);
+  mesh.position.set(x,y,z);mesh.scale.set(.15,1,.49);
+  mesh.rotation.set(angle,.45+angle*.32,angle*.65);parent.add(mesh);return mesh;
+ }
  for(const seal of CRYPT_SEALS){
   const device=new THREE.Group();device.name=seal.name;device.position.set(seal.localX,-3.1,seal.localZ);device.userData.targetId=seal.id;
+  // The pressure joint stands against the end wall. Its dial faces the landing.
+  if(seal.requiredSeason===3)device.rotation.y=Math.PI/2;
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.37,.43,.24,10),stone);base.position.y=.12;device.add(base);
   // A carved backplate catches light even when leaves or a wheel leave gaps.
   const plate=new THREE.Mesh(geo,stone);plate.position.set(-.2,.72,0);plate.scale.set(.16,1,.72);device.add(plate);
@@ -113,25 +130,58 @@ export function createCrypt({room,registerWaterMesh,stoneMaterial}={}){
   }else if(seal.requiredSeason===1){
    moving.position.set(.12,.7,0);moving.rotation.y=Math.PI/2;
    const ring=new THREE.Mesh(new THREE.TorusGeometry(.30,.035,6,16),rootMat);moving.add(ring);
-   for(let i=0;i<8;i++){const spoke=new THREE.Mesh(geo,rootMat);spoke.scale.set(.58,.035,.055);spoke.rotation.z=i*Math.PI/4;moving.add(spoke);}
+   for(let i=0;i<4;i++){const spoke=new THREE.Mesh(geo,rootMat);spoke.scale.set(.58,.035,.055);spoke.rotation.z=i*Math.PI/4;moving.add(spoke);}
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,paddle=new THREE.Mesh(geo,rootMat);
+    paddle.position.set(.306*Math.cos(a),.306*Math.sin(a),0);
+    paddle.scale.set(.066,.103,.17);paddle.rotation.z=a+.22;moving.add(paddle);
+   }
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.067,.067,.18,12),brass);
+   hub.rotation.x=Math.PI/2;moving.add(hub);
    tube(device,[[-.14,.24,-.3],[-.05,.58,-.21],[-.13,1.05,.2]],.035,rootMat);
    leaf(device,-.06,.7,-.15,.4);
   }else if(seal.requiredSeason===2){
    for(let i=0;i<5;i++){const bar=new THREE.Mesh(geo,brass);bar.position.set(.13,.32,(i-2)*.11);bar.scale.set(.40,.035,.035);device.add(bar);}
    for(let i=0;i<8;i++)leaf(moving,.1+(i%2)*.08,.41+(i%3)*.08,(i-4)*.065,(i%2?1:-1)*.6);
   }else{
+   // A solid pressure dial at the actual beam height also catches a steep
+   // downward ray from a player standing close to the valve.
+   const dial=new THREE.Mesh(new THREE.CylinderGeometry(.275,.275,.148,24),dark);
+   dial.rotation.z=Math.PI/2;dial.position.set(-.049,.85,0);device.add(dial);
+   const rim=new THREE.Mesh(new THREE.TorusGeometry(.259,.025,8,32),brass);
+   rim.rotation.y=Math.PI/2;rim.position.set(.029,.85,0);device.add(rim);
+   for(let j=0;j<6;j++){
+    const mark=new THREE.Mesh(geo,brass),a=j*Math.PI/3;
+    mark.position.set(.04,.85+.11*Math.cos(a),.11*Math.sin(a));
+    mark.rotation.x=a;mark.scale.set(.027,.176,.023);device.add(mark);
+   }
+   const frostFace=new THREE.Mesh(new THREE.CylinderGeometry(.235,.235,.012,24),iceMat);
+   frostFace.rotation.z=Math.PI/2;frostFace.position.set(.035,.85,0);moving.add(frostFace);
    const joint=new THREE.Mesh(new THREE.TorusGeometry(.22,.07,6,12),stone);joint.rotation.x=Math.PI/2;joint.position.y=.4;device.add(joint);
    const frost=new THREE.Mesh(new THREE.SphereGeometry(.24,12,8),iceMat);frost.position.y=.39;frost.scale.set(1,.25,1);moving.add(frost);
    tube(device,[[.1,.15,-.3],[.05,.3,-.08],[.14,.36,.25]],.045,dark);
   }
   device.traverse(o=>{if(o.isMesh){o.userData.targetId=seal.id;o.receiveShadow=true;}});group.add(device);targets.push(device);devices.push({seal,moving,progress:0});
  }
+ // Route the supply past the rear of the pedestal. A straight supply line
+ // ran directly underneath the return, hiding the last water segment.
  const channelPoints=[[-1.35,1.4],[-1.35,1.9],[-1.35,2.95],[-1.35,4.0],[1.35,4.95],[-.5,4.3]];
  for(let i=0;i<channelPoints.length-1;i++){
   const a=channelPoints[i],b=channelPoints[i+1],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  const bed=new THREE.Mesh(geo,dark);bed.position.set((a[0]+b[0])/2,-3.055,(a[1]+b[1])/2);bed.scale.set(.22,.035,length);bed.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);group.add(bed);
-  const flow=new THREE.Mesh(new THREE.PlaneGeometry(.13,length),waterMat);flow.rotation.set(-Math.PI/2,0,bed.rotation.y);flow.position.copy(bed.position);flow.position.y=-3.026;group.add(flow);waterSegments.push(flow);registerWaterMesh?.(flow);
+  const points=i===3?[a,[-1.24,5.12],[.25,5.18],b]:[a,b];
+  const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,0,z)));
+  const bed=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.126,12),dark);
+  bed.scale.y=.43;bed.position.y=-3.086;group.add(bed);
+  const flow=new THREE.Mesh(new THREE.PlaneGeometry(.145,length,1,24),waterMat);
+  const pos=flow.geometry.attributes.position;
+  flow.position.copy(curve.getPointAt(.5));flow.position.y=-3.026;
+  for(let v=0;v<pos.count;v++){
+   const t=flow.geometry.attributes.uv.getY(v),c=curve.getPointAt(t),d=curve.getTangentAt(t),x=pos.getX(v);
+   pos.setXYZ(v,c.x-d.z*x-flow.position.x,0,c.z+d.x*x-flow.position.z);
+  }
+  flow.geometry.computeVertexNormals();group.add(flow);waterSegments.push(flow);registerWaterMesh?.(flow);
  }
+ const reservoir=createReservoir({group,stone,brass,dark,occluders});
  const openingUniform={value:0};let initialized=false;
  function update(core,dt=0){if(stoneMaterial?.map&&stone.map!==stoneMaterial.map){for(const m of [stone,floorMaterial]){m.map=stoneMaterial.map;m.normalMap=stoneMaterial.normalMap;m.bumpMap=stoneMaterial.bumpMap;m.bumpScale=stoneMaterial.bumpScale;m.needsUpdate=true;}}const state=core?.state||core||{},target=state.cryptOpen?1:0;const step=Math.max(0,Math.min(.10,Number.isFinite(dt)?dt:0));if(!initialized){openingUniform.value=target;initialized=true;}else openingUniform.value=THREE.MathUtils.damp(openingUniform.value,target,5,step);if(Math.abs(openingUniform.value-target)<.002)openingUniform.value=target;for(const entry of hatchPanels)entry.mesh.position.x=entry.startX+entry.side*1.45*openingUniform.value;relic.visible=!state.cryptRelicCollected;
  const solved=state.cryptSealSolved||[];let stage=0;for(const item of CRYPT_SEALS){if(!solved.includes(item.id))break;stage++;}
@@ -141,6 +191,8 @@ export function createCrypt({room,registerWaterMesh,stoneMaterial}={}){
   if(entry.seal.requiredSeason===2){entry.moving.scale.setScalar(1-.95*t);entry.moving.position.y=-.22*t;}
   if(entry.seal.requiredSeason===3)entry.moving.scale.setScalar(.03+.97*t);
  }
+ reservoir.update(state,step);
+ current.value+=step;
  waterSegments.forEach((flow,i)=>{flow.visible=state.cryptWaterRestored||i<=stage&&stage>0;});
  }
  const stats=Object.freeze({cryptRoom:true,seasonMechanisms:4,distinctMechanisms:['growing root intake','vine waterwheel','falling leaf grate','frost pressure joint'],waterSegments:5,stairs:12,stairWidth:2.4,stairDrop:3.1,roomBounds:Object.freeze({minX:-2,maxX:5,minZ:1.2,maxZ:5.8,floorY:-3.1}),hatchBounds:Object.freeze({minX:2.1,maxX:4.7,minZ:-3.2,maxZ:1.35}),hatchPanels:2,stoneDetails:stonePieces.length,niches:2,pedestal:true,originalSeedRelic:true,lights:2,occludingMeshes:occluders.length,source:'Original crypt, staircase, stone hatch and seed relic geometry; supplied shared stone material'});

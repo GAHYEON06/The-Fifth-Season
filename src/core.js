@@ -22,7 +22,7 @@ const hints=[
 ];
 export const CHAPTERS=Object.freeze(positions.map(([x,z],id)=>Object.freeze({id,x,z,name:places[id],hint:hints[id]})));
 const chapterStoneRadius=3.8;
-export const FINAL_TREE=Object.freeze({...CHAPTERS[6],id:'heartwood',y:.7,requiredSeason:0,interactRadius:chapterStoneRadius});
+export const FINAL_TREE=Object.freeze({...CHAPTERS[6],id:'heartwood',y:.7,requiredSeason:0,interactRadius:7.5});
 export function ruinLocalPoint(room,x,z){return {x:room.x+room.dz*x+room.dx*z,z:room.z-room.dx*x+room.dz*z};}
 export const RUIN_ROOMS=Object.freeze(CHAPTERS.slice(1,6).map(ch=>{const a=CHAPTERS[ch.id-1],length=Math.hypot(ch.x-a.x,ch.z-a.z);return Object.freeze({chapter:ch.id,x:ch.x,z:ch.z,dx:(ch.x-a.x)/length,dz:(ch.z-a.z)/length,halfWidth:6.6,frontZ:-5.5,backZ:6.6,portals:Object.freeze([{x:-2.6,halfWidth:1.5},{x:2.6,halfWidth:1.5}])});}));
 export function ruinEntryPoint(chapter){const room=RUIN_ROOMS.find(r=>r.chapter===chapter);return room?ruinLocalPoint(room,0,-9):{...CHAPTERS[chapter]};}
@@ -53,10 +53,11 @@ export function getEndingStory(state){
  const detail=bellGardenFound
   ? 'You catch your thumbnail on the middle of the three crooked rivets. The bell hanger had the same snag. You run your thumb over it once more before letting go.'
   : 'You feel the three crooked rivets under your thumb. Behind you are paths you did not take. From one of them comes the sound of water finding a lower step.';
+ const water=state?.cryptWaterRestored?' Beneath your palm the bark ticks twice, then once. You remember the roots behind the iron grille. The water you let through has beaten you here.':'';
  const keepsake=state?.keeperMemory==='planted'?' A fleck of copper shows between the roots, right where you planted it.':
   state?.keeperMemory==='garden'?' Back at the bell, the seed-case sits where you chose to leave it.':'';
  return {title:'For the next traveler',caption:'The light stays. Your road goes on.',bellGardenFound,
-  text:'The hollow fills from the bottom. A drowned leaf catches against the lip. From under the stone come two knocks together, then one by itself. You kneel and tap the answer you used to give.'+'\n\n'+detail+keepsake+homecoming+bloom+(state?.bellSeedHarvested?' A thread of seed-silk lifts off your sleeve. It catches in the wet moss at the foot of the tree.':'')+'\n\nYou set the lantern down. Halfway out of the clearing you stop. The handle. You turn it toward the path for the next traveler, then take your hand away. The knocks go on behind you.'};
+  text:'The hollow fills from the bottom. A drowned leaf catches against the lip. From under the stone come two knocks together, then one by itself. You kneel and tap the answer you used to give.'+'\n\n'+detail+water+keepsake+homecoming+bloom+(state?.bellSeedHarvested?' A thread of seed-silk lifts off your sleeve. It catches in the wet moss at the foot of the tree.':'')+'\n\nYou set the lantern down. Halfway out of the clearing you stop. The handle. You turn it toward the path for the next traveler, then take your hand away. The knocks go on behind you.'};
 }
 /** Four different mechanisms carry water in a continuous underground route. */
 export const CRYPT_SEALS=Object.freeze([
@@ -67,8 +68,12 @@ export const CRYPT_SEALS=Object.freeze([
 ].map(v=>Object.freeze({...v,...ruinLocalPoint(CRYPT.room,v.localX,v.localZ),y:CRYPT.floorY+.85})));
 export const cryptCoordinates=p=>({x:(p.x-CRYPT.room.x)*CRYPT.room.dz-(p.z-CRYPT.room.z)*CRYPT.room.dx,z:(p.x-CRYPT.room.x)*CRYPT.room.dx+(p.z-CRYPT.room.z)*CRYPT.room.dz});
 export const isCryptStairs=p=>{const q=cryptCoordinates(p);return q.x>=CRYPT.stairMinX&&q.x<=CRYPT.stairMaxX&&q.z>=CRYPT.stairMinZ&&q.z<=CRYPT.stairMaxZ;};
-export const isCryptChamber=p=>{const q=cryptCoordinates(p);return q.x>=CRYPT.chamberMinX&&q.x<=CRYPT.chamberMaxX&&q.z>=CRYPT.chamberMinZ&&q.z<=CRYPT.chamberMaxZ;};
-export function getPlayerElevation(state,p){if(!state.cryptOpen)return 0;if(isCryptStairs(p)){const z=cryptCoordinates(p).z;return CRYPT.floorY*Math.max(0,Math.min(1,(z-CRYPT.stairMinZ)/(CRYPT.stairMaxZ-CRYPT.stairMinZ)));}return state.inCrypt&&isCryptChamber(p)?CRYPT.floorY:0;}
+export const GALLERY=Object.freeze({center:3.4,halfWidth:1.04,end:8.35});
+export const isCryptChamber=(p,restored=false)=>{
+ const q=cryptCoordinates(p);
+ if(q.z>CRYPT.chamberMaxZ)return restored&&q.z<=GALLERY.end&&Math.abs(q.x-GALLERY.center)<=GALLERY.halfWidth;
+ return q.x>=CRYPT.chamberMinX&&q.x<=CRYPT.chamberMaxX&&q.z>=CRYPT.chamberMinZ&&q.z<=CRYPT.chamberMaxZ;};
+export function getPlayerElevation(state,p){if(!state.cryptOpen)return 0;if(isCryptStairs(p)){const z=cryptCoordinates(p).z;return CRYPT.floorY*Math.max(0,Math.min(1,(z-CRYPT.stairMinZ)/(CRYPT.stairMaxZ-CRYPT.stairMinZ)));}return state.inCrypt&&isCryptChamber(p,state.cryptWaterRestored)?CRYPT.floorY:0;}
 const walls=[];
 for(const r of RUIN_ROOMS){
  const add=(id,x,z,halfWidth,halfDepth)=>walls.push(Object.freeze({id:`ruin${r.chapter}-${id}`,chapter:r.chapter,...ruinLocalPoint(r,x,z),dx:r.dx,dz:r.dz,halfWidth,halfDepth}));
@@ -146,7 +151,7 @@ export function validateSave(input){
  // Keep all progress and exact grave positions; relocate only the traveler when
  // upgrading the former long route. Chapter zero resumes on the correct side of its completed crossing.
  if(input.layoutVersion!==3){const at=s.chapter===0?(s.tutorialStep>=3?CHAPTERS[0]:s.tutorialStep===2?TUTORIAL_STONES[1]:START):ruinEntryPoint(s.chapter);s.position={x:at.x,z:at.z};s.safe={...s.position};}
- s.inCrypt=input.inCrypt===true&&s.cryptOpen&&(isCryptStairs(s.position)||isCryptChamber(s.position));
+ s.inCrypt=input.inCrypt===true&&s.cryptOpen&&(isCryptStairs(s.position)||isCryptChamber(s.position,s.cryptWaterRestored));
  const cm=input.chapterMechanics||{};s.chapterMechanics={intake:cm.intake===true,basinFull:cm.basinFull===true,briarLoose:cm.briarLoose===true,sluiceRaised:cm.sluiceRaised===true,releaseStep:integer(cm.releaseStep,0,1,0),frostCrossed:cm.frostCrossed===true,frostEntrySeen:cm.frostEntrySeen===true,frostComplete:cm.frostComplete===true,legacyCompleted:Array.isArray(cm.legacyCompleted)?[...new Set(cm.legacyCompleted.filter(n=>Number.isInteger(n)&&n>=1&&n<=5))]:[]};
  if(input.mechanicVersion!==2){
   // Keep a lifted gate and previously claimed letters open. A player part way
@@ -367,7 +372,7 @@ export class GameCore {
   for(let i=1;i<=steps;i++){
    const p={x:old.x+(x-old.x)*i/steps,z:old.z+(z-old.z)*i/steps};
    if(s.inCrypt){
-    if(!isCryptStairs(p)&&!isCryptChamber(p)){s.position=last;return {type:'blocked',reason:'crypt-wall',position:{...last}};}
+    if(!isCryptStairs(p)&&!isCryptChamber(p,s.cryptWaterRestored)){s.position=last;return {type:'blocked',reason:'crypt-wall',position:{...last}};}
     if(distance(p,ruinLocalPoint(CRYPT.room,CRYPT.relicLocal.x,CRYPT.relicLocal.z))<.46){s.position=last;return {type:'blocked',reason:'crypt-pedestal',position:{...last}};}
     if(isCryptStairs(p)&&cryptCoordinates(p).z<-2.95)s.inCrypt=false;
     else{last=p;continue;}
@@ -417,7 +422,8 @@ export class GameCore {
  }
  isNearChapterStone(){
   const s=this.state;
-  return !s.inCrypt&&distance(s.position,CHAPTERS[s.chapter])<=chapterStoneRadius;
+  const reach=s.chapter===6&&s.heartwoodGrown?FINAL_TREE.interactRadius:chapterStoneRadius;
+  return !s.inCrypt&&distance(s.position,CHAPTERS[s.chapter])<=reach;
  }
  isNearBell(){return !this.state.inCrypt&&distance(this.state.position,BELL_GARDEN)<=BELL_GARDEN.interactRadius;}
  canRingBell(){return this.isNearBell()&&this.state.cryptWaterRestored&&this.state.bellGardenBloomed&&!this.state.bellGardenRung;}
@@ -445,7 +451,7 @@ export class GameCore {
    if(!this.canReadCryptRelic())return noop(s.cryptRelicCollected?'already-read':'too-far');
    if(!this.isCryptSolved())return this._event({type:'hint',text:this.cryptHint()});
    s.cryptRelicCollected=true;s.cryptWaterRestored=true;s.batteryItems=Math.min(2147483647,s.batteryItems+2);
-   return this._event({type:'crypt-relic',waterRestored:true,rewardCells:2,text:'A copper mending band holds the old valve together. Three rivets, set a little crooked; even here, you recognise the keeper’s hand.\n\nThe seed releases the valve. Water runs beneath the stair, through the courtyard and back into the forest. What was left below these stones was not a treasure to hold. It was a way for life to return.'});
+   return this._event({type:'crypt-relic',waterRestored:true,rewardCells:2,text:'A copper mending band holds the old valve together. Three rivets, set a little crooked; even here, you recognise the keeper’s hand.\n\nThe seed releases the valve. The grille beside the frost dial lifts. Beyond it, water reaches the roots of the oldest tree. Step through to see the reservoir, or take the stairs back to the wood. What was left below these stones was not a treasure to hold. It was a way for life to return.'});
   }
   const observation=this.nearbyObservation();
   if(observation)return this._event({type:'hint',...observation});
@@ -490,7 +496,7 @@ export class GameCore {
    if(s.inCrypt){
     if(s.cryptWaterRestored||mainTrail){
      const q=cryptCoordinates(s.position),top=q.z<2.35&&Math.abs(q.x-3.4)<1;
-     aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'The stair to daylight','Walk up the stone stairs to return to the courtyard. You can revisit the waterworks later.',null,'crypt-exit');
+     aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'The stair to daylight',s.cryptWaterRestored&&q.z<5.6?'The arch beside the frost dial leads to the reservoir. Space faces the stairs back to the trail.':'Climb the stairs to return to the courtyard.',null,'crypt-exit');
     }else if(cryptCoordinates(s.position).z<1.85){
      // A diagonal sightline to the first valve runs straight into the stair wall.
      aim({...ruinLocalPoint(CRYPT.room,3.4,3.1),y:CRYPT.floorY+1.1},'The lower landing','Descend to the landing, then turn toward the four waterworks.',null,'crypt-descent');
@@ -583,7 +589,7 @@ export class GameCore {
   }
   if(assisted&&s.battery<=0){
    if(s.batteryItems>0)action='Tab: open your bag and use a battery cell. Close the bag, then press F to light the lantern.';
-   else if(s.inCrypt){const q=cryptCoordinates(s.position),top=q.z<1.8;aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'A supply in the courtyard','Your bag is empty. Walk up the stairs and collect a landed supply parcel in the courtyard.',null,'supply');}
+   else if(s.inCrypt){const q=cryptCoordinates(s.position),top=q.z<2.35&&Math.abs(q.x-3.4)<1;aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'A supply in the courtyard','Your bag is empty. Walk up the stairs and collect a landed supply parcel in the courtyard.',null,'supply');}
    else action='Your lantern and bag are empty. Walk close to a landed supply parcel nearby to collect a cell, then use it in Tab.';
   }
   else if(assisted&&!s.lanternOn&&requiredSeason!=null)action='Press F to light the lantern. '+action;

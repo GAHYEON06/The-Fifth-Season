@@ -49,3 +49,45 @@ test('watercourse legacy compatibility, sanitization and exploration hints never
  const checked=m.GameCore.load(save);assert.deepEqual(checked.state.cryptSealSolved,[m.CRYPT_SEALS[0].id]);assert.ok(checked.state.cryptSeals[m.CRYPT_SEALS[0].id]<=3);
  delete save.cryptWaterRestored;save.cryptRelicCollected=true;const legacy=m.GameCore.load(save);assert.equal(legacy.state.cryptWaterRestored,true);assert.equal(legacy.getCryptProgress(),4);
 });
+
+test('waterworks aim from the landing hits all four visible devices before the walls',async()=>{
+ const m=await api;
+ const {createCrypt}=await import('../src/crypt.js');
+ const {Vector3,Raycaster}=await import('three');
+ const crypt=createCrypt({room:m.CRYPT.room});
+ crypt.update({cryptOpen:true,cryptSealSolved:[]});
+ crypt.group.updateMatrixWorld(true);
+ const start=local(m,1.614,2.647),eye=new Vector3(start.x,m.CRYPT.floorY+1.65,start.z);
+ for(const n of m.CRYPT_SEALS){
+  const ray=new Raycaster(eye,new Vector3(n.x,n.y,n.z).sub(eye).normalize());
+  const hits=ray.intersectObjects([...crypt.targets,...crypt.occluders],true);
+  assert.equal(hits[0]?.object.userData.targetId,n.id,n.name);
+ }
+});
+
+test('the cistern opens after release, keeps a dry ledge and supports save and return',async()=>{
+ const m=await api,g=fixture(m);down(m,g);
+ const go=(x,z)=>{const dest=local(m,x,z);return g.tryMove(dest.x,dest.z)};
+ position(g,local(m,3.4,4));
+ assert.equal(go(3.4,8).reason,'crypt-wall');
+ position(g,local(m,-.5,3));solveWaterworks(m,g);
+ assert.equal(g.interact().waterRestored,true);
+ assert.equal(go(3.4,3.5).type,'moved');
+ assert.equal(go(3.4,8.1).type,'moved');
+ assert.equal(go(3.4,9).reason,'crypt-wall');
+ assert.equal(go(1,8).reason,'crypt-wall');
+ const loaded=m.GameCore.load(g.save());
+ assert.equal(loaded.state.inCrypt,true);
+ assert.equal(m.getPlayerElevation(loaded.state,loaded.state.position),m.CRYPT.floorY);
+ const exit=local(m,3.4,-3.7);
+ assert.equal(loaded.tryMove(exit.x,exit.z).type,'moved');
+ assert.equal(loaded.state.inCrypt,false);
+});
+test('the lantern can be left from the clearing only once the tree has grown',async()=>{
+ const m=await api,g=fixture(m);g.state.chapter=6;
+ position(g,{x:m.FINAL_TREE.x+6,z:m.FINAL_TREE.z});
+ assert.equal(g.isNearChapterStone(),false);
+ g.state.heartwoodGrown=true;
+ assert.equal(g.isNearChapterStone(),true);
+ assert.equal(g.interact().type,'ending');
+});

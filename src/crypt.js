@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {CRYPT_SEALS} from './core.js';
+import {CRYPT,CRYPT_SEALS} from './core.js';
 
 const getBasis=room=>{const length=Math.hypot(room.dx??0,room.dz??1)||1,dx=(room.dx??0)/length,dz=(room.dz??1)/length;return {dx,dz,yaw:Math.atan2(dx,dz)};};
 /** Cut only the ground-level hatch surface. Existing shader customizations and instancing are preserved. */
@@ -42,11 +42,44 @@ export function createCrypt({room,registerWaterMesh,stoneMaterial}={}){
  const piece=(array,x,y,z,sx,sy,sz,a=0)=>array.push({x,y,z,sx,sy,sz,a});
  const hatchPanels=[];for(const side of [-1,1]){const panel=new THREE.Mesh(geo,stone);panel.name=`Crypt hatch ${side<0?'left':'right'}`;panel.position.set(3.4+side*.65,.075,-.925);panel.scale.set(1.30,.15,4.55);panel.receiveShadow=true;panel.castShadow=true;group.add(panel);hatchPanels.push({mesh:panel,side,startX:panel.position.x});}
  // Twelve continuous treads, never a teleport or a solid dark plane.
- const stepDepth=4.55/12,stepHeight=3.1/12;
- for(let i=0;i<12;i++){const top=-(i+1)*stepHeight;piece(stonePieces,3.4,top-.08,-3.2+(i+.5)*stepDepth,2.4,.16,stepDepth+.012);}
- // Stairwell cheeks and a recessed landing connect to a real enclosed room.
- for(const x of [2.04,4.76])piece(stonePieces,x,-1.62,-.925,.16,2.94,4.55);
- piece(floorPieces,1.5,-3.18,3.5,7,.16,4.6);
+ const {stairMinZ,stairMaxZ,floorY}=CRYPT;
+ const stepDepth=(stairMaxZ-stairMinZ)/12,stepHeight=-floorY/12;
+ // Overlap risers and bury both ends in the side walls to seal sight lines from below.
+ for(let i=0;i<12;i++){
+  const top=-(i+1)*stepHeight,z=stairMinZ+(i+.5)*stepDepth;
+  piece(stonePieces,3.4,top-.20,z,2.73,.40,stepDepth+.055);
+  piece(stonePieces,3.4,top-.048,z+stepDepth/2,2.64,.091,.106);
+ }
+ piece(stonePieces,3.4,-1.70,-3.30,2.83,3.39,.23);
+ for(const side of [-1,1]){
+  piece(shadowPieces,3.4+side*1.47,-1.57,-.925,.31,3.24,4.76);
+  for(let row=0;row<6;row++)for(let j=0;j<=5;j++){
+   if(j===5&&row%2===0)continue;
+   const z=-3.21+(j+.5)*.93-(row%2)*.28;
+   piece(stonePieces,3.4+side*1.38,-.217-row*.54,j===5?1.26:z,.19,.527,j===5?.21:.918);
+  }
+  piece(stonePieces,3.4+side*1.36,.087,-.925,.29,.18,4.66);
+ }
+ // Continuous soffit under the paving, with a deep coffer above the landing.
+ piece(shadowPieces,1.5,-.135,3.67,7.38,.24,4.67);
+ piece(shadowPieces,.02,-.14,1.22,4.2,.29,.54);
+ piece(floorPieces,1.5,-3.231,3.5,7.32,.20,4.72);
+ for(let row=0;row<6;row++)for(let col=0;col<8;col++){
+  piece(floorPieces,-1.55+col*.875,-3.16+.004*Math.sin(row*13+col),1.78+row*.73,.868,.12,.723);
+ }
+ // The near arch is centred on the stair, the far one spans the room.
+ for(const [x,z,half,rise] of [[3.4,1.65,1.49,.56],[1.5,5.42,3.47,.74]]){
+  const profile=new THREE.Shape();
+  profile.moveTo(-half,-.17);profile.lineTo(-half,-.40-rise);
+  profile.quadraticCurveTo(0,-.40+rise,half,-.40-rise);
+  profile.lineTo(half,-.17);profile.closePath();
+  const rib=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{depth:.32,bevelSize:.025,bevelThickness:.02,bevelSegments:2}),stone);
+  rib.position.set(x,0,z-.16);rib.receiveShadow=true;group.add(rib);occluders.push(rib);
+  if(z<2)for(const side of [-1,1]){
+   piece(stonePieces,x+side*half,-1.93,z,.30,2.38,.38);
+   piece(stonePieces,x+side*half,-.89,z,.41,.18,.45);
+  }
+ }
  // Room bounds x[-2,5], z[1.2,5.8]; northern opening matches stair width exactly.
  const wallBoxes=[[-2.12,-1.55,3.5,.24,3.1,4.84],[5.12,-1.55,3.5,.24,3.1,4.84],[1.5,-1.55,5.92,7.48,3.1,.24],[.05,-1.55,1.08,4.10,3.1,.24],[4.85,-1.55,1.08,.30,3.1,.24]];
  for(const b of wallBoxes){const wall=new THREE.Mesh(geo,stone);wall.name='Crypt enclosing stone';wall.position.set(b[0],b[1],b[2]);wall.scale.set(b[3],b[4],b[5]);wall.receiveShadow=true;group.add(wall);occluders.push(wall);}

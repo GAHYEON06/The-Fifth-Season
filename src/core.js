@@ -489,8 +489,11 @@ export class GameCore {
   }else if(assisted){
    if(s.inCrypt){
     if(s.cryptWaterRestored||mainTrail){
-     const q=cryptCoordinates(s.position),top=q.z<1.8;
+     const q=cryptCoordinates(s.position),top=q.z<2.35&&Math.abs(q.x-3.4)<1;
      aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'The stair to daylight','Walk up the stone stairs to return to the courtyard. You can revisit the waterworks later.',null,'crypt-exit');
+    }else if(cryptCoordinates(s.position).z<1.85){
+     // A diagonal sightline to the first valve runs straight into the stair wall.
+     aim({...ruinLocalPoint(CRYPT.room,3.4,3.1),y:CRYPT.floorY+1.1},'The lower landing','Descend to the landing, then turn toward the four waterworks.',null,'crypt-descent');
     }else{
      const next=CRYPT_SEALS.find(n=>!s.cryptSealSolved.includes(n.id));
      if(next)aim(next,next.name,`Waterworks ${s.cryptSealSolved.length}/4. Use ${SEASONS[next.requiredSeason]} here. R advances the lantern one season.`,next.requiredSeason,'crypt-mechanism');

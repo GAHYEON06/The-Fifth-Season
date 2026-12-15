@@ -441,6 +441,21 @@ export async function createWorld(scene){
 
  // The passage threshold uses the same dirt and leaf texture as the approach.
  const sillSnowMaps=loadSnowMaps();
+ // Reflected light across the sluice replaces the soil colour map, which
+ // multiplied dark water by dark earth. Keep the wave phase shared.
+ const sluiceTime={value:0};
+ function waterSurface(shader){
+  shader.uniforms.sluiceTime=sluiceTime;
+  shader.fragmentShader='uniform float sluiceTime;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 p=vNormalMapUv;
+   float band=p.y*62.0+2.7*sin(p.x*6.0+sluiceTime)+sin(p.x*13.0+p.y*21.0);
+   float ripple=sin(band+sluiceTime*1.7)*.5+.5;
+   float gleam=pow(ripple,10.0)*smoothstep(.2,1.,sin(p.x*12.+p.y*33.-sluiceTime));
+   diffuseColor.rgb*=.83+.22*ripple;
+   totalEmissiveRadiance+=vec3(.32,.51,.54)*(.09+.42*gleam);
+  `);
+ }
  const thresholdMaps=[groundTexture,groundNormal,groundRoughness].map(source=>{
   const detail=source.clone();detail.repeat.set(2.4,.85);detail.needsUpdate=true;return detail;
  });
@@ -455,7 +470,10 @@ export async function createWorld(scene){
   }else if(n.kind==='snowdrift'){
    drift=createSnowdrift(n,sillSnowMaps);sill=createSillStones(n,{stoneMaterial:cryptStone,thresholdMaps});root.add(drift.mesh,sill);base.visible=false;
   }else{
-   const ice=new THREE.Mesh(new THREE.BoxGeometry(8.4,.08,FLOODED_THRESHOLD_DEPTH),new THREE.MeshStandardMaterial({color:0xbbe5e3,roughness:.22,metalness:.12}));ice.position.y=.1;moving.add(ice);
+   base.material.map=null;base.material.roughnessMap=null;base.material.roughness=.29;
+   base.material.onBeforeCompile=waterSurface;
+   base.position.y=-.006;
+   const ice=new THREE.Mesh(new THREE.BoxGeometry(8.4,.08,FLOODED_THRESHOLD_DEPTH),new THREE.MeshStandardMaterial({color:0xbbe5e3,roughness:.22,metalness:.12,normalMap:thresholdMaps[1],normalScale:new THREE.Vector2(.15,.15)}));ice.position.y=.1;moving.add(ice);
   }
   // Keep the beam target inside the blocking threshold. A traveler pressed against the sill is still outside its hit volume.
   const height=n.kind==='flooded-path'?.36:n.kind==='snowdrift'?.78:2.15;
@@ -534,7 +552,7 @@ export async function createWorld(scene){
    const season=state.nodeSeasons?.[p.node.id]??0;
    if(p.organic){p.root.userData.transition=p.organic.update(season,open,dt,state.sequence?.[p.node.id]||0);}
    else if(p.drift)p.sill.userData.setWetness(p.drift.update(season,open,dt),t);
-   else if(p.node.kind==='flooded-path'){p.moving.scale.y=Math.max(.001,t);p.moving.visible=t>.01;p.base.material.color.setHex(open?0xa5cfd2:0x294e50);}
+   else if(p.node.kind==='flooded-path'){sluiceTime.value=elapsed;p.moving.scale.y=Math.max(.001,t);p.moving.visible=t>.01;p.base.material.color.setHex(open?0xa5cfd2:0x507977);}
    p.root.userData.season=season;
 
    p.root.userData.open=open;

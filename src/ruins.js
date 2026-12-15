@@ -1,4 +1,6 @@
 import {makeCloisterGauge} from './cloister-gauge.js';
+import {OBSTACLES} from './core.js';
+import {FLOODED_THRESHOLD_DEPTH} from './water-footprints.js';
 import {spalledBlock,cutRootSockets} from './spalled-block.js';
 import {makeJointGrowth} from './joint-growth.js';
 import {buildSideArcades} from './side-arcades.js';
@@ -265,6 +267,14 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   const hw=Math.max(.08,w.halfWidth??.5),hd=Math.max(.08,w.halfDepth??.5),alongX=hw>=hd;
   const length=(alongX?hw:hd)*2,thickness=(alongX?hd:hw)*2;
   const outfall=w.id?.endsWith('-middle-pier');
+  // Keep an unbroken spine behind the drain and between the arch springs.
+  if(outfall){
+   place(backings,w,0,2.57,0,1.98,1.78,.70,0,.65);
+   for(let row=0;row<3;row++)for(const side of [-1,1]){
+    place(blocks,w,side*.49,2.08+row*.54,0,.995,.56,.92,0,.77+row*.04);
+   }
+   place(caps,w,0,3.49,0,2.22,.29,1.12,0,.88);
+  }
   const throatX=w.chapter%2===0?-.19:.17;
   // Leave real depth for the old drain. The still-solid back of the pier
   // stops daylight coming through what is only a niche, not a passage.
@@ -677,10 +687,38 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
    }
    place(caps,w,offset,3.18,0,.74,.26,depth+.28,0,.88);
   }
-  place(caps,w,0,3.46,0,width+1.39,.48,depth+.25,0,.91);
+  // Two lintels leave a slot for the oak gate. Narrow guide towers
+  // carry the upper beam while keeping the view through the courtyard.
+  for(const sign of [-1,1]){
+   const x=sign*(width/2+.27);
+   place(backings,w,x,3.15,0,.37,6.32,.82,0,.59);
+   for(let row=0;row<6;row++)place(blocks,w,x,3.59+row*.51,0,.60,.52,1.39,0,.82+.035*(row%3));
+   place(caps,w,x,6.47,0,.78,.29,1.58,0,.82);
+   place(caps,w,0,3.26,sign*.70,width+1.35,.44,.34,0,.9);
+   place(caps,w,0,6.29,sign*.69,width+.31,.23,.36,0,.91);
+   place(mosses,w,sign*1.08,6.59,.25,.84,.075,.74,0,.86);
+   place(caps,w,x,.16,0,.73,.34,1.42,0,.76);
+   for(const edge of [-1,1]){
+    place(backings,w,edge*1.37,4.84,sign*.635,.36,2.83,.18,0,.47);
+    for(let j=0;j<5;j++)place(blocks,w,edge*1.39,3.73+j*.56,sign*.69,.47,.57,.26,0,.75+.03*j);
+   }
+  }
+  place(caps,w,0,6.57,0,width+.04,.22,1.48,0,.79);
+  for(let i=-1;i<=1;i++)place(caps,w,i*.997,-.041,0,1.013,.182,1.55,0,.81+.04*i);
 
  }
  function makeBatch(geo,mat,items,name){if(!items.length)return;const mesh=new THREE.InstancedMesh(geo,mat,items.length);mesh.name=name;const dummy=new THREE.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set(p.sx,p.sy,p.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);const mineral=name==='Waterline masonry'||name==='Stone masonry'||name==='Broken upper courses'||name==='Grounded small debris';const swatches=[0xd7d9cd,0xb9cbc5,0xd2d3cd,0xc2c9b9,0xaebcaf];const tone=mineral?new THREE.Color(swatches[i%swatches.length]).multiplyScalar(p.tint):new THREE.Color().setScalar(p.tint);mesh.setColorAt(i,tone);});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=name==='Stone masonry'||name==='Broken upper courses'||name==='Exposed rubble hearting';mesh.receiveShadow=true;mesh.frustumCulled=false;group.add(mesh);if(['Solid masonry backing','Waterline masonry','Stone masonry','Broken upper courses','Exposed rubble hearting'].includes(name))occluders.push(mesh);return mesh;}
+ // Bed the flooded crossings into the paving on both approaches.
+ for(const pool of OBSTACLES.filter(n=>n.kind==='flooded-path')){
+  const width=pool.halfWidth*2/5;
+  for(const side of [-1,1]){
+   for(let j=-2;j<=2;j++){
+    const wear=hash(j+3,pool.chapter+side);
+    place(wetBlocks,pool,j*width,-.045,side*(FLOODED_THRESHOLD_DEPTH/2+.045),width+.018,.26+wear*.045,.34+wear*.17,(wear-.5)*.12,.82+.14*wear);
+   }
+   for(let j=-1;j<=1;j++)place(caps,pool,side*(pool.halfWidth-.06),-.01,j*.59,.26,.32,.64,.025*j,.76);
+  }
+ }
  const splitFaces=Array.from({length:4},(_,i)=>mineralPlanes(spalledBlock(i)));
  function batchCourses(base,material,items,name){
   makeBatch(base,material,items.filter(s=>!s.spall),name);

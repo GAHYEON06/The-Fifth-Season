@@ -89,3 +89,14 @@ test('frozen cistern guide leads straight from the ice to the letter',async()=>{
  }
  assert.equal(s.chapterMechanics.frostCrossed,true);assert.equal(g.guidance().stage,'letter');assert.equal(s.season,3);
 });
+
+test('waterworks guidance clears the stair wall before turning on both trips',async()=>{
+ const m=await api,g=new m.GameCore(),p=(x,z)=>m.ruinLocalPoint(m.CRYPT.room,x,z);
+ Object.assign(g.state,{chapter:2,cryptOpen:true,inCrypt:true});
+ at(g,p(3.4,-2));
+ assert.equal(g.guidance().stage,'crypt-descent');
+ function walk(){const {x,z}=g.guidance().target;assert.notEqual(g.tryMove(x,z).type,'blocked');}
+ walk();assert.equal(g.guidance().stage,'crypt-mechanism');
+ g.state.cryptWaterRestored=true;at(g,p(.6,1.65));
+ walk();assert.equal(g.state.inCrypt,true);walk();assert.equal(g.state.inCrypt,false);
+});

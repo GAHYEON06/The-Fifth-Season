@@ -6,6 +6,7 @@ import {firShootMaterial,growFir} from './fir-shoots.js';
 import {makeRootFlare} from './root-flare.js';
 import {makeForestRootContacts} from './forest-root-contacts.js';
 import {roundTrunkCollar} from './trunk-collar.js';
+import {sealRockSet} from './closed-rock.js';
 import {createWoodgrain} from './woodgrain.js';
 import {makeDrinkingStone} from './drinking-stone.js';
 import {createKeeperStation} from './keeper-stations.js';
@@ -249,7 +250,7 @@ export async function createWorld(scene){
  clearShortcut(farTrees,3.7);clearShortcut(farFirs,3.7);clearBellOverhang(farFirs);const farTreeParts=parts(tree,true);instance(farTreeParts,dryPlants(farTreeParts,farTrees),'far-tree');instance(distantFirParts,dryPlants(distantFirParts,farFirs),'far-fir');
  const saplings=[];for(let i=0;i<42;i++){const x=-8+rng()*104,z=2+rng()*112;if(isWater(x,z)||nearRoute(x,z))continue;saplings.push({x,z,s:.24+rng()*.22,angle:rng()*6.28});}clearShortcut(saplings,4.5);instance(treeParts,dryPlants(treeParts,saplings),'tree');
 
- // Center each actual scanned stone independently, retaining its UVs, normals and material.
+ sealRockSet(rockParts);
  const rockVariants=rockParts.map(p=>{const geometry=p.geometry.clone();geometry.computeBoundingBox();const b=geometry.boundingBox,c=b.getCenter(new THREE.Vector3()),size=b.getSize(new THREE.Vector3()),scale=.72/Math.max(.05,size.y);geometry.translate(-c.x,-b.min.y,-c.z);geometry.scale(scale,scale,scale);return {geometry,material:p.material};});
  for(let i=0;i<100;i++){const z=-45+rng()*205,side=rng()<.5?-1:1;rockPositions.push({x:riverX(z)+side*(6.4+rng()*2.5),y:-.1-rng()*.17,z,s:.5+rng()*.85,sx:.85+rng()*.35,sy:.75+rng()*.35,sz:.8+rng()*.4,angle:rng()*6.28});if(i%4===0)rockPositions.push({x:riverX(z)+side*(7+rng()*2),y:-.12,z:z+.6+rng(),s:.25+rng()*.45,angle:rng()*6.28});}
  rockVariants.forEach((p,i)=>instance([p],rockPositions.filter((_,j)=>j%rockVariants.length===i)));
@@ -416,8 +417,16 @@ export async function createWorld(scene){
   for(const entry of heartwoodLeaves){entry.mesh.material.color.lerp(color,alpha);const coverage=[.88,1,.55,.025][season];entry.coverage=first?coverage:THREE.MathUtils.lerp(entry.coverage??coverage,coverage,alpha);if(entry.fullness)entry.fullness.value=entry.coverage;}
   if(previous!==heartwoodGrowth)shadowUntil=elapsed+1.0;
  }
- const riverRepair=createKeeperRepair({radius:.29,width:.15});riverRepair.position.set(TUTORIAL_STONES[0].x,.33,TUTORIAL_STONES[0].z);riverRepair.scale.set(1.1,1,.85);group.add(riverRepair);
- const tutorialStones=TUTORIAL_STONES.map((p,i)=>{const variant=rockVariants[i%rockVariants.length],material=variant.material.clone();material.roughness=.93;material.emissive.setHex(0x684a22);material.emissiveIntensity=0;const stoneMesh=add(variant.geometry,material,p.x,-.035,p.z,1,1,1);stoneMesh.scale.setScalar(.95+i*.06);stoneMesh.rotation.y=i*1.83;const rune=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,5,18),new THREE.MeshBasicMaterial({color:0xe2c488,transparent:true,opacity:0}));rune.rotation.x=-Math.PI/2;rune.position.set(p.x,.70,p.z);group.add(rune);stoneMesh.userData.rune=rune;return stoneMesh;});
+ const tutorialStones=TUTORIAL_STONES.map((p,i)=>{const variant=rockVariants[i%rockVariants.length],material=variant.material.clone();material.roughness=.93;material.emissive.setHex(0x684a22);material.emissiveIntensity=0;const stoneMesh=add(variant.geometry,material,p.x,-.13,p.z,1,1,1);stoneMesh.scale.setScalar(.95+i*.06);stoneMesh.rotation.y=i*1.83;const rune=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,5,18),new THREE.MeshBasicMaterial({color:0xe2c488,transparent:true,opacity:0}));rune.rotation.x=-Math.PI/2;rune.position.set(p.x,.61+i*.043,p.z);group.add(rune);stoneMesh.userData.rune=rune;return stoneMesh;});
+
+ // Seat the three rivets on the actual irregular side facing the player.
+ const marker=tutorialStones[0];
+ const riverRepair=createKeeperRepair({radius:.29,width:.15});
+ riverRepair.position.set(marker.position.x,.21,marker.position.z);
+ const markerSurface=marker.geometry.clone().scale(marker.scale.x,marker.scale.y,marker.scale.z);
+ fitKeeperRepair(riverRepair,[markerSurface],.29,riverRepair.position.y-marker.position.y,-.33);
+ markerSurface.dispose();
+ group.add(riverRepair);
 
  const puzzleMeshes=new Map(),puzzleData=[];
  // Unlit letter-stones are physical landmarks, never floating answer markers.

@@ -277,10 +277,10 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
     if(oldCourt&&course>=3&&(windowVoid||(j+course)%4===0))break;actualCourses++;
     const thick=thickness*(.975+rng()*.062),upperOffset=course>2?(rng()-.5)*.13:0;
     // Broken bond: slide alternate joints while keeping both wall ends and portal widths fixed.
-    const joint=k=>k===0||k===count?k:k+(course%2?.40:-.055)+.11*Math.sin(k*2.31+course*.91);
+    const joint=k=>k===0||k===count?k:k+(course%2?(course>=3?.17:.40):-.055)+.08*Math.sin(k*2.31+course*.91);
     const begin=joint(j),end=joint(j+1),center=-length/2+(begin+end)*pitch*.5,span=(end-begin)*pitch;
     const inset=(course===0?.023:.034)+.010*Math.sin(j*3.12-course);
-    place(course<2?wetBlocks:blocks,w,(alongX?center:0)+upperOffset,.30+course*.61,alongX?0:center,alongX?span-inset:thick,.59,alongX?thick:span-inset,(rng()-.5)*(course>2?.11:.009)+(Math.sin(center*78.31+course*4.58)>0?Math.PI:0),.84+rng()*.20);
+    place(course<2?wetBlocks:blocks,w,(alongX?center:0)+upperOffset,.30+course*.61,alongX?0:center,alongX?span-inset:thick,.612,alongX?thick:span-inset,(rng()-.5)*(course>2?.11:.009)+(Math.sin(center*78.31+course*4.58)>0?Math.PI:0),.84+rng()*.20);
     if(outfall&&(course===1||course===2)){
      const batch=course===1?wetBlocks:blocks,b=batch.at(-1);
      const l=center-b.sx*.5,h=center+b.sx*.5,gapL=throatX-.42,gapR=throatX+.42;
@@ -669,7 +669,15 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   const door=new THREE.Mesh(mergeGeometries(boards,false),oakBoards);
   const straps=new THREE.Mesh(mergeGeometries(hardware,false),gateIron);straps.name='Forged straps and rivets';straps.castShadow=true;straps.receiveShadow=true;door.add(straps);
   door.name=`Courtyard ${w.chapter} rear exit`;door.position.set(w.x,1.525,w.z);door.rotation.y=yaw(w);door.castShadow=true;door.receiveShadow=true;door.userData.exitDoor=true;door.userData.chapter=w.chapter;group.add(door);occluders.push(door);exitDoors.push({door,chapter:w.chapter,lift:0,initialized:false});
-  place(caps,w,0,3.46,0,width+.38,.4,depth+.12,0,.91);
+  // The moving oak gate needs fixed jambs above the broken rear courses.
+  for(const side of [-1,1]){
+   const offset=side*(width/2+.32);
+   for(let row=0;row<6;row++){
+    place(caps,w,offset,.27+row*.54,0,.61,.56,depth+.20,.01*Math.sin(row),.82+.02*row);
+   }
+   place(caps,w,offset,3.18,0,.74,.26,depth+.28,0,.88);
+  }
+  place(caps,w,0,3.46,0,width+1.39,.48,depth+.25,0,.91);
 
  }
  function makeBatch(geo,mat,items,name){if(!items.length)return;const mesh=new THREE.InstancedMesh(geo,mat,items.length);mesh.name=name;const dummy=new THREE.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set(p.sx,p.sy,p.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);const mineral=name==='Waterline masonry'||name==='Stone masonry'||name==='Broken upper courses'||name==='Grounded small debris';const swatches=[0xd7d9cd,0xb9cbc5,0xd2d3cd,0xc2c9b9,0xaebcaf];const tone=mineral?new THREE.Color(swatches[i%swatches.length]).multiplyScalar(p.tint):new THREE.Color().setScalar(p.tint);mesh.setColorAt(i,tone);});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=name==='Stone masonry'||name==='Broken upper courses'||name==='Exposed rubble hearting';mesh.receiveShadow=true;mesh.frustumCulled=false;group.add(mesh);if(['Solid masonry backing','Waterline masonry','Stone masonry','Broken upper courses','Exposed rubble hearting'].includes(name))occluders.push(mesh);return mesh;}

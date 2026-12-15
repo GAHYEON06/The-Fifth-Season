@@ -113,7 +113,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  const patina=new THREE.DataTexture(patinaBytes,texSize,texSize);
  patina.wrapS=patina.wrapT=THREE.RepeatWrapping;
  patina.magFilter=THREE.LinearFilter;patina.minFilter=THREE.LinearMipmapLinearFilter;
- patina.generateMipmaps=true;patina.needsUpdate=true;
+ patina.anisotropy=4;patina.generateMipmaps=true;patina.needsUpdate=true;
  const floodDatum={value:.8};
  for(const material of [stone,dampStone,floor]){
   material.userData.ruinPatina=true;
@@ -134,10 +134,13 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
     #include <color_fragment>
     {
      vec3 p=ruinStonePoint;
-     vec3 face=normalize(cross(dFdx(p),dFdy(p)));
-     vec3 faceSpan=normalize(vec3(face.z+.00001,0.,-face.x));
-     vec2 uv=vec2(dot(p,faceSpan),p.y);
-     uv=mix(uv,p.xz,smoothstep(.42,.86,abs(face.y)));
+     // Derivatives of large world coordinates vary across pixel quads.
+     // Project the grain from a fixed axis on each face, never a noisy tangent.
+     vec3 viewFace=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+     vec3 face=inverseTransformDirection(viewFace,viewMatrix);
+     vec3 axes=abs(face);
+     vec2 uv=axes.x>axes.z?p.zy:p.xy;
+     if(axes.y>max(axes.x,axes.z))uv=p.xz;
      vec3 flecks=texture2D(ruinPatina,uv*.36).rgb;
      float seam=texture2D(ruinPatina,vec2(uv.x*.67,uv.y*.085)).g;
      float runoff=smoothstep(.42,.79,seam)*(1.-abs(face.y))*(.32+.68*exp(-max(0.,p.y)*.53));
@@ -151,7 +154,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      vec3 pits=texture2D(ruinPatina,bedding*2.8).rgb;
      float value=dot(diffuseColor.rgb,vec3(.24,.64,.12));
      vec3 limestone=mix(vec3(.102,.108,.098),vec3(.43,.416,.354),clamp(.25+value*.94+(stoneGrain.r-.5)*.85,0.,1.));
-     mineralHeight=.005*pits.b-.013*stoneGrain.a+.005*stoneGrain.g;
+     mineralHeight=.0014*pits.b-.007*stoneGrain.a+.003*stoneGrain.g;
      float layers=smoothstep(.53,.77,stoneGrain.g)*(.45+.55*pits.r);
      limestone*=.70+.43*pits.b+.17*layers;
      limestone*=1.-.66*stoneGrain.a;
@@ -196,7 +199,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      float arris=smoothstep(.475,.504,secondAxis)*smoothstep(.32,.66,pits.b);
      dryGrain*=1.-.28*arris;
      diffuseColor.rgb=mix(diffuseColor.rgb,dryGrain,closeRead);
-     mineralHeight+=closeRead*(.0018*chalk-.0032*pocket-.005*spall);
+     mineralHeight+=closeRead*(.0006*chalk-.0011*pocket-.002*spall);
      surfaceDamp=clamp(wet*.72+runoff*.32,0.,1.)*(.68+.32*pits.g);
      ${cloisterFresco(rooms.find(room=>room.chapter===2))}
      `}
@@ -208,7 +211,9 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
     vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);
     vec3 tangentX=cross(py,normal),tangentY=cross(normal,px);
     float determinant=dot(px,tangentX);
-    normal=normalize(max(abs(determinant),1.e-9)*normal-sign(determinant)*(dFdx(mineralHeight)*tangentX+dFdy(mineralHeight)*tangentY));
+    vec3 slope=(dFdx(mineralHeight)*tangentX+dFdy(mineralHeight)*tangentY)
+      *sign(determinant)/max(abs(determinant),1.e-9);
+    normal=normalize(normal-slope/(1.+length(slope)*1.8));
    `);
   };
  }

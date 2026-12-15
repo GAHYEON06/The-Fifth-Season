@@ -19,7 +19,7 @@ export function makeRootFlare({count, radius, reach, phase, material}) {
     const exposed=Math.max(0,top);
     const shade=.65+.27*exposed+.09*Math.cos(5*a+seed+t*1.17);
     colors.push(shade*.99,shade*(.93+.12*t),shade*(.86+.07*t));
-    uvs.push(t*1.65,k/sides);
+    uvs.push(k/sides,t*1.65);
     if(j && k){const q=first+j*(sides+1)+k;indices.push(q-sides-2,q-1,q,q-sides-2,q,q-sides-1);}
    }
   }

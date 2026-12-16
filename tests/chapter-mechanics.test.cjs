@@ -45,7 +45,7 @@ test('frozen threshold requires actual travel across winter water and blocks a l
  const r=m.RUIN_ROOMS[3],outside=m.ruinLocalPoint(r,-2.6,-7),inside=m.ruinLocalPoint(r,-2.6,-3.5);
  g.state.position=outside;g.state.safe={...outside};
  assert.equal(g.tryMove(inside.x,inside.z).reason,'obstacle');
- cast(g,'ch4-node0',3);assert.equal(g.isChapterSolved(),false);
+ cast(g,'ch4-node0',3);g.tick(1.2);assert.equal(g.isChapterSolved(),false);
  assert.equal(g.tryMove(inside.x,inside.z).type,'moved');assert.equal(g.isChapterSolved(),true);
  assert.equal(g.guidance().stage,'letter');cast(g,'ch4-node0',0);
  assert.equal(g.isObstacleOpen('ch4-node0'),false);assert.equal(g.isChapterSolved(),true);

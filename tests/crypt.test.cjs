@@ -1,3 +1,4 @@
+const {awakenRoots}=require('./mechanic-helper.cjs');
 const {turnTo}=require('./mechanic-helper.cjs');
 const test=require('node:test');const assert=require('node:assert/strict');const path=require('node:path');const {pathToFileURL}=require('node:url');
 const api=import(pathToFileURL(path.join(__dirname,'../src/core.js')).href);
@@ -87,7 +88,7 @@ test('the lantern can be left from the clearing only once the tree has grown',as
  const m=await api,g=fixture(m);g.state.chapter=6;
  position(g,{x:m.FINAL_TREE.x+6,z:m.FINAL_TREE.z});
  assert.equal(g.isNearChapterStone(),false);
- g.state.heartwoodGrown=true;
+ g.state.heartwoodGrown=true;g.state.lanternOn=true;awakenRoots(g);
  assert.equal(g.isNearChapterStone(),true);
  assert.equal(g.interact().type,'ending');
 });

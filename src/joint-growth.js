@@ -73,6 +73,18 @@ export function makeJointGrowth(bark) {
     leaves.push([m,random()]);
    }
   }
+  // Secondary runners emerge from the beds across the shoulders of a pier.
+  if(pier){
+   const save=seed;
+   for(const side of [-1,1])for(let j=0;j<3;j++){
+    const x=side*(extent-.24-.19*random()),y=.61*(j+1);
+    const d=side*(.21+.17*random());
+    const curve=strand([at(x,y,-.09),at(x,y,.064),at(x-d*.4,y+.035,.093),
+     at(x-d,y-.097,.115),at(x-d*.94,y-.32,.108),at(x-d*.78,y-.44,.073)],.016,.18);
+    leavesOn(curve,axis,normal,11);
+   }
+   seed=save;
+  }
   const fractures=stones.flatMap(s=>(s.fractures||[]).map(f=>{
    const lip=new THREE.Vector3().copy(f.lip),inner=new THREE.Vector3().copy(f.inner);
    return {lip,inner,a:axis.dot(lip.clone().sub(origin)),n:new THREE.Vector3().copy(f.normal).normalize()};

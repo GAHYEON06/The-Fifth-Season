@@ -6,6 +6,23 @@ export const START = Object.freeze({x:7.8,z:28});
 export const BOUNDS = Object.freeze({minX:-35,maxX:120,minZ:-65,maxZ:150});
 export const RIVER_HALF_WIDTH = 6;
 export const ICE_RADIUS = 2.6;
+export const FREEZE_SECONDS = 1.15;
+const iceAge=v=>Number.isFinite(v)?Math.max(0,Math.min(FREEZE_SECONDS,v)):FREEZE_SECONDS;
+// The stream and movement queries share the same contour. Preserve a wide
+// cross-current spine while letting broken ice fingers follow the current.
+export function iceDistance(x,z,mark){
+ const r=mark.radius??ICE_RADIUS,dx=x-mark.x,dz=z-mark.z;
+ if(Math.abs(dx)>r||Math.abs(dz)>r)return Infinity;
+ const u=dx/r,v=dz/r;
+ const seed=mark.x*.83+mark.z*1.32;
+ const flow=v-u*(.18*Math.sin(seed)+.09*Math.cos(5*u+seed));
+ const warp=1.28*Math.sin(4*u+seed)+.45*Math.sin(9*v+seed);
+ const teeth=.11*Math.sin(8*u+3*flow+seed+warp)+.066*Math.sin(17*u-5*flow+warp)+.039*Math.cos(39*u+seed+warp);
+ const width=.72+teeth+.095*Math.sin(6*u+Math.sign(flow)*2+seed);
+ const across=u*(1.056+.033*Math.sin(v*17+seed)+.042*Math.sin(v*7));
+ const along=flow/Math.max(.34,width);
+ return Math.max(Math.hypot(u,v),Math.pow(across**4+along**4,.25));
+}
 export const LIGHT_RADIUS = 2.6;
 export const riverX = z => 13 + 11*Math.sin(z/51) + 2.6*Math.sin(z/17.5);
 export const isWater = (x,z) => Math.abs(x-riverX(z)) < RIVER_HALF_WIDTH;
@@ -23,6 +40,12 @@ const hints=[
 export const CHAPTERS=Object.freeze(positions.map(([x,z],id)=>Object.freeze({id,x,z,name:places[id],hint:hints[id]})));
 const chapterStoneRadius=3.8;
 export const FINAL_TREE=Object.freeze({...CHAPTERS[6],id:'heartwood',y:.7,requiredSeason:0,interactRadius:7.5});
+export const SEASON_ROOTS=['Spring','Summer','Autumn','Winter'].map((name,i)=>{
+ const a=(i-1.5)*.59-.43;
+ return {id:'season-root-'+i,name,x:FINAL_TREE.x+3.25*Math.sin(a),y:1.05,z:FINAL_TREE.z+3.25*Math.cos(a),season:i};
+});
+export const OTHER_WAYS=['','Autumn can strip the thorn gate on the right.','Freeze the right root, then shed the weight with Autumn at the left basin.','Winter seals the right pool. Walk the ice all the way across.','Thaw the right drift in Spring, then grow a Summer path there.','Let the right root sleep in Winter, then wake it with Spring.'];
+
 export function ruinLocalPoint(room,x,z){return {x:room.x+room.dz*x+room.dx*z,z:room.z-room.dx*x+room.dz*z};}
 export const RUIN_ROOMS=Object.freeze(CHAPTERS.slice(1,6).map(ch=>{const a=CHAPTERS[ch.id-1],length=Math.hypot(ch.x-a.x,ch.z-a.z);return Object.freeze({chapter:ch.id,x:ch.x,z:ch.z,dx:(ch.x-a.x)/length,dz:(ch.z-a.z)/length,halfWidth:6.6,frontZ:-5.5,backZ:6.6,portals:Object.freeze([{x:-2.6,halfWidth:1.5},{x:2.6,halfWidth:1.5}])});}));
 export function ruinEntryPoint(chapter){const room=RUIN_ROOMS.find(r=>r.chapter===chapter);return room?ruinLocalPoint(room,0,-9):{...CHAPTERS[chapter]};}
@@ -56,8 +79,8 @@ export function getEndingStory(state){
  const water=state?.cryptWaterRestored?' Beneath your palm the bark ticks twice, then once. You remember the roots behind the iron grille. The water you let through has beaten you here.':'';
  const keepsake=state?.keeperMemory==='planted'?' A fleck of copper shows between the roots, right where you planted it.':
   state?.keeperMemory==='garden'?' Back at the bell, the seed-case sits where you chose to leave it.':'';
- return {title:'For the next traveler',caption:'The light stays. Your road goes on.',bellGardenFound,
-  text:'The hollow fills from the bottom. A drowned leaf catches against the lip. From under the stone come two knocks together, then one by itself. You kneel and tap the answer you used to give.'+'\n\n'+detail+water+keepsake+homecoming+bloom+(state?.bellSeedHarvested?' A thread of seed-silk lifts off your sleeve. It catches in the wet moss at the foot of the tree.':'')+'\n\nYou set the lantern down. Halfway out of the clearing you stop. The handle. You turn it toward the path for the next traveler, then take your hand away. The knocks go on behind you.'};
+ return {title:'For the next traveler',caption:'The Fifth Season  ·  Four seasons, one living tree.',bellGardenFound,
+  text:'Spring flowers open beside frost. A green leaf and a copper one touch on the same branch. The fifth season was the moment you let them live together.\n\nThe hollow fills from the bottom. A drowned leaf catches against the lip. From under the stone come two knocks together, then one by itself. You kneel and tap the answer you used to give.'+'\n\n'+detail+water+keepsake+homecoming+bloom+(state?.bellSeedHarvested?' A thread of seed-silk lifts off your sleeve. It catches in the wet moss at the foot of the tree.':'')+'\n\nYou set the lantern down. Halfway out of the clearing you stop. The handle. You turn it toward the path for the next traveler, then take your hand away. The knocks go on behind you.'};
 }
 /** Four different mechanisms carry water in a continuous underground route. */
 export const CRYPT_SEALS=Object.freeze([
@@ -74,6 +97,14 @@ export const isCryptChamber=(p,restored=false)=>{
  if(q.z>CRYPT.chamberMaxZ)return restored&&q.z<=GALLERY.end&&Math.abs(q.x-GALLERY.center)<=GALLERY.halfWidth;
  return q.x>=CRYPT.chamberMinX&&q.x<=CRYPT.chamberMaxX&&q.z>=CRYPT.chamberMinZ&&q.z<=CRYPT.chamberMaxZ;};
 export function getPlayerElevation(state,p){if(!state.cryptOpen)return 0;if(isCryptStairs(p)){const z=cryptCoordinates(p).z;return CRYPT.floorY*Math.max(0,Math.min(1,(z-CRYPT.stairMinZ)/(CRYPT.stairMaxZ-CRYPT.stairMinZ)));}return state.inCrypt&&isCryptChamber(p,state.cryptWaterRestored)?CRYPT.floorY:0;}
+// Local half-extents keep navigation, masonry and swept movement in agreement.
+export const COURT_LAYOUTS=[
+ [[-4.95,-1.95,1.15,.43],[-4.95,.93,1.15,.43],[-2.35,4.18,.42,1.58]],
+ [[-4.95,3.22,.48,1.45],[-2.04,2.9,1.34,.49],[3.86,-.9,2.16,.43]],
+ [[0,-2.56,.53,1.19],[-3.88,.01,2.18,.48],[2.27,3.25,.51,1.66],[-2.27,3.25,.51,1.66]],
+ [[-3.02,1.31,.43,.86],[3.02,1.31,.43,.86],[-1.75,3.36,1.18,.42]],
+ [[-3.52,-.85,.54,.57],[3.52,-.85,.54,.57],[-1.48,2.34,.47,.47],[1.48,2.34,.47,.47],[0,-2.81,.57,.6]]
+];
 const walls=[];
 for(const r of RUIN_ROOMS){
  const add=(id,x,z,halfWidth,halfDepth)=>walls.push(Object.freeze({id:`ruin${r.chapter}-${id}`,chapter:r.chapter,...ruinLocalPoint(r,x,z),dx:r.dx,dz:r.dz,halfWidth,halfDepth}));
@@ -86,6 +117,8 @@ for(const r of RUIN_ROOMS){
  }else add('right-wall',r.halfWidth,.55,.5,6.05);
  add('back-left',-4.05,r.backZ,2.55,.5);add('back-right',4.05,r.backZ,2.55,.5);walls.push(Object.freeze({id:`ruin${r.chapter}-exit`,chapter:r.chapter,...ruinLocalPoint(r,0,r.backZ),dx:r.dx,dz:r.dz,halfWidth:1.5,halfDepth:.5,exitDoor:true}));
 }
+for(const r of RUIN_ROOMS)for(const [i,[x,z,halfWidth,halfDepth]] of COURT_LAYOUTS[r.chapter-1].entries())
+ walls.push(Object.freeze({id:'interior-'+r.chapter+'-'+i,interior:true,chapter:r.chapter,...ruinLocalPoint(r,x,z),dx:r.dx,dz:r.dz,halfWidth,halfDepth}));
 export const RUIN_WALLS=Object.freeze(walls);
 export const ruinWallAt=(p,blocks=()=>true)=>RUIN_WALLS.find(w=>blocks(w)&&Math.abs((p.x-w.x)*w.dx+(p.z-w.z)*w.dz)<w.halfDepth+.18&&Math.abs((p.x-w.x)*w.dz-(p.z-w.z)*w.dx)<w.halfWidth+.18);
 const required=[[0,2,0],[0,1,0],[2,3,2],[3,0,3]],nodes=[];
@@ -108,7 +141,9 @@ export function rescuedLights(state){
  return FIREFLY_SITES.filter(site=>state?.solved?.includes(site.id)).length;
 }
 export const TUTORIAL_STONES=Object.freeze([{x:9,z:24.5},{x:riverX(28)-9.2,z:28},{x:31.5,z:28}].map(Object.freeze));
-export const OBSTACLES=Object.freeze(NODES.map(n=>{const room=RUIN_ROOMS[n.chapter-1];return Object.freeze({...n,kind:obstacleKinds[n.chapter-1][n.index],dx:room.dx,dz:room.dz,halfWidth:n.optional?1.05:1.5,halfDepth:.65});}));
+export const FLOODED_THRESHOLD_DEPTH=1.8;
+export const OBSTACLES=Object.freeze(NODES.map(n=>{const room=RUIN_ROOMS[n.chapter-1];return Object.freeze({...n,kind:obstacleKinds[n.chapter-1][n.index],dx:room.dx,dz:room.dz,halfWidth:n.optional?1.05:1.5,halfDepth:obstacleKinds[n.chapter-1][n.index]==='flooded-path'?FLOODED_THRESHOLD_DEPTH/2:.65});}));
+const floodedIds=new Set(OBSTACLES.filter(o=>o.kind==='flooded-path').map(o=>o.id));
 export const obstacleAt=p=>OBSTACLES.find(o=>Math.abs((p.x-o.x)*o.dx+(p.z-o.z)*o.dz)<o.halfDepth&&Math.abs(-(p.x-o.x)*o.dz+(p.z-o.z)*o.dx)<o.halfWidth);
 const nodeMap=new Map(NODES.map(n=>[n.id,n]));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -118,7 +153,7 @@ const integer=(n,a,b,fallback)=>Number.isInteger(n)?clamp(n,a,b):fallback;
 const point=(p,fallback)=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>=BOUNDS.minX&&p.x<=BOUNDS.maxX&&p.z>=BOUNDS.minZ&&p.z<=BOUNDS.maxZ?{x:p.x,z:p.z}:fallback===null?null:{...fallback};
 const noop=reason=>({type:'noop',reason});
 function fresh(assist=true){
- return {version:1,layoutVersion:3,mechanicVersion:2,chapterMechanics:{intake:false,basinFull:false,briarLoose:false,sluiceRaised:false,releaseStep:0,frostCrossed:false,frostEntrySeen:false,frostComplete:false,legacyCompleted:[]},cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,heartwoodGrown:false,heartwoodSeason:3,canalSeasons:[],surfaceSeasons:[],bellGardenBloomed:false,bellGardenRung:false,bellSeedHarvested:false,keeperMemory:'unmade',bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,garden:Array(6).fill(-1),rushSeconds:0,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
+ return {rootMask:0,otherWays:{},iceTimers:{},version:1,layoutVersion:3,mechanicVersion:2,chapterMechanics:{intake:false,basinFull:false,briarLoose:false,sluiceRaised:false,releaseStep:0,frostCrossed:false,frostEntrySeen:false,frostComplete:false,legacyCompleted:[]},cryptOpen:false,inCrypt:false,cryptRelicCollected:false,cryptWaterRestored:false,heartwoodGrown:false,heartwoodSeason:3,canalSeasons:[],surfaceSeasons:[],bellGardenBloomed:false,bellGardenRung:false,bellSeedHarvested:false,keeperMemory:'unmade',bellGardenSeason:2,cryptSealSolved:[],cryptSeals:Object.fromEntries(CRYPT_SEALS.map(n=>[n.id,(n.requiredSeason+2)%4])),assist,chapter:0,garden:Array(6).fill(-1),rushSeconds:0,generation:1,battery:180,batteryItems:assist?2:0,lanternOn:true,season:0,cycleStep:0,phase:'playing',position:{...START},safe:{...START},solved:[],sequence:{},tutorialStep:0,graves:[],ice:[],vegetation:[],nodeSeasons:Object.fromEntries(NODES.map(n=>[n.id,n.memory?3:(n.requiredSeason+2)%4])),completed:false};
 }
 /** Invalid input cannot inject positions, unknown puzzle IDs, ages or NaNs into the simulation. */
 export function validateSave(input){
@@ -135,7 +170,7 @@ export function validateSave(input){
  s.solved=Array.isArray(input.solved)?[...new Set(input.solved.filter(id=>typeof id==='string'&&nodeMap.has(id)))]:[];
  for(const n of NODES){s.nodeSeasons[n.id]=integer(input.nodeSeasons?.[n.id],0,3,s.nodeSeasons[n.id]);if(n.memory)s.sequence[n.id]=integer(input.sequence?.[n.id],0,4,0);}
  if(Array.isArray(input.graves))for(const g of input.graves){if(!g||!Number.isFinite(g.x)||!Number.isFinite(g.z))continue;const p=point(g,null);if(p)s.graves.push({...p,generation:integer(g.generation,1,2147483647,1),age:60,...(g.inCrypt?{inCrypt:true}:{})});}
- if(Array.isArray(input.ice))for(const v of input.ice.slice(-2000)){if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.z)||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.ice.push({...p,season:v.season,radius:ICE_RADIUS});}
+ if(Array.isArray(input.ice))for(const v of input.ice.slice(-2000)){if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.z)||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.ice.push({...p,season:v.season,radius:ICE_RADIUS,age:iceAge(v.age)});}
  if(Array.isArray(input.vegetation))for(const v of input.vegetation.slice(-2000)){if(!v||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.vegetation.push({...p,season:v.season,radius:LIGHT_RADIUS});}
  s.cryptOpen=input.cryptOpen===true||s.chapter>=2;s.cryptRelicCollected=input.cryptRelicCollected===true;
  s.cryptWaterRestored=input.cryptWaterRestored===true||s.cryptRelicCollected;
@@ -152,6 +187,8 @@ export function validateSave(input){
  // upgrading the former long route. Chapter zero resumes on the correct side of its completed crossing.
  if(input.layoutVersion!==3){const at=s.chapter===0?(s.tutorialStep>=3?CHAPTERS[0]:s.tutorialStep===2?TUTORIAL_STONES[1]:START):ruinEntryPoint(s.chapter);s.position={x:at.x,z:at.z};s.safe={...s.position};}
  s.inCrypt=input.inCrypt===true&&s.cryptOpen&&(isCryptStairs(s.position)||isCryptChamber(s.position,s.cryptWaterRestored));
+ s.rootMask=s.completed?15:s.heartwoodGrown?integer(input.rootMask,0,15,0):0;
+ for(let c=1;c<=5;c++)s.otherWays[c]=integer(input.otherWays?.[c],0,2,0);
  const cm=input.chapterMechanics||{};s.chapterMechanics={intake:cm.intake===true,basinFull:cm.basinFull===true,briarLoose:cm.briarLoose===true,sluiceRaised:cm.sluiceRaised===true,releaseStep:integer(cm.releaseStep,0,1,0),frostCrossed:cm.frostCrossed===true,frostEntrySeen:cm.frostEntrySeen===true,frostComplete:cm.frostComplete===true,legacyCompleted:Array.isArray(cm.legacyCompleted)?[...new Set(cm.legacyCompleted.filter(n=>Number.isInteger(n)&&n>=1&&n<=5))]:[]};
  if(input.mechanicVersion!==2){
   // Keep a lifted gate and previously claimed letters open. A player part way
@@ -173,6 +210,9 @@ export function validateSave(input){
   }
  }
 
+ for(const id of floodedIds){
+  if(s.nodeSeasons[id]===3)s.iceTimers[id]=iceAge(input.iceTimers?.[id]??(id==='ch4-node0'?input.thresholdAge:undefined));
+ }
  if(input.cryptOpen===undefined&&s.cryptOpen&&isCryptStairs(s.position)){s.position=ruinLocalPoint(CRYPT.room,0,-1.5);s.safe={...s.position};s.inCrypt=false;}
  return s;
 }
@@ -189,6 +229,8 @@ export class GameCore {
  tick(dt,paused=false){
   const s=this.state;if(paused||s.phase!=='playing'||s.completed)return noop('paused');
   dt=Math.max(0,finite(dt,0));if(dt===0)return noop('idle');
+  for(const mark of s.ice)if(mark.age<FREEZE_SECONDS)mark.age=iceAge(mark.age+dt);
+  for(const id of floodedIds)if(s.iceTimers[id]<FREEZE_SECONDS)s.iceTimers[id]=iceAge(s.iceTimers[id]+dt);
   s.rushSeconds=Math.max(0,s.rushSeconds-dt);
   if(!s.lanternOn){
    if(s.battery<180)s.battery=Math.min(180,s.battery+dt*rescuedLights(s)*1.5);
@@ -221,7 +263,7 @@ export class GameCore {
  }
  _mechanicComplete(ch){
   const s=this.state,m=s.chapterMechanics;
-  if(m.legacyCompleted.includes(ch))return true;
+  if(s.otherWays[ch]===2||m.legacyCompleted.includes(ch))return true;
   if(ch===1)return m.intake;
   if(ch===2)return m.sluiceRaised;
   if(ch===3)return m.releaseStep===1;
@@ -237,6 +279,24 @@ export class GameCore {
   const total=totals[ch]||1;
   return {id:['','root-intake','summer-sluice','autumn-latch','frost-crossing','memory-roots'][ch]||'journey',name:names[ch]||'Journey',step:complete?total:step,total,complete};
  }
+ _alternate(node,season){
+  const s=this.state,c=node.chapter,n=node.index,m=s.chapterMechanics;
+  if(s.chapter!==c||this._mechanicComplete(c)||n>1)return false;
+  const primed=s.otherWays[c]===1;
+  if(!primed&&n===1&&((c===2&&season===3)||(c===4&&season===0)||(c===5&&season===3))){
+   s.otherWays[c]=1;return true;
+  }
+  if(c===1&&n===1&&season===2||primed&&(
+    c===2&&n===0&&season===2||c===4&&n===1&&season===1||c===5&&n===1&&season===0)){
+   s.otherWays[c]=2;
+   if(c===1)m.intake=true;
+   if(c===2)m.basinFull=m.sluiceRaised=true;
+   if(c===4)m.frostComplete=true;
+   if(c===5){s.sequence['ch5-node0']=4;if(!s.solved.includes('ch5-node0'))s.solved.push('ch5-node0');}
+   return true;
+  }
+  return false;
+ }
  _advanceMechanic(node,season){
   const m=this.state.chapterMechanics;
   if(node.chapter===1&&node.index===0&&season===0)m.intake=true;
@@ -246,17 +306,28 @@ export class GameCore {
    m.briarLoose=season===2;
   }
  }
+ thresholdProgress(id){
+  return this.state.nodeSeasons[id]===3?iceAge(this.state.iceTimers[id])/FREEZE_SECONDS:0;
+ }
  isObstacleOpen(id){
   const n=nodeMap.get(id);if(!n)return false;const s=this.state;
+  if(floodedIds.has(id))return this.thresholdProgress(id)>=1;
   if(n.index<2){
-   if(n.chapter===4&&n.index===0)return s.nodeSeasons[id]===3;
    return this._mechanicComplete(n.chapter);
   }
   return s.solved.includes(id);
  }
  isRuinWallBlocking(w){if(w.shortcutDoor)return !this.state.cryptWaterRestored;return !w.exitDoor||this.state.chapter<=w.chapter;}
- waterSeasonAt(p){for(let i=this.state.ice.length-1;i>=0;i--){const v=this.state.ice[i];if(distance(p,v)<=(v.radius??ICE_RADIUS))return v.season;}return 0;}
- isFrozenAt(x,z){const p=typeof x==='object'?x:{x,z};return isWater(p.x,p.z)&&this.waterSeasonAt(p)===3;}
+ waterSeasonAt(p){for(let i=this.state.ice.length-1;i>=0;i--){const v=this.state.ice[i];if(iceDistance(p.x,p.z,v)<=1)return v.season;}return 0;}
+ isFrozenAt(x,z){const p=typeof x==='object'?x:{x,z};if(!isWater(p.x,p.z))return false;
+  // New overlapping casts never take support away from an older solid sheet.
+  for(let i=this.state.ice.length-1;i>=0;i--){
+   const mark=this.state.ice[i];
+   if(iceDistance(p.x,p.z,mark)>1)continue;
+   if(mark.season!==3)return false;
+   if(iceAge(mark.age)>=FREEZE_SECONDS)return true;
+  }
+  return false;}
  _recoverIfThawed(){const s=this.state;if(s.inCrypt)return false;if((isWater(s.position.x,s.position.z)&&!this.isFrozenAt(s.position))||(obstacleAt(s.position)&&!this.isObstacleOpen(obstacleAt(s.position).id))){s.position={...s.safe};return true;}return false;}
  _recordVegetation(at){
   const stamps=this.state.vegetation,season=this.state.season;
@@ -286,7 +357,15 @@ export class GameCore {
    this._recordSurface(at);
    return this._event({type:'season-applied',target:targetId,season:s.season,surface:true,point:{x:at.x,y:at.y,z:at.z}});
   }
+  const root=SEASON_ROOTS.find(r=>r.id===targetId);
+  if(root){
+   if(s.chapter!==6||!s.heartwoodGrown||distance(s.position,root)>13||s.inCrypt)return noop('out-of-reach');
+   if(root.season!==s.season||s.rootMask&(1<<root.season))return noop('sleeping-root');
+   s.rootMask|=1<<root.season;
+   return this._event({type:'season-applied',target:targetId,season:s.season,root:true,heartwood:true,fifth:s.rootMask===15});
+  }
   if(targetId===FINAL_TREE.id){
+   if(s.rootMask===15)return noop('fifth-season');
    if(s.chapter!==6||s.inCrypt||distance(s.position,FINAL_TREE)>13)return noop('not-at-sanctuary');
    if(s.keeperMemory==='carry')return noop('memory-unplanted');
    if(s.heartwoodSeason===s.season)return noop('same-season');
@@ -339,11 +418,14 @@ export class GameCore {
    // The footprint remains at the actual illuminated point in every mode.
    const last=s.ice.at(-1);if(last&&last.season===s.season&&distance(last,at)<.05)return noop('same-season');
    if(s.season===0&&s.ice.length===0)return noop('same-season');
-   s.ice.push({x:at.x,z:at.z,radius:ICE_RADIUS,season:s.season});if(s.ice.length>2000)s.ice.splice(0,s.ice.length-2000);appliedPoint=at;
+   s.ice.push({x:at.x,z:at.z,radius:ICE_RADIUS,season:s.season,age:0});if(s.ice.length>2000)s.ice.splice(0,s.ice.length-2000);appliedPoint=at;
   }else{
    node=nodeMap.get(targetId);if(!node)return noop('unknown-target');
    const beforeMechanic=this.getChapterMechanic(node.chapter);
    const sameSeason=s.nodeSeasons[targetId]===s.season;
+   if(floodedIds.has(targetId)&&!sameSeason){
+    if(s.season===3)s.iceTimers[targetId]=0;else delete s.iceTimers[targetId];
+   }
    s.nodeSeasons[targetId]=s.season;appliedPoint=point(at,node);
    let credited=false;
    if(node.memory&&!s.solved.includes(node.id)){
@@ -356,8 +438,9 @@ export class GameCore {
     credited=true;s.solved.push(node.id);
     if(node.optional){s.batteryItems=Math.min(2147483647,s.batteryItems+1);optionalReward=true;}
    }
+   const alternative=this._alternate(node,s.season);
    this._advanceMechanic(node,s.season);
-   nodeMechanicAdvanced=this.getChapterMechanic(node.chapter).step>beforeMechanic.step;
+   nodeMechanicAdvanced=alternative||this.getChapterMechanic(node.chapter).step>beforeMechanic.step;
    if(sameSeason&&!nodeMechanicAdvanced&&!credited)return noop('same-season');
   }
   this._recordSurface(at,node||appliedPoint);this._recordVegetation(appliedPoint);
@@ -384,7 +467,14 @@ export class GameCore {
    }
    const wall=ruinWallAt(p,w=>this.isRuinWallBlocking(w));if(wall){s.position=last;return {type:'blocked',reason:'ruin-wall',wall:wall.id,position:{...last}};}
    if(isWater(p.x,p.z)&&!this.isFrozenAt(p)){s.position=last;this._tutorial();return {type:'blocked',reason:'water',position:{...last}};}
-   const obstacle=obstacleAt(p);if(obstacle&&!this.isObstacleOpen(obstacle.id)){s.position=last;return {type:'blocked',reason:'obstacle',obstacle:obstacle.id,position:{...last}};}
+   const obstacle=obstacleAt(p);if(obstacle&&!this.isObstacleOpen(obstacle.id)){s.position=last;return {type:'blocked',reason:'obstacle',freezing:floodedIds.has(obstacle.id)&&s.nodeSeasons[obstacle.id]===3,obstacle:obstacle.id,position:{...last}};}
+   if(s.chapter===3&&!this._mechanicComplete(3)&&this.isObstacleOpen('ch3-node1')){
+    const n=nodeMap.get('ch3-node1'),r=RUIN_ROOMS[2];
+    const depth=q=>(q.x-n.x)*r.dx+(q.z-n.z)*r.dz;
+    if(depth(last)<=.9&&depth(p)>.9&&Math.abs((last.x-n.x)*r.dz-(last.z-n.z)*r.dx)<1.5){
+     s.otherWays[3]=2;s.chapterMechanics.releaseStep=1;
+    }
+   }
    if(s.chapter===4&&!s.chapterMechanics.frostComplete){
     const r=RUIN_ROOMS[3],dx=p.x-r.x,dz=p.z-r.z,lx=dx*r.dz-dz*r.dx,lz=dx*r.dx+dz*r.dz;
     const inLane=Math.abs(lx-r.portals[0].x)<=r.portals[0].halfWidth;
@@ -402,8 +492,8 @@ export class GameCore {
   s.position={x,z};this._tutorial();return {type:'moved',position:{...s.position}};
  }
  _tutorial(){const s=this.state;if(s.chapter===0&&s.tutorialStep<3&&distance(s.position,TUTORIAL_STONES[s.tutorialStep])<1.8){s.tutorialStep++;this._event({type:'tutorial',step:s.tutorialStep});}}
- isChapterSolved(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep===3;if(chapter===6)return this.state.chapter===6&&this.state.heartwoodGrown;return this._mechanicComplete(chapter);}
- getCompletion(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep/3;if(chapter===6)return this.isChapterSolved(6)?1:0;const m=this.getChapterMechanic(chapter);return m.step/m.total;}
+ isChapterSolved(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep===3;if(chapter===6)return this.state.chapter===6&&this.state.heartwoodGrown&&this.state.rootMask===15;return this._mechanicComplete(chapter);}
+ getCompletion(chapter=this.state.chapter){if(chapter===0)return this.state.tutorialStep/3;if(chapter===6)return this.state.heartwoodGrown?(1+SEASON_ROOTS.filter(n=>this.state.rootMask&(1<<n.season)).length)/5:0;const m=this.getChapterMechanic(chapter);return m.step/m.total;}
  getRequiredSeason(id){const n=nodeMap.get(id);return !n?-1:n.memory?Math.min(this.state.sequence[id]||0,3):n.requiredSeason;}
  getMechanicTarget(ch=this.state.chapter){
   if(ch<1||ch>5||this._mechanicComplete(ch))return null;
@@ -485,6 +575,7 @@ export class GameCore {
      if(!s.lanternOn)instruction=s.battery>0?'Press F to light your lantern, then aim at the water.':'Open your bag with Tab and use a battery cell.';
      else if(s.season!==3)instruction='Press R to cycle forward to Winter. Shine on the water ahead to freeze a step.';
      else if(this.isFrozenAt(patch))instruction='Walk forward on the ice. Keep your light low to freeze the next step.';
+     else if(this.waterSeasonAt(patch)===3)instruction='Wait for the ice to harden before stepping forward.';
      aim(patch,'The first crossing',instruction,3,'river-ice');
     }
    }else{
@@ -508,6 +599,14 @@ export class GameCore {
    }else if(s.chapter===6){
     if(s.keeperMemory==='carry')aim({...FINAL_TREE,y:.3},'A place for the memory','Step beside the shoot and press E to plant the keeper’s seed-case. Then shine Spring on it.',null,'memory-plant');
     else if(!s.heartwoodGrown)aim(FINAL_TREE,'The waiting shoot','Turn the lantern to Spring with R. Light the waiting shoot to wake the oldest tree.',0,'heartwood-grow');
+    else if(s.rootMask!==15&&distance(s.position,FINAL_TREE)>9.2){
+     aim({x:37.1,y:.86,z:63.8},'The open glade','Step past the stone corner to see all four roots.',null,'root-approach');
+    }
+    else if(s.rootMask!==15){
+     const root=SEASON_ROOTS.find(n=>!(s.rootMask&(1<<n.season)));
+     const count=SEASON_ROOTS.filter(n=>s.rootMask&(1<<n.season)).length;
+     aim(root,root.name+' root · '+count+'/4','Light the '+root.name+' bud. Each root keeps its season. Space faces the next bud.',root.season,'season-root');
+    }
     else aim({...FINAL_TREE,y:1.4},'The oldest tree','Step back to the grown tree and press E to leave the lantern for the next traveler.',null,'heartwood-return');
    }else if(!mainTrail&&s.cryptWaterRestored&&(!s.bellGardenRung||s.keeperMemory==='unmade')&&distance(s.position,BELL_GARDEN)<5){
     aim(BELL_GARDEN,'The Bell Garden',s.bellGardenRung?'Optional: press E to read the copper seed-case. Choose where this memory will stay, or continue your journey.':s.bellGardenBloomed?'Step close and press E to ring the garden bell.':'Cycle to Spring with R and shine on the roots beneath the sleeping bell.',s.bellGardenBloomed?null:0,'bell-garden');
@@ -515,7 +614,8 @@ export class GameCore {
     const room=RUIN_ROOMS[s.chapter-1],dx=s.position.x-room.x,dz=s.position.z-room.z;
     const localX=dx*room.dz-dz*room.dx,localZ=dx*room.dx+dz*room.dz;
     const entrances=NODES.filter(n=>n.chapter===s.chapter&&!n.optional);
-    const opened=entrances.filter(n=>this.isObstacleOpen(n.id));
+    // A frozen side passage cannot solve the briar puzzle or divert its guide.
+    const opened=entrances.filter(n=>this.isObstacleOpen(n.id)&&(s.chapter!==3||this._mechanicComplete(3)));
     const pending=this.getMechanicTarget(s.chapter),mechanic=this.getChapterMechanic(s.chapter);
     const selected=opened.length?opened.slice().sort((a,b)=>distance(s.position,a)-distance(s.position,b))[0]:pending?.index<2?pending:entrances[0];
     const portalX=room.portals[selected.index].x;
@@ -526,6 +626,7 @@ export class GameCore {
      if(s.chapter===2&&!s.chapterMechanics.basinFull)return 'Melt the left snow basin with Spring. Watch the copper float rise halfway.';
      if(s.chapter===2)return 'Shine Summer on the root beneath the right sluice. Its branches can lift the timber and send water to the wheel.';
      if(s.chapter===3)return 'Shine Autumn on the green briar. When its leaves fall, switch off the lantern with F. The vine only lets go in darkness.';
+     if(s.chapter===4&&s.nodeSeasons[target.id]===3)return 'Wait for the ice to harden. The surface will turn pale blue.';
      if(s.chapter===4)return 'Shine Winter on the deep water in the left doorway. Cross once the surface freezes.';
      const stages=['Spring opens the bud.','Summer fills the bough with leaves.','Autumn loosens the seed.','Winter rests the bare tree.'];
      return `Keep the beam on this stock. ${stages[Math.min(3,s.sequence[target.id]||0)]} R moves the lantern to its next season.`;
@@ -546,7 +647,7 @@ export class GameCore {
     }
    }
   }else if(s.inCrypt){target={...s.position,y:CRYPT.floorY+1.3};place='The Buried Waterworks';action=this.cryptHint();}
-  else if(s.chapter===6){action=s.heartwoodGrown?'The lantern can rest beneath this tree. E: leave it for another traveler.':'A small shoot waits within the sanctuary.';}
+  else if(s.chapter===6){action=s.heartwoodGrown&&s.rootMask!==15?'Four buds are waiting. Give each its own season.':s.heartwoodGrown?'The lantern can rest beneath this tree. E: leave it for another traveler.':'A small shoot waits within the sanctuary.';}
   // Read a letter, then leave its courtyard through the unlocked rear opening.
   // Pointing straight at the next region could otherwise lead through a side wall.
   if(assisted&&!s.inCrypt&&s.chapter>=2){
@@ -587,6 +688,11 @@ export class GameCore {
    aim({...this.getMechanicTarget(),y:.8},'The sleeping briar','Press F to put out the lantern. In darkness the dry vine releases the catch.',null,'darkness');
    requiredKey='F';
   }
+  if(assisted&&s.chapter===3&&!s.inCrypt&&!this.isChapterSolved()&&s.nodeSeasons['ch3-node1']===3&&distance(s.position,nodeMap.get('ch3-node1'))<4.5){
+   const ok=this.isObstacleOpen('ch3-node1');
+   aim({...ruinLocalPoint(RUIN_ROOMS[2],2.6,ok?-3.7:-5.5),y:.27},'The winter ford',ok?'Cross the frozen side passage.':'Let the ice harden before crossing.',null,'winter-ford');
+  }
+  if(assisted&&s.chapter===6&&s.heartwoodGrown&&s.rootMask!==15&&stage==='explore')action='Four roots wait for four different seasons.';
   if(assisted&&s.battery<=0){
    if(s.batteryItems>0)action='Tab: open your bag and use a battery cell. Close the bag, then press F to light the lantern.';
    else if(s.inCrypt){const q=cryptCoordinates(s.position),top=q.z<2.35&&Math.abs(q.x-3.4)<1;aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'A supply in the courtyard','Your bag is empty. Walk up the stairs and collect a landed supply parcel in the courtyard.',null,'supply');}

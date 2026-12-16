@@ -1,4 +1,4 @@
-import {RUIN_ROOMS,ruinLocalPoint,ruinWallAt,isWater,obstacleAt,isCryptStairs} from './core.js';
+import {COURT_LAYOUTS,RUIN_ROOMS,ruinLocalPoint,ruinWallAt,isWater,obstacleAt,isCryptStairs} from './core.js';
 
 let points;
 const routes=new WeakMap();
@@ -7,6 +7,12 @@ function landmarks(){
  if(points)return points;
  points=[];
  for(const r of RUIN_ROOMS){
+  for(const [x,z,w,d] of COURT_LAYOUTS[r.chapter-1]){
+   for(const a of [-1,1])for(const b of [-1,1]){
+    const u=x+a*(w+.73),v=z+b*(d+.73);
+    if(Math.abs(u)<5.7&&v> -4.65&&v<5.84)points.push(ruinLocalPoint(r,u,v));
+   }
+  }
   const side=r.halfWidth+1.45,front=r.frontZ-1.65,rear=r.backZ+1.65;
   for(const x of [-side,side])for(const z of [front,0,rear])points.push(ruinLocalPoint(r,x,z));
   for(const p of r.portals)for(const z of [front,r.frontZ+1.65])points.push(ruinLocalPoint(r,p.x,z));

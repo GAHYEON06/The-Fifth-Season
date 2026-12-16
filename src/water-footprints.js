@@ -1,7 +1,7 @@
 import {Vector3} from 'three';
-import {OBSTACLES,FINAL_TREE} from './core.js';
+import {OBSTACLES,FINAL_TREE,FLOODED_THRESHOLD_DEPTH} from './core.js';
 
-export const FLOODED_THRESHOLD_DEPTH=1.8;
+export {FLOODED_THRESHOLD_DEPTH};
 export const DRINKING_HOLLOW_SITE=Object.freeze({x:FINAL_TREE.x+3.02,y:-.065,z:FINAL_TREE.z-.90});
 const step=4,margin=.22;
 const bucket=(x,z)=>x+','+z;

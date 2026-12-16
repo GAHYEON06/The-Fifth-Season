@@ -1,3 +1,4 @@
+const {awakenRoots}=require('./mechanic-helper.cjs');
 const {turnTo}=require('./mechanic-helper.cjs');
 const {solveChapter}=require('./mechanic-helper.cjs');
 const test=require('node:test');
@@ -26,11 +27,15 @@ test('closed alternative entrances block both portals',async()=>{
  const m=await api;
  for(let ch=1;ch<=5;ch++){const r=roomFor(m,ch),g=fixture(m,ch);for(const x of [-2.6,2.6]){at(g,m.ruinLocalPoint(r,x,-7.5));const dest=m.ruinLocalPoint(r,x,-3.5);assert.equal(g.tryMove(dest.x,dest.z).type,'blocked');}}
 });
-test('chapter mechanism completion opens both physical entrances and permits the letter',async()=>{
+test('completed mechanisms permit the letter and flooded entrances also require solid ice',async()=>{
  const m=await api;
  for(let ch=1;ch<=5;ch++)for(let gate=0;gate<2;gate++){
   const r=roomFor(m,ch),g=fixture(m,ch),nodes=m.NODES.filter(n=>n.chapter===ch);solveChapter(m,g,ch);
   assert.equal(g.isChapterSolved(ch),true);if(ch<5)assert.ok(!g.state.solved.includes(nodes.at(-1).id));
+  if(ch===3&&gate===1){
+   assert.equal(g.isObstacleOpen(nodes[gate].id),false);
+   turnTo(g,3);g.applySeason(nodes[gate].id);g.tick(m.FREEZE_SECONDS);
+  }
   const x=gate===0?-2.6:2.6;at(g,m.ruinLocalPoint(r,x,-7.5));const dest=m.ruinLocalPoint(r,x,-3.5);assert.equal(g.tryMove(dest.x,dest.z).type,'moved');
   at(g,m.CHAPTERS[ch]);assert.equal(g.interact().type,'chapter-complete');assert.equal(g.state.chapter,ch+1);
  }
@@ -49,7 +54,7 @@ test('legacy layout relocates outside courtyard while preserving chapter, graves
 });
 test('five alternative entries lead to a valid final interaction and serializable completed save',async()=>{
  const m=await api,g=fixture(m,1);for(let ch=1;ch<=5;ch++){solveChapter(m,g,ch);at(g,m.CHAPTERS[ch]);assert.equal(g.interact().type,'chapter-complete');}
- at(g,m.CHAPTERS[6]);turnTo(g,0);assert.equal(g.applySeason('heartwood').grew,true);assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);assert.equal(m.GameCore.load(g.save()).state.completed,true);
+ at(g,m.CHAPTERS[6]);turnTo(g,0);assert.equal(g.applySeason('heartwood').grew,true);awakenRoots(g);assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);assert.equal(m.GameCore.load(g.save()).state.completed,true);
 });
 
 

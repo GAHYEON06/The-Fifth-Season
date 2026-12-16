@@ -1,3 +1,4 @@
+const {awakenRoots}=require('./mechanic-helper.cjs');
 const {turnTo}=require('./mechanic-helper.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');const path=require('node:path');
@@ -20,17 +21,17 @@ test('carrying changes the final action: plant with E before Spring; warmth rest
  const m=await api,g=remembered(m);g.chooseKeeperMemory('carry');g.state.chapter=6;g.state.position={x:m.FINAL_TREE.x,z:m.FINAL_TREE.z+2};g.state.battery=50;
  assert.equal(g.guidance().stage,'memory-plant');turnTo(g,0);assert.equal(g.applySeason('heartwood').reason,'memory-unplanted');
  const planted=g.interact();assert.equal(planted.type,'memory-planted');assert.equal(g.state.keeperMemory,'planted');assert.equal(g.state.battery,110);
- assert.equal(g.guidance().stage,'heartwood-grow');assert.equal(g.applySeason('heartwood').grew,true);const end=g.interact();assert.equal(end.type,'ending');assert.match(end.text,/where you planted it/);
+ assert.equal(g.guidance().stage,'heartwood-grow');assert.equal(g.applySeason('heartwood').grew,true);awakenRoots(g);const end=g.interact();assert.equal(end.type,'ending');assert.match(end.text,/where you planted it/);
  assert.equal(g.state.battery,110);assert.equal(m.GameCore.load(g.save()).state.keeperMemory,'planted');
 });
 test('leaving the memory changes its place and ending without imposing the carried-memory action',async()=>{
  const m=await api,g=remembered(m),cells=g.state.batteryItems;const choice=g.chooseKeeperMemory('garden');assert.equal(choice.rewardCells,1);assert.equal(g.state.batteryItems,cells+1);
  assert.equal(g.chooseKeeperMemory('garden').reason,'already-chosen');assert.equal(g.state.batteryItems,cells+1);
- g.state.chapter=6;g.state.position={x:m.FINAL_TREE.x,z:m.FINAL_TREE.z+2};turnTo(g,0);assert.equal(g.applySeason('heartwood').grew,true);
+ g.state.chapter=6;g.state.position={x:m.FINAL_TREE.x,z:m.FINAL_TREE.z+2};turnTo(g,0);assert.equal(g.applySeason('heartwood').grew,true);awakenRoots(g);
  const end=g.interact();assert.equal(end.type,'ending');assert.match(end.text,/where you chose to leave it/);assert.equal(g.state.keeperMemory,'garden');
 });
 test('an undiscovered or undecided memory never blocks an ending, and legacy saves validate cleanly',async()=>{
- const m=await api,g=new m.GameCore();g.state.chapter=6;g.state.position={x:m.FINAL_TREE.x,z:m.FINAL_TREE.z+2};turnTo(g,0);assert.equal(g.applySeason('heartwood').grew,true);assert.equal(g.interact().type,'ending');
+ const m=await api,g=new m.GameCore();g.state.chapter=6;g.state.position={x:m.FINAL_TREE.x,z:m.FINAL_TREE.z+2};turnTo(g,0);assert.equal(g.applySeason('heartwood').grew,true);awakenRoots(g);assert.equal(g.interact().type,'ending');
  const old=remembered(m).toJSON();delete old.keeperMemory;assert.equal(m.GameCore.load(old).state.keeperMemory,'unmade');
  old.keeperMemory='invalid';assert.equal(m.GameCore.load(old).state.keeperMemory,'unmade');old.bellGardenRung=false;old.keeperMemory='carry';assert.equal(m.GameCore.load(old).state.keeperMemory,'unmade');
 });

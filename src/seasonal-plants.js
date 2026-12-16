@@ -133,6 +133,10 @@ export function createSorrelVerge(path,canGrow){
 // and height change independently: dry grasses slump, ivy draws back to its
 // stalk, and litter becomes more conspicuous as the deciduous canopy thins.
 const forms={
+ wildflower:{width:[1,.18,.001,.001],height:[1,.42,.001,.001]},
+ brush:{width:[.81,1.26,.69,.16],height:[.77,1.42,.51,.12]},
+ rush:{width:[.68,1.35,.78,.14],height:[.57,1.62,.49,.055]},
+ windfall:{width:[.001,.001,1.22,.25],height:[.001,.001,1,.23]},
  canopy:{width:[.79,1,.48,.018],height:[.79,1,.31,.018]},
  fir:{width:[.85,1,.73,.19],height:[.86,1,.69,.15]},
  herb:{width:[.66,1.06,.82,.41],height:[.64,1,.43,.15]},

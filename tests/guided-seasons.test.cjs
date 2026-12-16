@@ -1,3 +1,4 @@
+const {awakenRoots}=require('./mechanic-helper.cjs');
 const {turnTo}=require('./mechanic-helper.cjs');
 const {solveChapter}=require('./mechanic-helper.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
@@ -25,9 +26,9 @@ test('heartwood requires a real spring change at the exact final tree location b
  const m=await api,g=new m.GameCore();assert.equal(m.FINAL_TREE.id,'heartwood');assert.equal(m.FINAL_TREE.x,41);assert.equal(m.FINAL_TREE.z,57);
  g.state.chapter=6;at(g,{x:41,z:60});assert.equal(g.guidance().stage,'heartwood-grow');assert.equal(g.guidance().requiredKey,'R');
  assert.equal(g.interact().type,'hint');turnTo(g,1);assert.equal(g.applySeason('heartwood').grew,false);assert.equal(g.isChapterSolved(),false);
- turnTo(g,0);const grown=g.applySeason('heartwood');assert.equal(grown.grew,true);assert.equal(g.state.heartwoodGrown,true);assert.equal(g.guidance().stage,'heartwood-return');
+ turnTo(g,0);const grown=g.applySeason('heartwood');assert.equal(grown.grew,true);assert.equal(g.guidance().stage,'season-root');awakenRoots(g);assert.equal(g.state.heartwoodGrown,true);assert.equal(g.guidance().stage,'heartwood-return');
  const loaded=m.GameCore.load(g.save());assert.equal(loaded.state.heartwoodGrown,true);assert.equal(loaded.guidance().requiredKey,null);assert.equal(loaded.interact().type,'ending');
- turnTo(g,3);const winter=g.applySeason('heartwood');assert.equal(winter.season,3);assert.equal(winter.grew,false);assert.equal(g.state.heartwoodGrown,true);assert.equal(g.isChapterSolved(),true);
+ turnTo(g,3);const winter=g.applySeason('heartwood');assert.equal(winter.reason,'fifth-season');assert.equal(g.state.heartwoodGrown,true);assert.equal(g.isChapterSolved(),true);
  const early=new m.GameCore();at(early,m.FINAL_TREE);turnTo(early,0);assert.equal(early.applySeason('heartwood').reason,'not-at-sanctuary');
 });
 test('local canal seasons are bounded, independent, durable and free of aging',async()=>{
@@ -82,7 +83,7 @@ test('frozen cistern guide leads straight from the ice to the letter',async()=>{
  s.chapter=4;at(g,m.ruinLocalPoint(r,r.portals[0].x,r.frontZ-2));
  let guide=g.guidance();
  assert.equal(guide.stage,'door');assert.equal(guide.requiredSeason,3);
- turnTo(g,3);g.applySeason('ch4-node0');
+ turnTo(g,3);g.applySeason('ch4-node0');g.tick(1.2);
  for(let step=0;step<140&&!g.isChapterSolved();step++){
   guide=g.guidance();assert.equal(guide.stage,'cross-ice');const p=s.position,f=Math.min(1,.15/guide.distance);
   assert.equal(g.tryMove(p.x+(guide.target.x-p.x)*f,p.z+(guide.target.z-p.z)*f).type,'moved');

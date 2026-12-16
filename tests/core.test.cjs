@@ -1,3 +1,4 @@
+const {awakenRoots}=require('./mechanic-helper.cjs');
 const {turnTo}=require('./mechanic-helper.cjs');
 const {solveChapter}=require('./mechanic-helper.cjs');
 const test=require('node:test');
@@ -14,7 +15,7 @@ test('17 seasonal mechanisms, real tutorial crossing, seven chapters and ending'
  g.tryMove(9,24.5);assert.equal(g.state.tutorialStep,1);
  g.tryMove(TUTORIAL_STONES[1].x,28);assert.equal(g.state.tutorialStep,2);
  assert.equal(g.tryMove(31.5,28).type,'blocked');assert.equal(g.state.tutorialStep,2);
- turnTo(g,3);for(const offset of [-5,-1,3,5])g.applySeason('water',{x:riverX(28)+offset,z:28});
+ turnTo(g,3);for(const offset of [-5,-1,3,5])g.applySeason('water',{x:riverX(28)+offset,z:28});g.tick(1.2);
  assert.equal(g.tryMove(31.5,28).type,'moved');assert.equal(g.state.tutorialStep,3);
  assert.equal(g.interact().type,'chapter-complete');assert.equal(g.state.chapter,1);
  for(let chapter=1;chapter<=5;chapter++){
@@ -28,13 +29,13 @@ test('17 seasonal mechanisms, real tutorial crossing, seven chapters and ending'
   solveChapter(await modulePromise,g,chapter);g.state.position={x:site.x,z:site.z};g.state.safe={...g.state.position};assert.equal(g.getCompletion(),1);assert.equal(g.guidance().requiredSeason,null);
   assert.equal(g.interact().type,'chapter-complete');
  }
- g.state.position={x:CHAPTERS[6].x,z:CHAPTERS[6].z};assert.equal(g.interact().type,'hint');turnTo(g,0);assert.equal(g.applySeason('heartwood').grew,true);assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);
+ g.state.position={x:CHAPTERS[6].x,z:CHAPTERS[6].z};assert.equal(g.interact().type,'hint');turnTo(g,0);assert.equal(g.applySeason('heartwood').grew,true);awakenRoots(g);assert.equal(g.interact().type,'ending');assert.equal(g.state.completed,true);
  assert.equal(g.tryMove(55,32).reason,'paused');
 });
 
 test('local ice supports only its footprint; thaw restores last dry land',async()=>{
  const {GameCore,riverX}=await modulePromise;const g=explore(GameCore);const cx=riverX(28);
- turnTo(g,3);g.applySeason('water',{x:cx-4,z:28});
+ turnTo(g,3);g.applySeason('water',{x:cx-4,z:28});g.tick(1.2);
  assert.equal(g.isFrozenAt(cx-2,28),true);assert.equal(g.isFrozenAt(cx+4,28),false);
  g.tryMove(cx-7,28);g.tryMove(cx-2,28);const safe={...g.state.safe};
  assert.ok(g.isFrozenAt(g.state.position));turnTo(g,0);
@@ -156,7 +157,7 @@ test('guided winter crossing always points forward and reaches dry land using lo
   assert.ok(target.x>p.x,'focus should never turn the walker back toward midstream');
   if(stage==='river-ice'){
    assert.ok(isWater(target.x,target.z));
-   game.applySeason('water',target);
+   game.applySeason('water',target);game.tick(1.2);
   }
   const dx=target.x-p.x,dz=target.z-p.z,length=Math.hypot(dx,dz);
   game.tryMove(p.x+.35*dx/length,p.z+.35*dz/length);

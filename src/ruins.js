@@ -262,7 +262,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  const wallRoots=makeJointGrowth(greatRootMaterial);
  // Solid base courses retain every collider's footprint, including rear and side walls.
  for(const w of walls){
-  if(w.exitDoor||w.shortcutDoor)continue;
+  if(w.interior||w.exitDoor||w.shortcutDoor)continue;
   const dryStart=blocks.length,wetStart=wetBlocks.length;
   const hw=Math.max(.08,w.halfWidth??.5),hd=Math.max(.08,w.halfDepth??.5),alongX=hw>=hd;
   const length=(alongX?hw:hd)*2,thickness=(alongX?hd:hw)*2;
@@ -320,6 +320,12 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   }
   const wallStones=[...wetBlocks.slice(wetStart),...blocks.slice(dryStart)];
   cutRootSockets(w,wallStones);
+  // Reuse the recessed fracture meshes for exposed ends of upper courses.
+  for(const b of wallStones){
+   if(b.spall||b.y<.7||Math.sin(31*b.x+7*b.z+19*b.y)<.31)continue;
+   const variant=Math.abs(Math.floor(b.x*2+b.y+b.z))%4;
+   b.spall={variant,a:b.a+(alongX?0:Math.PI/2),sx:alongX?b.sx:b.sz,sz:alongX?b.sz:b.sx};
+  }
   wallRoots.plant(w,wallStones);
   // Tiny grounded rubble on the wall side, below the allowed low-step height.
   for(let j=0;j<3;j++){const pos=(rng()-.5)*length;place(debris,w,alongX?pos:hw+.22,.035,alongX?hd+.23:pos,.13+rng()*.25,.06,.13+rng()*.22,rng()*6.28,.8+rng()*.23);}
@@ -537,7 +543,19 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   for(let i=0;i<24;i++){const a=i*.34,segment=Math.floor((a%(Math.PI*2))/(Math.PI*2)*18);if(i%5===0||segment>=1&&segment<=9)continue;place(mosses,r,Math.cos(a)*2.48,7.2+Math.sin(a)*2.48,front-.61,.24+rng()*.22,.06,.21+rng()*.14,rng()*6.28,.85+rng()*.25);}
  }
  // Later courts echo the original solar culture with smaller broken semicircular crown fragments.
- for(const r of rooms.slice(1)){const front=r.frontZ??-5.5,level=4.45+(r.chapter%3)*.23;heroPlace(r,extrudedShape([[-1.04,3.0],[-1.04,level+.2],[-.78,level+.4],[.78,level+.4],[1.04,level+.2],[1.04,3.0]],.38),0,0,front-.18);for(let i=0;i<7;i++){if((i+r.chapter)%4===0)continue;const a0=.15+i*.4;heroPlace(r,ringWedge(.92,1.19,a0,a0+.33,.38),0,level,front-.32);}}
+ for(const r of rooms.slice(1)){
+  const front=r.frontZ??-5.5,level=4.45+(r.chapter%3)*.23;
+  heroPlace(r,extrudedShape([[-1.04,2.68],[-1.04,level-.17],[-.88,level+.16],[-.47,level+.27],[.12,level+.13],[.68,level+.18],[1.04,level-.08],[1.04,2.68]],.48),0,0,front-.22);
+  // Continuous stone beneath the broken ornamental arch carries its crown.
+  heroPlace(r,ringWedge(.81,1.065,-.39,Math.PI+.39,.39),0,level,front-.25);
+  for(let i=0;i<7;i++){
+   if((i+r.chapter)%4===0)continue;
+   const a=.15+i*.4;
+   heroPlace(r,ringWedge(.92,1.19,a,a+.33,.38),0,level,front-.36);
+  }
+  for(const radius of [.33,.52])
+   heroPlace(r,ringWedge(radius,radius+.074,-.6,5.62,.16),0,level-.63,front-.34);
+ }
  // The paired gates carried a frieze of unfurling fern tips. Small missing sections
  // show the rough structural lintel beneath. The ornament projects only above head height.
  for(const room of rooms){
@@ -571,10 +589,35 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   normalScale:new THREE.Vector2(.3,.3)
  });
  const canalBeds=[],canalCurbs=[],canalWaterPositions=[],canalWaterIndices=[];let canalLength=0,waterFill=0,waterRestored=false,restorationInitialized=false;const canalTargets=[],canalSurfaces=[];let canalNeedsReplay=true,lastCanalArray=null,lastCanalCount=-1,lastCanalStamp=null,canalReplayInitialized=false;
+ const riverstones=[];
+ function bankStone(p,d,margin,sign,i,ch){
+  const q=hash(i+13*ch,sign+4),b=hash(i+241,sign+8*ch);
+  const off=margin+sign*.057;
+  const x=p.x-d.z*off,z=p.z+d.x*off,angle=Math.atan2(d.x,d.z);
+  const rock=v(x,.021,z,.21+.17*b,.10+.23*q,.40+.22*b,angle+(q-.5)*.46,.49+.43*b);
+  rock.rx=.27*(q-.5);rock.rz=.43*(b-.5);
+  (q>.80?canalCurbs:riverstones).push(rock);
+  for(let k=0;k<3;k++){
+   const u=hash(i*7+k,sign+ch),a=angle+u*6.28,w=.033+u*.105;
+   riverstones.push(v(x+.23*Math.cos(a),.042,z+.23*Math.sin(a),w,.044+.064*b,w*1.43,a,.41+.54*u));
+  }
+ }
  const first=rooms[0];if(first){
   const localControls=[{x:-12,z:-12.2},{x:-9.8,z:-11.5},{x:-7.8,z:-9.2},{x:-7.25,z:-6.8},{x:-7.2,z:-2.4},{x:-7.35,z:1.2},{x:-7.3,z:4.4}];
   const control=localControls.map(p=>{const q=world(first,p.x,p.z);return new THREE.Vector3(q.x,.052,q.z);});const canal=new THREE.CatmullRomCurve3(control,false,'centripetal');canalLength=canal.getLength();
-  const count=Math.ceil(canalLength/.48),half=.31;for(let i=0;i<=count;i++){const t=i/count,p=canal.getPoint(t),d=canal.getTangent(t);canalWaterPositions.push(p.x-d.z*half,p.y,p.z+d.x*half,p.x+d.z*half,p.y,p.z-d.x*half);if(i){const a=(i-1)*2;canalWaterIndices.push(a,a+2,a+1,a+1,a+2,a+3);}if(i<count){const angle=Math.atan2(d.x,d.z);for(const sign of [-1,1])canalCurbs.push(v(p.x-d.z*sign*.39,.044,p.z+d.x*sign*.39,.14,.082,.52,angle,.86+rng()*.19));}}
+  const count=Math.ceil(canalLength/.29);
+  for(let i=0;i<=count;i++){
+   const t=i/count,p=canal.getPoint(t),d=canal.getTangent(t);
+   const offset=.112*Math.sin(t*24)+.05*Math.cos(t*47),half=.36+.088*Math.sin(t*31)+.035*Math.sin(i*1.8);
+   for(const sign of [-1,1]){
+    const margin=offset+half*sign;
+    canalWaterPositions.push(p.x-d.z*margin,p.y,p.z+d.x*margin);
+    if(i<count)bankStone(p,d,margin,sign,i,0);
+   }
+   if(i){const a=(i-1)*2;canalWaterIndices.push(a,a+2,a+1,a+1,a+2,a+3);}
+  }
+  // Keep the random sequence for the rest of the ruins.
+  for(let i=0;i<2*Math.ceil(canalLength/.48);i++)rng();
   const bedGeometry=new THREE.BufferGeometry();bedGeometry.setAttribute('position',new THREE.Float32BufferAttribute(canalWaterPositions,3));bedGeometry.setIndex(canalWaterIndices);bedGeometry.computeVertexNormals();const bed=new THREE.Mesh(bedGeometry,dryChannelMaterial);bed.position.y=-.008;bed.name='Drained watercourse bed';bed.userData.targetId='ancient-canal';watercourse.add(bed);canalTargets.push(bed);canalSurfaces.push({mesh:bed,wet:false});
   const flowing=new THREE.Mesh(bedGeometry.clone(),restoredWaterMaterial);flowing.name='Restored flowing forest water';flowing.userData.targetId='ancient-canal';watercourse.add(flowing);canalTargets.push(flowing);canalSurfaces.push({mesh:flowing,wet:true});
   // A worn collection basin sits against the left wall, away from the stair opening and relic route.
@@ -590,22 +633,20 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   const buried=p=>rooms.some(r=>{const b=basis(r),x=(p.x-r.x)*b.dz-(p.z-r.z)*b.dx,z=(p.x-r.x)*b.dx+(p.z-r.z)*b.dz;return Math.abs(x)<7.05&&z> -6.05&&z<7.05;});let wasValid=false;
   // Each visible span carries its own two banks. Use the real chord
   // length so sharp bends do not leave the water floating above the turf.
-  let last;
   for(let i=0;i<=samples;i++){
    const t=i/samples,p=curve.getPoint(t),d=curve.getTangent(t),valid=!buried(p);
-   positions.push(p.x-d.z*.27,p.y,p.z+d.x*.27,p.x+d.z*.27,p.y,p.z-d.x*.27);
+   const offset=.082*Math.sin(i*.47+roomIndex)+.054*Math.sin(i*.87),half=.318+.073*Math.cos(i*.67)+.046*hash(i,roomIndex);
+   for(const sign of [-1,1]){
+    const margin=offset+half*sign;
+    positions.push(p.x-d.z*margin,p.y,p.z+d.x*margin);
+    if(valid)bankStone(p,d,margin,sign,i,roomIndex);
+   }
    if(i&&valid&&wasValid){
     const a=(i-1)*2;
     indices.push(a,a+2,a+1,a+1,a+2,a+3);linkedCanalSegments++;
-    for(const sign of [-1,1]){
-     const color=i%2===0?.84+rng()*.15:.86+.09*hash(i,roomIndex);
-     const start=last.p.clone().addScaledVector(new THREE.Vector3(-last.d.z,0,last.d.x),sign*.34);
-     const end=p.clone().addScaledVector(new THREE.Vector3(-d.z,0,d.x),sign*.34);
-     const delta=end.clone().sub(start),mid=start.lerp(end,.5);
-     canalCurbs.push(v(mid.x,.028,mid.z,.205,.16+.038*hash(i,sign),delta.length()+.035,Math.atan2(delta.x,delta.z),color));
-    }
+    if(i%2===0){rng();rng();}
    }
-   last={p,d};wasValid=valid;
+   wasValid=valid;
   }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();const bed=new THREE.Mesh(geometry,dryChannelMaterial);bed.name=`Chapter ${current.chapter} worn feeder channel`;bed.position.y=-.008;bed.userData.targetId='ancient-canal';watercourse.add(bed);canalTargets.push(bed);canalSurfaces.push({mesh:bed,wet:false});const water=new THREE.Mesh(geometry.clone(),restoredWaterMaterial);water.name=`Chapter ${current.chapter} restored feeder water`;water.userData.targetId='ancient-canal';watercourse.add(water);canalTargets.push(water);canalSurfaces.push({mesh:water,wet:true});
   for(let j=0;j<3;j++)place(sluiceScars,current,-6.1,.22+j*.12,-3.6,.03,.055,.54,0,.8);place(caps,current,-6.3,.36,-3.6,.45,.22,.85,0,.91);
@@ -630,12 +671,33 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  function resetCanalColors(immediate=false){for(const surface of canalSurfaces){const attribute=surface.mesh.geometry.attributes.color,c=new THREE.Color(surface.wet?wetColors[0]:dryColors[0]);surface.seasons.fill(0);for(let i=0;i<attribute.count;i++){surface.targetColors[i*3]=c.r;surface.targetColors[i*3+1]=c.g;surface.targetColors[i*3+2]=c.b;if(immediate)attribute.setXYZ(i,c.r,c.g,c.b);}surface.pendingColor=true;if(immediate)attribute.needsUpdate=true;}}
  function applySeason(point,season,radius=2.6){for(const surface of canalSurfaces){const colors=surface.mesh.geometry.attributes.color,c=new THREE.Color((surface.wet?wetColors:dryColors)[season]);let changed=false;for(let i=0;i<colors.count;i++)if(Math.hypot(surface.worlds[i*2]-point.x,surface.worlds[i*2+1]-(point.z??point.y))<=radius){surface.targetColors[i*3]=c.r;surface.targetColors[i*3+1]=c.g;surface.targetColors[i*3+2]=c.b;surface.seasons[i]=season;changed=true;}if(changed)surface.pendingColor=true;}canalNeedsReplay=true;}
  resetCanalColors(true);
- restoredWaterMaterial.onBeforeCompile=shader=>{shader.uniforms.uWatercourseTime=restorationClock;shader.vertexShader='varying vec3 vWatercourseLocal;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vWatercourseLocal=position;');shader.fragmentShader='uniform float uWatercourseTime;varying vec3 vWatercourseLocal;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- vec2 wet=vWatercourseLocal.xz;
- float eddy=sin(wet.x*11.+wet.y*6.+uWatercourseTime)+.53*sin(wet.y*24.-wet.x*8.);
- float ribbon=pow(max(0.,sin(dot(wet,vec2(15.,21.))+eddy*1.8-uWatercourseTime*2.3)),9.);
- diffuseColor.rgb*=.55+.13*eddy;
- float canalIce=smoothstep(.65,.80,vColor.b);diffuseColor.rgb += vec3(.14,.24,.23)*ribbon*(1.0-canalIce);diffuseColor.rgb += vec3(.035)*pow(abs(sin(vWatercourseLocal.x*6.1+vWatercourseLocal.z*2.3)),30.0)*canalIce;`);};
+ restoredWaterMaterial.userData.seasonSurface='water';
+ restoredWaterMaterial.roughness=.28;
+ restoredWaterMaterial.onBeforeCompile=shader=>{
+  shader.uniforms.uWatercourseTime=restorationClock;
+  shader.uniforms.uPebbles={value:patina};
+  shader.vertexShader='varying vec3 vCourse;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vCourse=(modelMatrix*vec4(position,1.)).xyz;');
+  shader.fragmentShader='uniform sampler2D uPebbles; uniform float uWatercourseTime; varying vec3 vCourse;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   vec2 streamUV=vCourse.xz+vCourse.y*vec2(.32,.55);
+   float lockIce=smoothstep(.55,.81,vColor.b);
+   vec2 drift=uWatercourseTime*vec2(.015,-.062);
+   vec2 bedrock=texture2D(uPebbles,streamUV*.47).rg;
+   vec2 wavelet=texture2D(uPebbles,streamUV*.31+drift).rg-.5;
+   vec2 facet=texture2D(uPebbles,streamUV*.67-drift*.63+wavelet*.16).gr-.5;
+   float curl=wavelet.x+.43*facet.y;
+   diffuseColor.rgb*=mix(.25+.59*bedrock.r+.18*curl,.92,lockIce);
+   diffuseColor.a*=mix(.78+.16*bedrock.g,1.,lockIce);`)
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   normal=normalize(normal+mat3(viewMatrix)*vec3(curl,0.,facet.x)*.19*(1.-lockIce));`)
+  .replace('#include <opaque_fragment>',`
+   vec3 glance=normalize(cameraPosition-vCourse);
+   float skyLight=pow(1.-abs(glance.y),2.);
+   float gap=smoothstep(.36,.64,texture2D(uPebbles,streamUV*.109+facet*.14+glance.xz*.3).r);
+   vec3 mirror=mix(vec3(.019,.049,.035),vec3(.46,.60,.65),gap);
+   outgoingLight=mix(outgoingLight,mirror,(.11+.56*skyLight)*(1.-lockIce));
+   outgoingLight+=vec3(.13,.18,.18)*smoothstep(.23,.49,curl)*(1.-lockIce);
+   #include <opaque_fragment>`);
+ };
  // Restored hydraulic pressure lifts a worn grille in the first court's right-hand wall.
  for(const descriptor of walls.filter(w=>w.shortcutDoor)){
   const room=rooms.find(r=>r.chapter===descriptor.chapter)||rooms[0];if(!room)continue;
@@ -750,7 +812,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  }
  plantRubblePockets({rooms,world,yaw,debris,stone,makeBatch});
  makeBatch(rubbleStone(),stone,exposedCore,'Exposed rubble hearting');
- makeBatch(slabGeo,mortar,backings,'Solid masonry backing');batchCourses(waterlineGeo,dampStone,wetBlocks,'Waterline masonry');batchCourses(blockGeo,stone,blocks,'Stone masonry');makeBatch(brokenCapGeo,stone,caps,'Broken upper courses');makeBatch(slabGeo,floor,floors,'Courtyard paving');makeBatch(blockGeo,stone,debris,'Grounded small debris');makeBatch(blockGeo,stone,canalCurbs,'Ancient watercourse curbs');const mossPatchGeo=new THREE.IcosahedronGeometry(1,1);const mp=mossPatchGeo.attributes.position;for(let i=0;i<mp.count;i++){const x=mp.getX(i),y=mp.getY(i),z=mp.getZ(i),irregular=1+.16*Math.sin(x*11+z*7);mp.setXYZ(i,x*irregular*.52,y*.5,z*irregular*.52);}mossPatchGeo.computeVertexNormals();makeBatch(mossPatchGeo,moss,mosses,'Moss seams and cap growth');// Folded three-lobed ivy leaves, with petioles, air between blades and irregular branching.
+ makeBatch(slabGeo,mortar,backings,'Solid masonry backing');batchCourses(waterlineGeo,dampStone,wetBlocks,'Waterline masonry');batchCourses(blockGeo,stone,blocks,'Stone masonry');makeBatch(brokenCapGeo,stone,caps,'Broken upper courses');makeBatch(slabGeo,floor,floors,'Courtyard paving');makeBatch(blockGeo,stone,debris,'Grounded small debris');makeBatch(new THREE.IcosahedronGeometry(.58,1),stone,riverstones,'Worn river cobbles');makeBatch(blockGeo,stone,canalCurbs,'Ancient watercourse curbs');const mossPatchGeo=new THREE.IcosahedronGeometry(1,1);const mp=mossPatchGeo.attributes.position;for(let i=0;i<mp.count;i++){const x=mp.getX(i),y=mp.getY(i),z=mp.getZ(i),irregular=1+.16*Math.sin(x*11+z*7);mp.setXYZ(i,x*irregular*.52,y*.5,z*irregular*.52);}mossPatchGeo.computeVertexNormals();makeBatch(mossPatchGeo,moss,mosses,'Moss seams and cap growth');// Folded three-lobed ivy leaves, with petioles, air between blades and irregular branching.
  const ivyPositions=[],ivyColors=[],outline=[[0,.67],[-.36,.43],[-.83,.16],[-.42,-.08],[-.39,-.49],[0,-1],[.42,-.47],[.45,-.05],[.85,.20],[.34,.45]];
  for(let i=0;i<outline.length;i++){const a=outline[i],b=outline[(i+1)%outline.length],shade=i<5?.79:.96;ivyPositions.push(0,-.02,.15,a[0],a[1],0,b[0],b[1],0);ivyColors.push(1.10,1.10,1.10,shade,shade,shade,shade*.97,shade*.97,shade*.97);}const ivyLeafGeometry=new THREE.BufferGeometry();ivyLeafGeometry.setAttribute('position',new THREE.Float32BufferAttribute(ivyPositions,3));ivyLeafGeometry.setAttribute('color',new THREE.Float32BufferAttribute(ivyColors,3));ivyLeafGeometry.computeVertexNormals();
  const actualIvyMaterial=new THREE.MeshStandardMaterial({color:0x66815b,vertexColors:true,roughness:1,side:THREE.DoubleSide});actualIvyMaterial.userData.seasonSurface='foliage';const irregularLeaves=[],petioleParts=[];let previousAnchor=null;

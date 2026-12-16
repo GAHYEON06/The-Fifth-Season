@@ -111,3 +111,10 @@ Woodland wind and waterkeepers' courts. The folded woodland plants, wind animati
 - PlayStation, “Uncharted: The Lost Legacy New Gameplay Video, Hands-on Details” (structures visible across the Western Ghats landscape): https://blog.playstation.com/?p=193212
 
 Reclaimed courts. The masonry-root strands, lobed ivy and rubble-pocket grasses and ferns were created for this game with OpenAI Codex. Environmental references included Naughty Dog's discussion of nature reclaiming built spaces in The Last of Us (https://blog.playstation.com/?p=375106) and the varied settings of Horizon Forbidden West's Relic Ruins in Daniel Wewerinke's GDC presentation (https://media.gdcvault.com/gdc2024/Slides/GDC%2Bslide%2Bpresentations/Wewerinke_Daniel_CreatingEnvironmentalPuzzles.pdf).
+
+## Clockwork courts | Kelly
+- Eight original instrumental and environmental loops, synthesized for this version using tools/score.py with NumPy, SciPy and FFmpeg. No external samples. The soundtrack uses assets/court-0.mp3 to court-7.mp3. Cue 7 plays in the underground reservoir.
+- Original Three.js procedural interiors, kinetic wheel, armillary rings, animated spillways and spray. Implementation and score synthesis assisted by OpenAI Codex. No artwork or audio from comparison games is included.
+
+## The fifth season | Memory edition
+The seven chapter memories are cuts from the existing narrated opening. tools/memories.py uses FFmpeg and the original video preserved in the source package. The four flowering roots, seasonal lantern responses, light animation and epilogue text were created for this game with OpenAI Codex. No external footage or sound was introduced in this edition.

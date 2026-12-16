@@ -10,10 +10,17 @@ exports.solveChapter=(m,g,ch)=>{
  if(ch===2){cast('ch2-node0',0);cast('ch2-node1',1);}
  if(ch===3){cast('ch3-node0',2);g.toggleLantern();g.toggleLantern();}
  if(ch===4){
-  const r=m.RUIN_ROOMS[3];cast('ch4-node0',3);
+  const r=m.RUIN_ROOMS[3];cast('ch4-node0',3);g.tick(1.2);
   g.state.position=m.ruinLocalPoint(r,-2.6,-7);g.state.safe={...g.state.position};
   const end=m.ruinLocalPoint(r,-2.6,-3.5);
   if(g.tryMove(end.x,end.z).type!=='moved')throw Error('cistern fixture could not cross');
  }
  if(ch===5)for(const season of [0,1,2,3])cast('ch5-node0',season);
+};
+exports.awakenRoots=g=>{
+ for(let i=0;i<4;i++){
+  turnTo(g,i);
+  const result=g.applySeason('season-root-'+i);
+  if(!result.root)throw Error('root '+i+': '+JSON.stringify(result));
+ }
 };

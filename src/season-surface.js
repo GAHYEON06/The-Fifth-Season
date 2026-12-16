@@ -38,8 +38,8 @@ const groundFinish = `
   diffuseColor.rgb*=vec3(1.)-damp*vec3(.40,.32,.26);
   roughnessFactor=mix(roughnessFactor,min(roughnessFactor,.56),damp);
   diffuseColor.rgb*=1.+coverage.y*vec3(.025,.065,-.06)*ledge;
-  vec3 dryBase=mix(base,vec3(1.20,.91,.66)*lum,.55);
-  diffuseColor.rgb=mix(diffuseColor.rgb,dryBase,coverage.z*(.28+.43*shelter));
+  vec3 dryBase=mix(base,vec3(1.72,.71,.26)*lum,.55);
+  diffuseColor.rgb=mix(diffuseColor.rgb,dryBase+vec3(.074,.019,.001),coverage.z*(.6+.39*shelter));
 
   // The frost first nucleates on individual flecks. Lower coverage at the
   // beam's edge moves the threshold instead of making a soft white circle.
@@ -57,7 +57,7 @@ const groundFinish = `
 
 const plantFinish = `
   vec3 summerLeaf=vec3(.73,1.10,.57)*lum;
-  vec3 dryLeaf=vec3(1.55,.77,.28)*lum;
+  vec3 dryLeaf=vec3(2.1,.73,.13)*lum;
   vec3 deadStalk=vec3(1.18,.98,.72)*lum;
   diffuseColor.rgb=mix(base,base*vec3(.94,1.05,.90),coverage.x*.4);
   diffuseColor.rgb=mix(diffuseColor.rgb,summerLeaf,coverage.y*.78);
@@ -67,6 +67,26 @@ const plantFinish = `
 `;
 
 export function createSeasonSurfaceField() {
+  // Seamless canopy openings. Sample along the directional light instead
+  // of in UV space, so a patch of light continues from soil onto bark.
+  const mask=new Uint8Array(256*256);
+  let seed=174;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const field=new Float32Array(mask.length);
+  for(const [n,weight] of [[5,.39],[13,.27],[32,.2],[86,.14]]){
+    const grid=Float32Array.from({length:n*n},rand);
+    const at=(x,y)=>grid[(y%n)*n+x%n];
+    for(let k=0;k<mask.length;k++){
+      const x=(k%256)*n/256,y=(k>>8)*n/256,i=Math.floor(x),j=Math.floor(y);
+      const u=THREE.MathUtils.smoothstep(x-i,0,1),v=THREE.MathUtils.smoothstep(y-j,0,1);
+      field[k]+=weight*((1-v)*((1-u)*at(i,j)+u*at(i+1,j))+v*((1-u)*at(i,j+1)+u*at(i+1,j+1)));
+    }
+  }
+  mask.set(field.map(x=>255*THREE.MathUtils.smoothstep(x,.395,.633)));
+  const canopy=new THREE.DataTexture(mask,256,256,THREE.RedFormat);
+  canopy.wrapS=canopy.wrapT=THREE.RepeatWrapping;
+  canopy.generateMipmaps=true;canopy.minFilter=THREE.LinearMipmapLinearFilter;
+  canopy.magFilter=THREE.LinearFilter;canopy.needsUpdate=true;
   const data = new Uint8Array(nx*ny*nz*4);
   const texture = new THREE.Data3DTexture(data,nx,ny,nz);
   texture.format=THREE.RGBAFormat;
@@ -149,6 +169,7 @@ export function createSeasonSurfaceField() {
         }
         m.customProgramCacheKey=()=>cache+'|season-deposit-3|'+(form||'solid');
         m.onBeforeCompile=function(shader,renderer){
+          shader.uniforms.canopyLight={value:canopy};
           previous.call(this,shader,renderer);
           Object.assign(shader.uniforms,{seasonVolume:{value:texture},seasonOrigin:{value:origin},seasonSpan:{value:span}});
           if(form)patchPlant(shader,form,anchored);
@@ -159,7 +180,7 @@ export function createSeasonSurfaceField() {
             #endif
             seasonPosition=(modelMatrix*seasonVertex).xyz;
             #include <project_vertex>`);
-          const declarations='uniform highp sampler3D seasonVolume; uniform vec3 seasonOrigin,seasonSpan; varying vec3 seasonPosition;\n';
+          const declarations='uniform sampler2D canopyLight; uniform highp sampler3D seasonVolume; uniform vec3 seasonOrigin,seasonSpan; varying vec3 seasonPosition;\n';
           shader.fragmentShader=declarations+(form?'':frostNoise)+shader.fragmentShader.replace('#include <lights_physical_fragment>',`
             {
               vec4 coverage=texture(seasonVolume,(seasonPosition-seasonOrigin)/seasonSpan);
@@ -169,6 +190,20 @@ export function createSeasonSurfaceField() {
                 float lum=dot(base,vec3(.2126,.7152,.0722));
                 ${form?plantFinish:groundFinish}
               }
+              vec2 sunUV=seasonPosition.xz+seasonPosition.y*vec2(47.,24.)/42.;
+              float dapples=texture2D(canopyLight,sunUV*.067).r;
+              float detail=texture2D(canopyLight,mat2(.17,-.15,.15,.17)*sunUV).r;
+              float opening=smoothstep(.29,.76,.69*dapples+.31*detail);
+              float outside=smoothstep(-.12,.01,seasonPosition.y);
+              float canopyHeight=smoothstep(3.,16.,seasonPosition.y);
+              opening=mix(opening,1.,canopyHeight*.65);
+              diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.61,.7,.8),vec3(1.64,1.39,1.06),opening),outside);
+              ${form&&form!=='litter'?`
+              vec3 toSun=normalize(vec3(-47.,42.,-24.));
+              float back=pow(max(0.,dot(normalize(seasonPosition-cameraPosition),toSun)),4.);
+              float thin=(.075+.72*back)*(.28+.72*opening)*(1.-coverage.a);
+              totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.32,1.17,.49)*thin*outside;
+              `:''}
             }
             #include <lights_physical_fragment>`);
         };
@@ -183,5 +218,5 @@ export function createSeasonSurfaceField() {
     return Array.from(data.subarray(i,i+4),v=>v/255);
   }
   const empty=[];
-  return {attach,update,probe,dispose:()=>{texture.dispose();active.clear();}};
+  return {attach,update,probe,dispose:()=>{texture.dispose();canopy.dispose();active.clear();}};
 }

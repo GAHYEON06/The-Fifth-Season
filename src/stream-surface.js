@@ -1,15 +1,16 @@
 import * as THREE from 'three';
-import {ICE_RADIUS, RIVER_HALF_WIDTH, riverX} from './core.js';
+import {ICE_RADIUS, FREEZE_SECONDS, RIVER_HALF_WIDTH, riverX, iceDistance} from './core.js';
 
 const startZ = -65, length = 216, width = RIVER_HALF_WIDTH * 2;
-const across = 64, down = 1152;
+const across = 128, down = 2304;
 
-// Each texel represents the same 18.75 cm square as its neighbours. Repaint
-// circles in world coordinates so that a bend never stretches a gameplay stamp.
+// Bound each stroke by a disc, then sample its true shoreline in world space.
 export function createStreamSeasons() {
   const pixels = new Uint8Array(across * down * 4);
   const targets = new Uint8Array(across * down);
+  const delay = new Float32Array(across * down);
   const moving = new Set();
+  const growing = new Map();
   const texture = new THREE.DataTexture(pixels, across, down);
   texture.minFilter = texture.magFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
@@ -27,7 +28,19 @@ export function createStreamSeasons() {
       const right = Math.min(across - 1, Math.floor((mark.x + reach - leftBank) * across / width - .5));
       for (let col = left; col <= right; col++) {
         const index = row * across + col;
-        if (targets[index] === mark.season) continue;
+        const dx=leftBank+(col+.5)*width/across-mark.x, dz=z-mark.z;
+        const d=iceDistance(mark.x+dx,z,mark);
+        if(d>1)continue;
+        const jitter=.067*Math.sin(dx*9+dz*4)+.054*Math.sin(dx*17-dz*14);
+        const wait=THREE.MathUtils.clamp(.44*d+.08*Math.abs(dz)/radius+jitter,0,.62);
+        if (targets[index] === mark.season) {
+          if(moving.has(index))delay[index]=Math.min(delay[index],wait);
+          continue;
+        }
+        growing.delete(index);
+        if(mark.season===3&&Number.isFinite(mark.age)&&mark.age<FREEZE_SECONDS)
+          growing.set(index,{mark,wait});
+        delay[index]=mark.season===3||targets[index]===3?wait:0;
         targets[index] = mark.season;
         moving.add(index);
       }
@@ -41,6 +54,8 @@ export function createStreamSeasons() {
         if (targets[index]) moving.add(index);
       }
       targets.fill(0);
+      growing.clear();
+      delay.fill(0);
       count = 0;
     }
     for (let i = count; i < marks.length; i++) paint(marks[i]);
@@ -48,8 +63,25 @@ export function createStreamSeasons() {
     count = marks.length;
     tail = marks[count - 1];
     if (!moving.size) return;
-    const step = reset ? 255 : Math.max(1, Math.round(255 * dt / .52));
     for (const index of moving) {
+      const patch=growing.get(index);
+      if(patch){
+        const {mark,wait}=patch;
+        const t=mark.age/FREEZE_SECONDS;
+        // Scattered crystals join first. The clear film turns opaque only
+        // when the entire patch can support the player.
+        const film=THREE.MathUtils.smoothstep(mark.age,wait,wait+.5);
+        const hard=THREE.MathUtils.smoothstep(t,.67,1);
+        const offset=index*4;
+        pixels[offset]=pixels[offset+1]=0;
+        pixels[offset+2]=Math.round(255*(.61*film+.39*hard));
+        if(t>=1){growing.delete(index);moving.delete(index);}
+        continue;
+      }
+      const elapsed=reset?1:Math.max(0,dt-delay[index]);
+      delay[index]=reset?0:Math.max(0,delay[index]-dt);
+      if(!elapsed)continue;
+      const step=Math.max(1,Math.round(255*elapsed/.46));
       let settled = true;
       for (let channel = 0; channel < 3; channel++) {
         const offset = index * 4 + channel;
@@ -128,6 +160,11 @@ const surface = `
   float summer = seasons.r, autumn = seasons.g, frozen = seasons.b;
   float edge = 6.0 - abs(crossStream);
   float bed = smoothstep(.10, 3.9, edge + .25*sin(p.y*1.3) + .14*sin(p.y*2.5+p.x));
+  float crystal=texture2D(streamDetail,p*.43).r;
+  vec2 seams=p*.193+vec2(.031*sin(p.y*4.),.023*sin(p.x*3.));
+  vec3 rime=texture2D(streamDetail,seams).rgb;
+  float frostSeed=.38*rime.r+.46*crystal+.25*rime.g;
+  frozen=smoothstep(.01,1.,frozen+(frostSeed-.30)*frozen*(1.-frozen)*1.42);
   float exposure = 1.0 - frozen;
   // In the last few centimetres the soil scan is visible through the film
   // of water. A moving meniscus laps against grit, stopping under ice.
@@ -159,7 +196,22 @@ const surface = `
   float fine = 1.0-smoothstep(7.0,21.0,length(cameraPosition - vStreamPosition));
   pane += vec3(.28,.36,.34) * (detail.g*.72 + detail.b*.47) * fine;
   float rind = 4.0*frozen*(1.0-frozen);
-  diffuseColor.rgb = mix(liquid,pane,frozen) + vec3(.082,.107,.094)*rind;
+
+  vec2 relative=vec2(crossStream / 12.0 + .5, (p.y + 65.0) / 216.0);
+  vec2 texel=vec2(1./128.,1./2304.);
+  float outer=0.;
+  if(frozen>.01){
+    vec2 stepU=texel*vec2(1.8,0.),stepV=texel*vec2(0.,1.8);
+    outer=frozen*max(0.,1.-.25*(texture2D(streamSeasons,relative+stepU).b+
+     texture2D(streamSeasons,relative-stepU).b+texture2D(streamSeasons,relative+stepV).b+
+     texture2D(streamSeasons,relative-stepV).b));
+  }
+  float pockets=smoothstep(.18,.82,.48*clearPocket+.37*rime.r+.36*crystal);
+  pane=mix(depths,pane*vec3(.65,.93,1.12),.58+.38*pockets);
+  pane+=vec3(.32,.42,.46)*fine*(rime.g*.64+.19*rime.b+.14*detail.b);
+  pane=mix(pane,vec3(.46,.61,.61),outer*(.34+.64*crystal));
+  float crystals=smoothstep(.22,.57,frostSeed+.23*detail.g);
+  diffuseColor.rgb=mix(liquid,pane,frozen)+vec3(.19,.28,.32)*rind*(.045+crystals*.72+rime.g*.6);
   vec3 streamNormal = normalize(vec3((.032*waveB+.014*waveC)*packet*exposure, 1.0,
     (.052*waveA+.020*waveC)*packet*exposure + .004*(clearPocket-.5)*frozen));
 `;
@@ -277,10 +329,12 @@ export function createStreamSurface() {
       .replace('#include <opaque_fragment>', `
         vec3 eye = normalize(cameraPosition-vStreamPosition);
         vec3 mirrorDirection = reflect(-eye,streamNormal);
-        float fr = .026 + .65*pow(1.0-clamp(dot(eye,streamNormal),0.0,1.0),4.5);
+        float fr = .048 + .74*pow(1.0-clamp(dot(eye,streamNormal),0.0,1.0),4.5);
         // Broad reflected canopy leaves the sun and local shadows to the scene lights.
         float crown = sin(p.y*.46 + mirrorDirection.x*6.3) + .54*sin(p.x*.83+mirrorDirection.z*9.7);
-        float sky = smoothstep(.21,.56,mirrorDirection.y + .13*crown);
+        vec2 canopyUV=p*.043+mirrorDirection.xz*.48;
+        float shade=texture2D(streamDetail,canopyUV).r;
+        float sky = smoothstep(.19,.53,mirrorDirection.y + .1*crown + .59*(shade-.40));
         vec3 reflected = mix(vec3(.026,.048,.038),vec3(.29,.36,.36),sky);
         outgoingLight = mix(outgoingLight,reflected,fr*(1.0-.30*frozen));
         #include <opaque_fragment>`);

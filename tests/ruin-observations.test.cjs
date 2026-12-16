@@ -29,7 +29,7 @@ test('walking around a frozen cistern wall cannot substitute for crossing its ic
  const g=new GameCore(),room=RUIN_ROOMS[3];g.state.chapter=4;
  const at=(x,z)=>ruinLocalPoint(room,x,z);
  const walk=(x,z)=>{const p=at(x,z);assert.equal(g.tryMove(p.x,p.z).type,'moved');};
- g.state.position=at(-2.6,-8);turnTo(g,3);g.applySeason('ch4-node0');
+ g.state.position=at(-2.6,-8);turnTo(g,3);g.applySeason('ch4-node0');g.tick(1.2);
  walk(-2.6,-7.8);walk(-8.5,-7.8);walk(-8.5,-2.5);
  assert.equal(g.state.chapterMechanics.frostCrossed,false);
  walk(-8.5,-7.8);walk(-2.6,-7.8);walk(-2.6,-3.6);

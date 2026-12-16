@@ -26,6 +26,9 @@ import {createWoodlandSky} from './woodland-sky.js';
 import {blendForestSoil} from './forest-soil.js';
 import * as THREE from 'three';
 import {canopyLeafURL} from '../assets/art-materials.js';
+import {yearwheel} from './yearwheel.js';
+import {YEARWHEEL} from './core.js';
+import {occupiesSanctuary,nearFirstWalk} from './placement.js';
 import {createOrganicPassage} from './organic-passages.js';
 import {createKeeperRepair,fitKeeperRepair} from './keeper-marks.js';
 import {createStreamSurface} from './stream-surface.js';
@@ -211,7 +214,25 @@ export async function createWorld(scene){
  }
  const rejectedShorePlants=new Set();
  const clearance=(x,z,rx,rz,low,high)=>overlapsChapterTrail(x,z,rx,rz,low,high)||overlapsRuinWater(x,z,rx,rz,low,high);
- const blocksWaterOrTrail=(model,p)=>foliageEntersRiver(model,p,clearance);
+ const treeClearance=(...bounds)=>clearance(...bounds)||occupiesSanctuary(...bounds);
+ const blocksWaterOrTrail=(model,p)=>foliageEntersRiver(model,p,treeClearance);
+ const planted=[];
+ const crowded=p=>planted.some(q=>Math.abs(q.x-p.x)<3&&Math.abs(q.z-p.z)<3&&Math.hypot(q.x-p.x,q.z-p.z)<.88*(q.s+p.s));
+ // A multi-trunk fir can extend several metres past its origin. Try turning
+ // it away from the court before omitting the whole stand.
+ function spacedFirs(model,items){
+  return items.filter(p=>{
+   if(!crowded(p)){
+    const a=p.angle;
+    for(const turn of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+     p.angle=a+turn;
+     if(!blocksWaterOrTrail(model,p)){planted.push(p);return true;}
+    }
+    p.angle=a;
+   }
+   rejectedShorePlants.add(p);return false;
+  });
+ }
  function dryPlants(model,positions){return positions.filter(p=>{
   if(blocksWaterOrTrail(model,p)){rejectedShorePlants.add(p);return false;}
   return true;
@@ -222,11 +243,12 @@ export async function createWorld(scene){
   if(!variations.has(model))variations.set(model,[model,...[1,2,3,4].map(form=>reshape(model,form))]);
   const shapes=variations.get(model),groups=shapes.map(()=>[]);
   for(const site of sites){
+   if(!site.framing&&crowded(site)){rejectedShorePlants.add(site);continue;}
    let form=shapeOf(site);
    // Keep the original footprint if a wider branch would obstruct the trail.
    if(blocksWaterOrTrail(shapes[form],site))form=0;
    if(!form&&blocksWaterOrTrail(model,site)){rejectedShorePlants.add(site);continue;}
-   site.form=form;groups[form].push(site);
+   site.form=form;groups[form].push(site);planted.push(site);
   }
   groups.forEach((batch,i)=>{if(batch.length)instance(shapes[i],batch,kind);});
  }
@@ -283,10 +305,10 @@ export async function createWorld(scene){
   const close=walkRibbon.some(p=>Math.hypot(p.x-v.x,p.z-v.z)<24)||NODES.some(p=>Math.hypot(p.x-v.x,p.z-v.z)<24);
   (close?pathFirs:outerFirs).push(v);
  }
- instance(firParts,dryPlants(firParts,pathFirs),'fir');instance(distantFirParts,dryPlants(distantFirParts,outerFirs),'fir');
+ instance(firParts,spacedFirs(firParts,pathFirs),'fir');instance(distantFirParts,spacedFirs(distantFirParts,outerFirs),'fir');
  // Four dense outer layers continue the scanned forest beyond the compact walking route.
  const farTrees=[],farFirs=[];let farAttempts=0;while(farTrees.length+farFirs.length<205&&farAttempts++<900){const i=farTrees.length+farFirs.length;let x,z;if(i%4===0){x=-55+rng()*200;z=112+rng()*92;}else if(i%4===1){x=-55+rng()*200;z=-85+rng()*47;}else if(i%4===2){x=-62+rng()*49;z=-30+rng()*188;}else{x=88+rng()*65;z=-25+rng()*220;}if(isWater(x,z)||nearRoute(x,z))continue;const v={x,z,s:.85+rng()*.75,angle:rng()*6.28};(i%3===0?farFirs:farTrees).push(v);}
- clearShortcut(farTrees,3.7);clearShortcut(farFirs,3.7);clearBellOverhang(farFirs);const farTreeParts=parts(tree,true);plantTrees(farTreeParts,farTrees,'far-tree');instance(distantFirParts,dryPlants(distantFirParts,farFirs),'far-fir');
+ clearShortcut(farTrees,3.7);clearShortcut(farFirs,3.7);clearBellOverhang(farFirs);const farTreeParts=parts(tree,true);plantTrees(farTreeParts,farTrees,'far-tree');instance(distantFirParts,spacedFirs(distantFirParts,farFirs),'far-fir');
  // Keep the old random sequence so added saplings never move landmarks.
  const copses=[];
  for(let i=0;i<244;i++){
@@ -300,14 +322,26 @@ export async function createWorld(scene){
  sealRockSet(rockParts);
  const rockVariants=rockParts.map(p=>{const geometry=p.geometry.clone();geometry.computeBoundingBox();const b=geometry.boundingBox,c=b.getCenter(new THREE.Vector3()),size=b.getSize(new THREE.Vector3()),scale=.72/Math.max(.05,size.y);geometry.translate(-c.x,-b.min.y,-c.z);geometry.scale(scale,scale,scale);return {geometry,material:p.material};});
  for(let i=0;i<100;i++){const z=-45+rng()*205,side=rng()<.5?-1:1;rockPositions.push({x:riverX(z)+side*(6.4+rng()*2.5),y:-.1-rng()*.17,z,s:.5+rng()*.85,sx:.85+rng()*.35,sy:.75+rng()*.35,sz:.8+rng()*.4,angle:rng()*6.28});if(i%4===0)rockPositions.push({x:riverX(z)+side*(7+rng()*2),y:-.12,z:z+.6+rng(),s:.25+rng()*.45,angle:rng()*6.28});}
- rockVariants.forEach((p,i)=>instance([p],rockPositions.filter((_,j)=>j%rockVariants.length===i)));
+ // Keep shoreline rocks in the same seed order, but reserve the actual
+ // approach to both landings, including each rotated boulder's footprint.
+ const shoreRocks=[];
+ rockVariants.forEach((p,i)=>{
+  p.geometry.computeBoundingBox();
+  const size=p.geometry.boundingBox.getSize(new THREE.Vector3());
+  const selected=rockPositions.filter((v,j)=>{
+   if(j%rockVariants.length!==i)return false;
+   const r=.5*v.s*Math.hypot(size.x*(v.sx||1),size.z*(v.sz||1));
+   return !nearFirstWalk(v.x,v.z,1.05+r)&&!occupiesSanctuary(v.x,v.z,r,r,0,1)&&!clearance(v.x,v.z,r,r,0,1);
+  });
+  shoreRocks.push(...selected);instance([p],selected);
+ });
 
  // Feathered ambient contact at tree and stone feet; one batched transparent draw.
- const contactCanvas=document.createElement('canvas');contactCanvas.width=contactCanvas.height=64;const cc=contactCanvas.getContext('2d'),cg=cc.createRadialGradient(32,32,2,32,32,32);cg.addColorStop(0,'rgba(24,35,25,.40)');cg.addColorStop(.45,'rgba(24,35,25,.19)');cg.addColorStop(1,'rgba(24,35,25,0)');cc.fillStyle=cg;cc.fillRect(0,0,64,64);const contactTexture=new THREE.CanvasTexture(contactCanvas);const contactGeo=new THREE.PlaneGeometry(1,1);contactGeo.rotateX(-Math.PI/2);const contacts=[...trees.map(p=>({...p,size:2.7*p.s})),...firs.map(p=>({...p,size:2.1*p.s})),...rockPositions.map(p=>({...p,size:2.0*p.s}))];const contactBatch=new THREE.InstancedMesh(contactGeo,new THREE.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,opacity:.68,polygonOffset:true,polygonOffsetFactor:-1}),contacts.length);contacts.forEach((p,i)=>{dummy.position.set(p.x,-.025,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(p.size,1,p.size);dummy.updateMatrix();contactBatch.setMatrixAt(i,dummy.matrix);});contactBatch.frustumCulled=false;group.add(contactBatch);
+ const contactCanvas=document.createElement('canvas');contactCanvas.width=contactCanvas.height=64;const cc=contactCanvas.getContext('2d'),cg=cc.createRadialGradient(32,32,2,32,32,32);cg.addColorStop(0,'rgba(24,35,25,.40)');cg.addColorStop(.45,'rgba(24,35,25,.19)');cg.addColorStop(1,'rgba(24,35,25,0)');cc.fillStyle=cg;cc.fillRect(0,0,64,64);const contactTexture=new THREE.CanvasTexture(contactCanvas);const contactGeo=new THREE.PlaneGeometry(1,1);contactGeo.rotateX(-Math.PI/2);const contacts=[...trees.filter(p=>!rejectedShorePlants.has(p)).map(p=>({...p,size:2.7*p.s})),...firs.filter(p=>!rejectedShorePlants.has(p)).map(p=>({...p,size:2.1*p.s})),...shoreRocks.map(p=>({...p,size:2.0*p.s}))];const contactBatch=new THREE.InstancedMesh(contactGeo,new THREE.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,opacity:.68,polygonOffset:true,polygonOffsetFactor:-1}),contacts.length);contacts.forEach((p,i)=>{dummy.position.set(p.x,-.025,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(p.size,1,p.size);dummy.updateMatrix();contactBatch.setMatrixAt(i,dummy.matrix);});contactBatch.frustumCulled=false;group.add(contactBatch);
  // Large framing trunks, sculpted roots and leafy crowns give the path depth at eye height.
  const trunkPart=treeParts.find(p=>/trunk/i.test(p.material.name));let footX=0,footZ=0;if(trunkPart){trunkPart.geometry.computeBoundingBox();const minY=trunkPart.geometry.boundingBox.min.y,positions=trunkPart.geometry.attributes.position;let count=0;for(let i=0;i<positions.count;i++)if(positions.getY(i)<minY+.18){footX+=positions.getX(i);footZ+=positions.getZ(i);count++;}if(count){footX/=count;footZ/=count;}}
  const rootBark=limbBark.clone();rootBark.vertexColors=true;rootBark.roughness=.98;rootBark.userData.seasonSurface='bark';
- const trunks=[];for(const [x,z] of [[-3,19],[1,37],[36,21],[43,39],[52,-39],[75,-27],[82,5],[100,23],[49,63],[72,78],[72,116],[98,133],[31,91]]){if(RUIN_ROOMS.some(r=>{const dx=x-r.x,dz=z-r.z;return Math.abs(dx*r.dz-dz*r.dx)<7.8&&Math.abs(dx*r.dx+dz*r.dz)<7.8;}))continue;if(inShortcut(x,z,4))continue;const s=.8+rng()*.5;trunks.push({x,z,s,angle:rng()*6.28});const angle=trunks.at(-1).angle;
+ const trunks=[];for(const [x,z] of [[-3,19],[1,37],[36,21],[43,39],[52,-39],[75,-27],[82,5],[100,23],[49,63],[72,78],[72,116],[98,133],[31,91]]){if(RUIN_ROOMS.some(r=>{const dx=x-r.x,dz=z-r.z;return Math.abs(dx*r.dz-dz*r.dx)<7.8&&Math.abs(dx*r.dx+dz*r.dz)<7.8;}))continue;if(inShortcut(x,z,4))continue;const s=.8+rng()*.5;trunks.push({x,z,s,angle:rng()*6.28,framing:true});const angle=trunks.at(-1).angle;
   const flare=makeRootFlare({count:5,radius:.48*s,reach:2.1*s,phase:angle,material:rootBark});
   flare.rotation.y=angle;
   flare.position.set(x+s*(footX*Math.cos(angle)+footZ*Math.sin(angle)),0,z+s*(-footX*Math.sin(angle)+footZ*Math.cos(angle)));
@@ -403,8 +437,8 @@ export async function createWorld(scene){
    if(nearRoute(x,z)||inShortcut(x,z,4)||bankDistance(x,z)<8||
     Math.hypot(x-41,z-57)<9||newTrees.some(o=>Math.hypot(x-o.x,z-o.z)<3.3))continue;
    const tree={x,z,y:relief(x,z)-.09,s:.85+.24*Math.sin(7*x+z),angle:(x+z)*1.57};
-   if(blocksWaterOrTrail(model,tree))continue;
-   sites.push(tree);newTrees.push(tree);solidFeet.push({x,z,radius:.4*tree.s+.13});
+   if(crowded(tree)||blocksWaterOrTrail(model,tree))continue;
+   sites.push(tree);planted.push(tree);newTrees.push(tree);solidFeet.push({x,z,radius:.4*tree.s+.13});
   }
   instance(model,sites,species==='pine'?'fir':'tree');
   // Root each secondary fan in an actual fork, checking its own extent.
@@ -422,12 +456,15 @@ export async function createWorld(scene){
   }
   instance(fans,dryPlants(fans,sprays),id===1?'fir':'tree');
  }
- for(const tree of [...trees,...trunks,...farTrees,...saplings]){
+ for(const tree of [...trees,...trunks,...farTrees,...saplings,...copses]){
   if(rejectedShorePlants.has(tree))continue;
   const c=Math.cos(tree.angle),s=Math.sin(tree.angle);
   solidFeet.push({x:tree.x+tree.s*(footX*c+footZ*s),z:tree.z+tree.s*(-footX*s+footZ*c),radius:.29*tree.s+.16});
  }
- const canWalk=(x,z)=>Math.hypot(x-heartwoodCenter.x,z-heartwoodCenter.z)>1.16
+ for(const fir of [...firs,...farFirs]){
+  if(!rejectedShorePlants.has(fir))solidFeet.push({x:fir.x,z:fir.z,radius:.27*fir.s+.2});
+ }
+ const canWalk=(x,z)=>!ruins.lowGate(x,z)&&Math.hypot(x-YEARWHEEL.x,z-YEARWHEEL.z)>.84&&Math.hypot(x-heartwoodCenter.x,z-heartwoodCenter.z)>1.16
   &&!solidFeet.some(p=>(x-p.x)**2+(z-p.z)**2<p.radius*p.radius)
   &&!dressing.colliders.some(p=>Math.hypot(x-p.x,z-p.z)<p.radius+.22);
  const artStats=Object.freeze({heroFacade:true,lighting:'warm directional light, cool shade, cached canopy shadows and depth fog',...dressing.stats,originalStoneTexture:true,materialsEmbedded:true,canopyTextureOriginal:true,stoneTexture:'assets/temple-stone.webp',compactExplorationHud:true});
@@ -481,9 +518,10 @@ export async function createWorld(scene){
  drinkingStone.group.position.set(DRINKING_HOLLOW_SITE.x,DRINKING_HOLLOW_SITE.y,DRINKING_HOLLOW_SITE.z);
  group.add(drinkingStone.group);
  const fifth=fifthSeason(group,limbBark);
+ const updateWheel=yearwheel(group,ruins.group.getObjectByName('Stone masonry').material);
  const finalTreeTargets=[...seedTargets];let heartwoodGrowth=0,heartwoodInitialized=false,heartwoodTargetGrown=false,heartwoodSeason=-1;
  function updateHeartwood(dt,state){
-  fifth.update(dt,state);drinkingStone.update(dt,state);
+  updateWheel(dt,state);fifth.update(dt,state);drinkingStone.update(dt,state);
   updateBloom(dt,state);
   const requested=!!state.heartwoodGrown,first=!heartwoodInitialized;leftLantern.visible=!!state.completed;leftLanternGlow.visible=leftLantern.visible;
   if(first){heartwoodGrowth=requested?1:0;heartwoodInitialized=true;}
@@ -547,7 +585,7 @@ export async function createWorld(scene){
   let organic=null,drift=null,sill=null;
   if(n.kind.includes('roots')||n.kind==='root-bridge'||n.kind==='thorns'){
 
-   organic=createOrganicPassage(n.kind,{barkMaterial:limbBark,groundMaterial:ground.material,rng});moving.add(organic.group);base.visible=false;root.userData.organicStats=organic.stats;
+   organic=createOrganicPassage(n.kind,{passageScale:moving.scale.x,barkMaterial:limbBark,groundMaterial:ground.material,rng});moving.add(organic.group);base.visible=false;root.userData.organicStats=organic.stats;
   }else if(n.kind==='snowdrift'){
    drift=createSnowdrift(n,sillSnowMaps);sill=createSillStones(n,{stoneMaterial:cryptStone,thresholdMaps});root.add(drift.mesh,sill);base.visible=false;
   }else{
@@ -568,10 +606,20 @@ export async function createWorld(scene){
      float front=clamp(.64*(1.-abs(frost.y/.85*2.-1.))+.34*grain+.1*sin(frost.x*5.+grain*6.),.01,.75);
      float film=smoothstep(front,front+.23,frozenAmount)*(.35+.65*smoothstep(.61,1.,frozenAmount));
      diffuseColor.a=film*smoothstep(0.,.16,frozenAmount);
-     float vein=abs(sin(frost.x*9.+frost.y*6.+sin(frost.y*13.)*.55+grain*2.2));
+     vec2 cells=frost*3.6+.10*texture2D(normalMap,frost*.21).rg;
+     cells+=.074*sin(cells.yx*4.1)+.018*sin(cells.xy*14.1);
+     vec2 nearest=vec2(9.);
+     for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+      vec2 cell=floor(cells)+vec2(float(i),float(j));
+      vec2 offset=fract(sin(vec2(dot(cell,vec2(17.1,43.7)),dot(cell,vec2(33.2,12.9))))*4617.31);
+      float d=length(cell+.16+.68*offset-cells);
+      nearest=vec2(min(nearest.x,d),min(nearest.y,max(nearest.x,d)));
+     }
+     float vein=nearest.y-nearest.x;
      float rim=1.-smoothstep(.0,.075,min(min(frost.x,2.4-frost.x),min(frost.y,.85-frost.y)));
-     float seam=1.-smoothstep(.01,.055,vein);
-     diffuseColor.rgb=mix(vec3(.10,.31,.38)*(.89+grain),vec3(.61,.82,.88),.42*seam+.22*rim+.16*abs(sin(frost.x*6.+frost.y*15.)));
+     float fracture=.5+.25*sin(3.1*cells.x+cells.y)+.25*cos(4.2*cells.y-cells.x);
+     float seam=(1.-smoothstep(.0,.013+fwidth(vein),vein))*(.035+.56*rim+.30*fracture*fracture+.18*smoothstep(.4,1.,nearest.x));
+     diffuseColor.rgb=mix(vec3(.075,.25,.30)*(.96+.48*grain),vec3(.61,.82,.88),.55*seam+.32*rim+.12*texture2D(normalMap,frost*.19).r);
     `);
    };
   }
@@ -582,7 +630,7 @@ export async function createWorld(scene){
  }
  // Low-cost invisible picking volumes let the lantern actually hit forest trees above the horizon.
  const floraMeshes=[];const pickGeometry=new THREE.CylinderGeometry(1.7,1.1,12,5);
- const pickPositions=[...newTrees,...trees,...firs,...farTrees,...farFirs,...saplings,...trunks].filter(p=>!rejectedShorePlants.has(p)&&!blocksWaterOrTrail([{geometry:pickGeometry}],{...p,y:6*p.s,angle:0}));
+ const pickPositions=[...newTrees,...trees,...firs,...farTrees,...farFirs,...saplings,...trunks,...copses].filter(p=>!rejectedShorePlants.has(p)&&!blocksWaterOrTrail([{geometry:pickGeometry}],{...p,y:6*p.s,angle:0}));
  const pick=new THREE.InstancedMesh(pickGeometry,new THREE.MeshBasicMaterial({visible:false}),pickPositions.length);
  pickPositions.forEach((p,i)=>{dummy.position.set(p.x,6*p.s,p.z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(p.s);dummy.updateMatrix();pick.setMatrixAt(i,dummy.matrix);});pick.userData.targetId='flora';group.add(pick);floraMeshes.push(pick);
 
@@ -667,7 +715,7 @@ export async function createWorld(scene){
  const seasonField=createSeasonSurfaceField();seasonField.attach(group);verge.bindWind();
  const surfaceTargets=[];group.traverse(o=>{if(!o.isMesh||!o.visible)return;const materials=Array.isArray(o.material)?o.material:[o.material];if(materials.some(m=>m&&m.visible!==false))surfaceTargets.push(o);});
  const countRendered=items=>items.reduce((count,p)=>count+Number(!rejectedShorePlants.has(p)),0);
- const forestStats=Object.freeze({keeperRepairs:4,keeperRivets:12,heartwoodGrowthVisual:true,localEvergreenSilhouette:true,heartwoodTrunk:true,heartwoodButtressRoots:8,heartwoodForks:2,heartwoodX:heartwoodCenter.x,heartwoodZ:heartwoodCenter.z,heartwoodRepairHeight:1.65,shortcutCleared:true,shortcutRouteSamples:shortcutRibbon.length,shortcutClearRadius:5.5,shoreTreeCandidates:trees.length+firs.length+trunks.length+farTrees.length+farFirs.length+saplings.length,originalTreeInstances:countRendered(trees)+countRendered(firs)+countRendered(trunks),addedBackgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundBroadleaf:countRendered(farTrees),backgroundFirs:countRendered(farFirs),backgroundLayers:4,backgroundBands:Object.freeze(['north z112..204','south z-85..-38','west x-62..-13','east x88..153']),mediumSaplings:countRendered(saplings),ecologicalGrassPatches:true,bentNarrowGrass:true,paintedLeafGeometry:true,scannedAlphaLeafCardsRemoved:true,canopyLeafFans:countRendered(crowns),understoreyClusters:countRendered(shrubs),scannedTutorialRocks:true,tutorialScannedRocks:true,tutorialRockCount:tutorialStones.length,shoreScannedRocks:rockPositions.length,sourceScannedAssets:Object.freeze(['tree_small_02','fir_sapling','rock_moss_set_01','Lantern_01']),geometryLayout:'Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added'});
- return {rootTargets:fifth.targets,drinkingHollowPresentation:drinkingStone.status,memoryPresentation:()=>({garden:bellGarden.memoryPresentation(),tree:plantedMemory.status()}),chapterLandmarkStats:chapterLandmarks.stats,chapterLandmarkPresentation:chapterLandmarks.presentation,leftLanternPresentation:()=>({visible:leftLantern.visible,x:FINAL_TREE.x-.72,y:.855,z:FINAL_TREE.z+1.08}),heartwoodPayoff:chapterLandmarks.heartwoodPayoff,riverCrossingStats:crossingScenery.stats,seasonField,surfaceTargets,seasonColors:()=>seasonal.flatMap(b=>b.positions.map((p,i)=>{const c=new THREE.Color();b.mesh.getColorAt(i,c);return {x:p.x,z:p.z,color:c.getHex()};})).concat(dressing.colorSamples()),guideVisible:()=>guide.visible,artStats,canWalk,overlapsRuinWater,consumeShadowUpdate(){const value=pendingShadow;pendingShadow=false;return value;},canalTargets:ruins.canalTargets,canalProbe:ruins.canalProbe,finalTreeTargets,finalTreePresentation:()=>({grown:heartwoodGrowth>.99,growth:heartwoodGrowth,season:heartwoodSeason,x:heartwoodCenter.x,z:heartwoodCenter.z}),seasonProbe:(point)=>seasonal.flatMap(b=>b.positions.map((p,i)=>({x:p.x,z:p.z,season:p.localSeason??0,leaf:b.leaves,evergreen:b.evergreen}))).filter(p=>Math.hypot(p.x-point.x,p.z-point.z)<8),waterRestoration:ruins.waterRestoration,bellTargets:bellGarden.targets,bellStats:bellGarden.stats,bellPresentation:bellGarden.presentation,ruinStats:ruins.stats,cryptTargets:crypt.targets,cryptStats:crypt.stats,cryptOpening:()=>crypt.openingUniform.value,occluderMeshes:[...(ruins.occluders||[]),...chapterLandmarks.occluders,...bellGarden.occluders,heartTrunk,...crypt.occluders,...(paving?[paving]:[])],waterMeshes,floraMeshes,puzzleMeshes,update,setGuide,lantern,groundHeight,applySeason,restoreSeasons,dispose,forestStats};
+ const forestStats=Object.freeze({treeSites:planted.length,shoreRocks:shoreRocks.length,keeperRepairs:4,keeperRivets:12,heartwoodGrowthVisual:true,localEvergreenSilhouette:true,heartwoodTrunk:true,heartwoodButtressRoots:8,heartwoodForks:2,heartwoodX:heartwoodCenter.x,heartwoodZ:heartwoodCenter.z,heartwoodRepairHeight:1.65,shortcutCleared:true,shortcutRouteSamples:shortcutRibbon.length,shortcutClearRadius:5.5,shoreTreeCandidates:trees.length+firs.length+trunks.length+farTrees.length+farFirs.length+saplings.length,originalTreeInstances:countRendered(trees)+countRendered(firs)+countRendered(trunks),addedBackgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundBroadleaf:countRendered(farTrees),backgroundFirs:countRendered(farFirs),backgroundLayers:4,backgroundBands:Object.freeze(['north z112..204','south z-85..-38','west x-62..-13','east x88..153']),mediumSaplings:countRendered(saplings),ecologicalGrassPatches:true,bentNarrowGrass:true,paintedLeafGeometry:true,scannedAlphaLeafCardsRemoved:true,canopyLeafFans:countRendered(crowns),understoreyClusters:countRendered(shrubs),scannedTutorialRocks:true,tutorialScannedRocks:true,tutorialRockCount:tutorialStones.length,shoreScannedRocks:rockPositions.length,sourceScannedAssets:Object.freeze(['tree_small_02','fir_sapling','rock_moss_set_01','Lantern_01']),geometryLayout:'Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added'});
+ return {cryptGateBlocked:crypt.gateBlocked,rootTargets:fifth.targets,drinkingHollowPresentation:drinkingStone.status,memoryPresentation:()=>({garden:bellGarden.memoryPresentation(),tree:plantedMemory.status()}),chapterLandmarkStats:chapterLandmarks.stats,chapterLandmarkPresentation:chapterLandmarks.presentation,leftLanternPresentation:()=>({visible:leftLantern.visible,x:FINAL_TREE.x-.72,y:.855,z:FINAL_TREE.z+1.08}),heartwoodPayoff:chapterLandmarks.heartwoodPayoff,riverCrossingStats:crossingScenery.stats,seasonField,surfaceTargets,seasonColors:()=>seasonal.flatMap(b=>b.positions.map((p,i)=>{const c=new THREE.Color();b.mesh.getColorAt(i,c);return {x:p.x,z:p.z,color:c.getHex()};})).concat(dressing.colorSamples()),guideVisible:()=>guide.visible,artStats,canWalk,overlapsRuinWater,consumeShadowUpdate(){const value=pendingShadow;pendingShadow=false;return value;},canalTargets:ruins.canalTargets,canalProbe:ruins.canalProbe,finalTreeTargets,finalTreePresentation:()=>({grown:heartwoodGrowth>.99,growth:heartwoodGrowth,season:heartwoodSeason,x:heartwoodCenter.x,z:heartwoodCenter.z}),seasonProbe:(point)=>seasonal.flatMap(b=>b.positions.map((p,i)=>({x:p.x,z:p.z,season:p.localSeason??0,leaf:b.leaves,evergreen:b.evergreen}))).filter(p=>Math.hypot(p.x-point.x,p.z-point.z)<8),waterRestoration:ruins.waterRestoration,bellTargets:bellGarden.targets,bellStats:bellGarden.stats,bellPresentation:bellGarden.presentation,ruinStats:ruins.stats,cryptTargets:crypt.targets,cryptStats:crypt.stats,cryptOpening:()=>crypt.openingUniform.value,occluderMeshes:[...(ruins.occluders||[]),...chapterLandmarks.occluders,...bellGarden.occluders,heartTrunk,...crypt.occluders,...(paving?[paving]:[])],waterMeshes,floraMeshes,puzzleMeshes,update,setGuide,lantern,groundHeight,applySeason,restoreSeasons,dispose,forestStats};
 }
 

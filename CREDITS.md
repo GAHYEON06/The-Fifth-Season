@@ -118,3 +118,6 @@ Reclaimed courts. The masonry-root strands, lobed ivy and rubble-pocket grasses 
 
 ## The fifth season | Memory edition
 The seven chapter memories are cuts from the existing narrated opening. tools/memories.py uses FFmpeg and the original video preserved in the source package. The four flowering roots, seasonal lantern responses, light animation and epilogue text were created for this game with OpenAI Codex. No external footage or sound was introduced in this edition.
+
+## The Yearwheel
+The game plays the original full opening and ending only. The earlier seven cuts are source archives. The bronze Yearwheel, its four illuminated stones, the returning stream of light, fractured masonry and new planting details were created with OpenAI Codex using Three.js and the existing stone material. No new external media was added.

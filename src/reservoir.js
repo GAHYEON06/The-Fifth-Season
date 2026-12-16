@@ -1,3 +1,4 @@
+import {rootFlower} from './root-flower.js';
 import {shafts,fissures} from './filtered-light.js';
 import {hangCisternIvy} from './cistern-ivy.js';
 import * as T from 'three';
@@ -313,14 +314,19 @@ export function createReservoir({group,barkMaterial,stone,brass,dark,occluders})
  const glow=new T.PointLight(0x52e8db,0,10,1.6);
  glow.layers.enable(mirrorLayer);
  glow.position.set(0,-2.6,5.5);hall.add(glow);
+ const animateFlower=rootFlower(hall);
  let open=0;
- return {update(s,dt){
+ return {gateBlocked(x,z){
+  const p=cryptCoordinates({x,z});
+  return open<.72&&p.z>5.57&&p.z<6.2&&Math.abs(p.x-GALLERY.center)<1.22;
+ },update(s,dt){
   // The far opening is already visible from the first stair.
   const approach=s.cryptOpen&&s.position?cryptCoordinates(s.position):null;
   hall.visible=!!s.inCrypt||!!(approach&&Math.abs(approach.x-GALLERY.center)<6&&approach.z>-11&&approach.z<3);
   if(!hall.visible)return;
+  animateFlower(s,dt);
   open=T.MathUtils.damp(open,s.cryptWaterRestored?1:0,3,dt);
-  if(s.cryptWaterRestored&&s.position&&cryptCoordinates(s.position).z>5.45)open=1;
+  if(s.cryptWaterRestored&&s.position&&cryptCoordinates(s.position).z>5.6)open=1;
   grille.scale.y=1-open;grille.position.y=gateRest*open;grille.visible=open<.99;
   time.value+=dt;fill.value=open;pool.position.y=-3.98+.61*open;
   glow.intensity=1.4+open*4.2;

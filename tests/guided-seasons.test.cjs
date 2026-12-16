@@ -16,10 +16,18 @@ test('all five courtyards guide a real entrance, its open doorway, then the actu
   assert.equal(g.interact().type,'chapter-complete');assert.equal(g.state.chapter,chapter+1);assert.equal(g.guidance().stage,'courtyard-exit');
  }
 });
-test('crypt guidance advances through four real mechanisms, the valve, then stairs',async()=>{
+test('crypt guidance advances through four real mechanisms, the valve, root flower, then stairs',async()=>{
  const m=await api,g=new m.GameCore();g.state.chapter=2;g.state.cryptOpen=true;g.state.inCrypt=true;at(g,m.ruinLocalPoint(m.CRYPT.room,0,3));
  for(const n of m.CRYPT_SEALS){const guide=g.guidance();assert.equal(guide.stage,'crypt-mechanism');assert.equal(guide.requiredSeason,n.requiredSeason);assert.equal(guide.target.y,n.y);turnTo(g,n.requiredSeason);g.applySeason(n.id);}
  assert.equal(g.guidance().stage,'crypt-release');at(g,m.ruinLocalPoint(m.CRYPT.room,-.5,3));assert.equal(g.interact().waterRestored,true);
+ for(let i=0;i<2;i++){
+  const guide=g.guidance();assert.equal(guide.stage,'root-dial');
+  assert.notEqual(g.tryMove(guide.target.x,guide.target.z).type,'blocked');
+ }
+ g.state.battery=7;
+ assert.equal(g.interact().type,'root-awake');assert.equal(g.state.battery,180);
+ const reload=m.GameCore.load(g.save());assert.equal(reload.state.rootAwake,true);
+ g.state.battery=40;assert.equal(g.interact().type,'hint');assert.equal(g.state.battery,40);
  assert.equal(g.guidance().stage,'crypt-exit');at(g,m.ruinLocalPoint(m.CRYPT.room,3.4,1.5));assert.ok(g.guidance().target.y>=0);
 });
 test('heartwood requires a real spring change at the exact final tree location before E',async()=>{
@@ -98,6 +106,24 @@ test('waterworks guidance clears the stair wall before turning on both trips',as
  assert.equal(g.guidance().stage,'crypt-descent');
  function walk(){const {x,z}=g.guidance().target;assert.notEqual(g.tryMove(x,z).type,'blocked');}
  walk();assert.equal(g.guidance().stage,'crypt-mechanism');
- g.state.cryptWaterRestored=true;at(g,p(.6,1.65));
+ g.state.cryptWaterRestored=true;g.state.rootAwake=true;at(g,p(.6,1.65));
  walk();assert.equal(g.state.inCrypt,true);walk();assert.equal(g.state.inCrypt,false);
+});
+test('solid bell pillars and suspended bell stop a crossing from both sides',async()=>{
+ const m=await api,b=m.BELL_GARDEN,c=Math.cos(.22),s=Math.sin(.22);
+ const point=(x,z)=>({x:b.x+c*x-s*z,z:b.z+s*x+c*z});
+ for(const x of [-1.46,0,1.46])for(const side of [-1,1]){
+  const g=new m.GameCore();g.state.chapter=2;g.state.position=point(x,side*2);
+  const end=point(x,-side*2);
+  assert.equal(g.tryMove(end.x,end.z).reason,'belfry');
+  assert.equal(g.isNearBell(),true);
+ }
+});
+test('the old wooden bell support no longer blocks the gap by the left pier',async()=>{
+ const m=await api,b=m.BELL_GARDEN,c=Math.cos(.22),s=Math.sin(.22);
+ const point=(x,z)=>({x:b.x+c*x-s*z,z:b.z+s*x+c*z});
+ const g=new m.GameCore();g.state.chapter=2;g.state.position=point(-.72,-1.4);
+ const end=point(-.72,.08);
+ assert.notEqual(g.tryMove(end.x,end.z).type,'blocked');
+ assert.equal(g.isNearBell(),true);
 });

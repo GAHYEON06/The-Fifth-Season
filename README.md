@@ -4,6 +4,8 @@ A first-person woodland journey by **kelly**. The lantern changes the forest whe
 
 Use **F** for the lantern, **WASD** to walk and **E** to interact. **Tab** opens the bag and **J** opens the letters. Chapter I guides your first crossing. Press **H** for a hint later, or choose journey guidance in Settings. The current local build opens at `dist/index.html`.
 
+The full opening plays once when you start a journey. Planting a seed returns you directly to the forest. In the last clearing, awaken the shoot with Spring, light the four roots with their seasons, then press **E** beside the golden Yearwheel. Return to the tree with **E** to begin the ending.
+
 <details>
 <summary>Chapter guide (puzzle spoilers)</summary>
 

@@ -23,4 +23,8 @@ exports.awakenRoots=g=>{
   const result=g.applySeason('season-root-'+i);
   if(!result.root)throw Error('root '+i+': '+JSON.stringify(result));
  }
+ const previous=g.state.position;
+ g.state.position={x:36,z:62};
+ if(g.interact().type!=='wheel-turned')throw Error('Yearwheel failed');
+ g.state.position=previous;
 };

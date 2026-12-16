@@ -13,29 +13,42 @@ function flower(kind){
  const h=[.42,.64,.49,.35][kind];
  const petal=[0xffbac9,0xffca44,0xf0702d,0xd4efff][kind];
  const count=[5,12,8,6][kind];
- const radius=[.102,.129,.11,.093][kind];
+ const radius=[.087,.106,.094,.082][kind];
  for(let i=0;i<3;i++){
   const a=i*Math.PI*2/3,b=a+Math.PI*2/3;
   const foot=t=>[Math.cos(t)*.009,0,Math.sin(t)*.009];
   const top=t=>[Math.cos(t)*.005,h,Math.sin(t)*.005];
   triangle(foot(a),foot(b),top(a),0x769044,[.24,.34,.89]);
   triangle(top(a),foot(b),top(b),0x769044,[.89,.34,.78]);
-  const start=[0,h*(.14+i*.13),0],end=[Math.cos(a)*.16,start[1]+.12,Math.sin(a)*.16];
-  for(const sign of [-1,1]){
-   const mid=[end[0]*.5+sign*Math.sin(a)*.035,start[1]+.09,end[2]*.5-sign*Math.cos(a)*.035];
-   triangle(start,mid,end,0x829740,[.34,sign<0?.69:.96,1]);
+  const leaf=(t,side)=>{
+   const arc=Math.sin(t*Math.PI),w=side*.026*arc,r=t*(.114+i*.012);
+   return [Math.cos(a)*r-w*Math.sin(a),h*(.14+i*.13)+t*.077+arc*(.037-.009*Math.abs(side)),Math.sin(a)*r+w*Math.cos(a)];
+  };
+  for(let j=0;j<4;j++)for(const side of [-1,1]){
+   const t=j/4,u=t+.25,l=.34+.42*t;
+   if(j)triangle(leaf(t,0),leaf(t,side),leaf(u,0),0x68953e,[l+.11,l,l+.19]);
+   if(j<3)triangle(leaf(t,side),leaf(u,side),leaf(u,0),0x68953e,[l,l+.09,l+.19]);
   }
  }
- const centre=[0,h,0];
  for(let i=0;i<count;i++){
-  const a=i*2*Math.PI/count,span=2.85/count;
+  const a=i*2*Math.PI/count+.035*Math.sin(i*8),span=2.8/count;
   const polar=(angle,r,y)=>[Math.cos(angle)*r,h+y+.32*Math.sin(angle)*r,Math.sin(angle)*r];
-  const tip=polar(a,radius,kind===3?.065:.02+.012*Math.sin(i*8));
-  for(const sign of [-1,1]){
-   const edge=polar(a+sign*span,radius*.72,.027);
-   triangle(centre,edge,tip,petal,[.44,1.1,1.32]);
+  const reach=radius*(1+.08*Math.sin(12.3*i)),lift=kind===3?.052:.018+.009*Math.cos(i*7);
+  // A vein through the middle, rolled edges and a rounded outer lip.
+  const point=(t,side)=>{
+   const w=side*span*Math.sqrt(1-t*t);
+   return polar(a+w,reach*t,lift*t*t+.009*Math.sin(t*Math.PI)*(side*side-.45));
+  };
+  const rows=[0,.36,.69,.88,.97,1];
+  for(let j=1;j<rows.length;j++)for(const side of [-1,1]){
+   const t=rows[j-1],u=rows[j],v=.5+.64*t;
+   if(t)triangle(point(t,0),point(t,side),point(u,0),petal,[v-.07,v+.04,v]);
+   if(u<1)triangle(point(t,side),point(u,side),point(u,0),petal,[v+.04,v+.14,v]);
   }
-  triangle([0,h+.031,0],polar(a,.031,.012),polar(a+2*Math.PI/count,.031,.012),kind===1?0x713d19:0xffbd45,[1.3,.75,.94]);
+ }
+ for(let j=0;j<12;j++){
+  const rim=k=>[.019*Math.cos(k*Math.PI/6),h+.004,.019*Math.sin(k*Math.PI/6)];
+  triangle([0,h+.018,0],rim(j),rim(j+1),kind===1?0x713d19:0xffae32,[1.24,.64,.82]);
  }
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));

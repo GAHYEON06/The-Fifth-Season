@@ -1,3 +1,4 @@
+import {spalledBlock} from './spalled-block.js';
 import {COURT_LAYOUTS} from './core.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -6,31 +7,49 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 // Each skyline is built on the existing masonry. Nothing descends into a doorway.
 export function courts(parent,rooms,stone,sun,hemi,scene){
  const V=T.Vector3, tau=Math.PI*2;
- const rock=stone.clone();rock.vertexColors=true;
+ // The scanned stone map replaces the fallback asynchronously in ruins.js.
+ // Share that material so interior masonry receives the same map and bump.
+ const rock=stone;
  const alloy=new T.MeshStandardMaterial({vertexColors:true,roughness:.47,metalness:.38,side:T.DoubleSide});
  const box=new RoundedBoxGeometry(1,1,1,1,.055);
  const colors=[0xb8c69e,0xe2c39b,0x998789,0x91b5c7,0x998e82];
  const groups=[],wheels=[],orbits=[],foams=[];
  function falls(group,x,y,z,dir){
   // The lip feeds a curved, accelerating sheet. Spray follows ballistic arcs from its foot.
-  const count=44,streams=[],spray=[],water=new T.Group();
+  const count=44,water=new T.Group();
   water.position.set(x,0,z);group.add(water);
   const mat=new T.MeshStandardMaterial({color:0x80c6ce,roughness:.22,transparent:true,opacity:.69,side:T.DoubleSide,depthWrite:false});
-  for(let i=0;i<11;i++){
-   const u=i/10-.5;
-   const path=new T.CatmullRomCurve3(Array.from({length:10},(_,j)=>{
-    const t=j/9;
-    return new V(u*.96+Math.sin(i*24)*.04*t,y-(y-.15)*t*t,dir*(.12+(.86+.09*Math.sin(i*2))*t));
-   }));
-   streams.push(new T.TubeGeometry(path,12,.050+.012*Math.cos(i*5),5,false).toNonIndexed());
+  // A single rippled sheet. UV height follows flight time, not drop distance.
+  const sheet=new T.PlaneGeometry(1,1,26,24),pos=sheet.attributes.position;
+  for(let i=0;i<pos.count;i++){
+   const u=pos.getX(i),t=.5-pos.getY(i);
+   const ripple=.063*Math.sin(21*u+3*t)+.029*Math.cos(53*u-6*t);
+   pos.setXYZ(i,u*(1-.19*t+.51*t*t)+ripple*t,y-(y-.11)*t*t,dir*(.12+(.86+ripple)*t));
   }
-  water.add(new T.Mesh(mergeGeometries(streams),mat));
+  sheet.computeVertexNormals();
+  const flight={value:0};
+  mat.onBeforeCompile=s=>{
+   s.uniforms.flight=flight;
+   s.vertexShader='varying vec2 lipUV;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n lipUV=uv;');
+   s.fragmentShader='uniform float flight; varying vec2 lipUV;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float fall=1.-lipUV.y;
+    float phase=fall*12.-flight;
+    float across=lipUV.x+.016*fall*sin(phase+lipUV.x*30.);
+    float thread=sin(79.*across+sin(phase))+sin(37.*across-.51*phase)+.6*cos(126.*across+phase);
+    float streak=smoothstep(-1.7,2.1,thread);
+    float fringe=smoothstep(.0,.13,min(across,1.-across));
+    diffuseColor.a*=fringe*(.22+.78*streak);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85,.96,1.),.7*streak+.25*fall);
+   `);
+  };
+  water.add(new T.Mesh(sheet,mat));
   const foam=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xe4faff,transparent:true,opacity:.67,depthWrite:false}),count*3);
   foam.frustumCulled=false;water.add(foam);
   const obj=new T.Object3D();
   foams.push((time,amount)=>{
    water.visible=amount>.025;if(!water.visible)return;
-   water.scale.x=.18+.82*amount;mat.opacity=amount*.64;
+   flight.value=time*11.;
+   water.scale.x=.18+.82*amount;mat.opacity=amount*.81;
    for(let i=0;i<count*3;i++){
     const t=(time*(1.14+.16*Math.cos(i))+i*.61803)%1,u=Math.sin(i*53.1),v=Math.sin(i*1.712);
     if(i<count){
@@ -166,12 +185,15 @@ export function courts(parent,rooms,stone,sun,hemi,scene){
   }
   for(const sign of [-1,1]){
    if(id===3||id===4)for(const z of [-2,1.6,5.2]){
-    shaft(6.16*sign,z,1.2,4,.38);
-    if(sign>0)arch(0,4,z,6.16,id===3?4.1:2.36,.35,0,id===3?1:.27+rand()*.2);
+    shaft(6.47*sign,z,.1,4,.36);
+    if(sign>0)arch(0,4,z,6.47,id===3?4.1:2.36,.35,0,id===3?1:.27+rand()*.2);
    }
    if(id===1||id===2)for(let j=0;j<4;j++){
-    shaft(6.2*sign,-4+j*3,1.8,3.7,.37);
-    if(j!==3)arch(6.2*sign,3.68,-2.5+j*3,1.5,id===1?1.25:.65,.4,Math.PI/2,j===1?.48:1);
+    // The waterworks opens in the east wall between local z=1.4 and 3.8.
+    // End the arcade on its jambs instead of hanging a shaft in that gap.
+    const bays=id===1&&sign>0?[-4,-1,.9,4.3]:[-4,-1,2,5];
+    shaft(6.47*sign,bays[j],.1,3.7,.35);
+    if(j!==3)arch(6.47*sign,3.68,(bays[j]+bays[j+1])/2,(bays[j+1]-bays[j])/2,id===1?1.25:.65,.4,Math.PI/2,j===1?.48:1);
    }
   }
   const partitions=[];
@@ -181,13 +203,28 @@ export function courts(parent,rooms,stone,sun,hemi,scene){
     shaft(x,z,.12,3.65,.42);
     for(const y of [.2,3.5])block(x,y,z,w*2,.27,d*2);
    }else{
-    const rows=id===1?3:id===2?2:id===3?5:3;
+    // Low parapets frame the passage without hiding the book at eye level.
+    const rows=id===1||id===3?2:1;
     const n=Math.ceil(2*Math.max(w,d)/1.05);
     for(let row=0;row<rows;row++)for(let j=0;j<n;j++){
-     const u=(2*j+1)/n-1,h=.43;
-     block(x+(w>d?w*u:0),h*(row+.5),z+(w>d?0:d*u),2*w/(w>d?n:1)-.012,h-.012,2*d/(w>d?1:n)-.012,undefined,0,(rand()-.5)*.035);
+     // Stagger the joints without moving the ends of the wall or its collider.
+     const edge=k=>k===0||k===n?k:k+(row%2?.21:-.21)+.096*Math.sin(k*12.7+row*4.3+x);
+     const u=(edge(j)+edge(j+1))/n-1,h=.43,span=(edge(j+1)-edge(j))/n;
+     const tint=new T.Color(stoneColor).lerp(new T.Color(row===0?0xc0c5a3:0xfff9e4),.76);
+     const inset=.014+.016*Math.sin(j*7+row*4+x);
+     const height=h-.012-(row===rows-1?.08*(1+Math.sin(4*j+x*3)):0);
+     const broken=spalledBlock((j+row+id)%4);
+     broken.scale(2*w*(w>d?span:1)-inset,height,2*d*(w>d?1:span)-inset);
+     add(broken,x+(w>d?w*u:0),h*row+height/2,z+(w>d?0:d*u),tint,0,(rand()-.5)*.035);
+     broken.dispose();
+     const uv=parts[0].at(-1).attributes.uv;
+     for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*.52+.16*j,uv.getY(k)*.31+.29*row);
     }
-    block(x,rows*.43+.06,z,w*2+.04,.14,d*2+.04,id===4?0xafced8:0x88936c);
+    // Chips and lichen at the broken toe replace the continuous flat lid.
+    for(let k=0;k<8;k++){
+     const a=k*2.4+x,rad=.073+.049*Math.cos(k*6.8);
+     add(new T.IcosahedronGeometry(rad,0).scale(1.26,.49,1),x+Math.cos(a)*w,.051,z+Math.sin(a)*d,k%3?0x949273:0x667239,0,.15*Math.sin(a),a);
+    }
    }
    partitions.push(...parts[0].splice(count));
   }

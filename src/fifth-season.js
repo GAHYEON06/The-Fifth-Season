@@ -65,7 +65,7 @@ export function fifthSeason(parent,bark){
  return {targets,update(dt,s){
   grove.visible=s.chapter===6&&s.heartwoodGrown;
   if(!grove.visible){bloom=0;return;}
-  clock+=dt;bloom=T.MathUtils.damp(bloom,s.rootMask===15?1:0,1.7,dt);light.intensity=24*bloom;
+  clock+=dt;bloom=T.MathUtils.damp(bloom,s.wheelTurned?1:0,1.7,dt);light.intensity=24*bloom;
   for(const b of blooms){
    const active=!!(s.rootMask&(1<<b.root.season));
    b.progress=T.MathUtils.damp(b.progress,active?1:0,4,dt);

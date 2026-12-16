@@ -4,7 +4,7 @@ import {BELL_SEEDPODS} from './core.js';
 export function createSeedSpray(rootMaterial){
  const group=new THREE.Group();group.position.set(-.65,1.55,-.2);group.name='Keeper’s silk-pod cache';
  const local=(x,y,z)=>new THREE.Vector3(x,y,z);
- const stalk=new THREE.CatmullRomCurve3([local(.5,-.26,.22),local(.25,.1,.14),local(0,.22,0),local(-.20,.12,-.07)]);
+ const stalk=new THREE.CatmullRomCurve3([local(-.29,-.26,-.15),local(.21,.1,.04),local(0,.22,0),local(-.20,.12,-.07)]);
  const stem=new THREE.Mesh(new THREE.TubeGeometry(stalk,12,.024,5,false),rootMaterial);
  group.add(stem);
  const shell=new THREE.MeshStandardMaterial({color:0xb78b4d,roughness:.78,side:THREE.DoubleSide});

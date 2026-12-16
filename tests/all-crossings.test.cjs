@@ -35,3 +35,15 @@ test('two cistern floor sections finish freezing independently',async()=>{
  assert.ok(g.isObstacleOpen('ch4-node0'));
  assert.equal(g.thresholdProgress('ch4-node2'),.6/FREEZE_SECONDS);
 });
+
+test('a freezing doorway gives a single wait instruction even with the lantern off',async()=>{
+ const {GameCore,FREEZE_SECONDS}=await api;
+ const g=new GameCore();Object.assign(g.state,{chapter:4,position:{x:67.54,z:74.61}});
+ turnTo(g,3);g.applySeason('ch4-node0');g.state.lanternOn=false;
+ const hint=g.guidance({assisted:true});
+ assert.equal(hint.waitingForIce,true);
+ assert.equal(hint.requiredSeason,null);
+ assert.match(hint.action,/^Wait for the ice/);
+ g.tick(FREEZE_SECONDS+.02);
+ assert.equal(g.guidance({assisted:true}).waitingForIce,false);
+});

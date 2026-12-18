@@ -55,7 +55,10 @@ export function fifthSeason(parent,bark){
   const petals=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,roughness:.78,emissive:color,emissiveIntensity:.046}));
   petals.position.copy(tip);
   for(const g of pieces)g.dispose();
-  local.add(branch,bud,pick,petals);return {petals,bud,root,progress:0};
+  // Only the bud's interaction sphere should catch the beam. Looking along
+  // the row, the open autumn petals overlap the winter bud in screen space.
+  for(const part of [branch,bud,petals])part.userData.beamTransparent=true;
+  local.add(branch,bud,pick,petals);return {petals,bud,pick,root,progress:0};
  });
  // One cupped, tapered petal with a midrib, shaded heel and a rolled tip.
  const petal=new T.BufferGeometry(),xyz=[],pigment=[],faces=[];
@@ -74,7 +77,7 @@ export function fifthSeason(parent,bark){
  petal.setIndex(faces);petal.computeVertexNormals();
  const motes=new T.InstancedMesh(petal,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),336);
  for(let j=0;j<motes.count;j++)motes.setColorAt(j,new T.Color(j%5===0?0xffeb99:colors[j%4]));
- motes.frustumCulled=false;grove.add(motes);
+ motes.frustumCulled=false;motes.userData.beamTransparent=true;grove.add(motes);
  const light=new T.PointLight(0xffd796,0,12);light.position.set(FINAL_TREE.x,3.2,FINAL_TREE.z+1);grove.add(light);
  let clock=0,bloom=0;
  return {targets,update(dt,s){
@@ -83,6 +86,7 @@ export function fifthSeason(parent,bark){
   clock+=dt;bloom=T.MathUtils.damp(bloom,s.wheelTurned?1:0,1.7,dt);light.intensity=24*bloom;
   for(const b of blooms){
    const active=!!(s.rootMask&(1<<b.root.season));
+   b.pick.visible=!active;
    b.progress=T.MathUtils.damp(b.progress,active?1:0,4,dt);
    b.petals.scale.setScalar(.04+.96*b.progress);
    b.bud.material.emissiveIntensity=active?1.75:.56+.32*Math.sin(clock*3+b.root.season);

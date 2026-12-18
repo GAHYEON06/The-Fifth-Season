@@ -6,11 +6,20 @@ export function broadleafForks(leafSource,trunkSource,random,distant=false){
  const crown=leafSource.attributes.position,trunk=trunkSource.attributes.position;
  leafSource.computeBoundingBox();
  const size=leafSource.boundingBox.getSize(new THREE.Vector3()),span=Math.max(size.y,size.x);
- const wood=[],indices=[],buds=[],uv=[];
+ const wood=[],indices=[],distantIndices=[],buds=[],uv=[];
  function limb(points,radii,sides=distant?4:7){
   const base=wood.length/3,stride=sides+1;
+  const edgeCount=Math.max(3,Math.min(6,Math.ceil(sides/2)));
+  const edges=Array.from({length:edgeCount+1},(_,j)=>Math.round(j*sides/edgeCount));
   let length=0;
   points.forEach((p,i)=>{
+   if(i){
+    const row=base+(i-1)*stride;
+    for(let j=1;j<edges.length;j++){
+     const a=row+edges[j-1],b=row+edges[j];
+     distantIndices.push(a,b,a+stride,b,b+stride,a+stride);
+    }
+   }
    if(i)length+=p.distanceTo(points[i-1]);
    const tangent=points[Math.min(i+1,points.length-1)].clone().sub(points[Math.max(0,i-1)]).normalize();
    const right=new THREE.Vector3(-tangent.z,0,tangent.x).normalize(),up=new THREE.Vector3().crossVectors(tangent,right);
@@ -72,5 +81,6 @@ export function broadleafForks(leafSource,trunkSource,random,distant=false){
   }
  }
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(wood,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();
+ geometry.userData.distantIndices=distantIndices;
  return {geometry,buds};
 }

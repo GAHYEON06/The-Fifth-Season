@@ -58,7 +58,7 @@ function intersects(ray,geometry,transform){
 export function beamHit(ray,objects){
  const seen=new Set(),hits=[];
  function visit(o){
-  if(!o||seen.has(o)||!o.visible)return;
+  if(!o||seen.has(o)||!o.visible||o.userData.beamTransparent)return;
   seen.add(o);
   if(o.layers.test(ray.layers)){
    const g=o.geometry;

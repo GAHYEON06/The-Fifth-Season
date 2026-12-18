@@ -1,0 +1,65 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+test('A restored autumn bud cannot steal the light aimed at the winter bud',async()=>{
+ const T=await import('three');
+ const {fifthSeason}=await import('../src/fifth-season.js');
+ const {SEASON_ROOTS}=await import('../src/core.js');
+ const {beamHit}=await import('../src/beam-hit.js');
+ const parent=new T.Group(),grove=fifthSeason(parent,new T.MeshStandardMaterial());
+ const meshes=[];
+ parent.traverse(m=>{if(m.isMesh)meshes.push(m)});
+ const eye=new T.Vector3(37.5,1.65,60.2);
+ const ray=new T.Raycaster(eye,new T.Vector3().copy(SEASON_ROOTS[3]).sub(eye).normalize(),0,13);
+ function aim(mask){
+  grove.update(1,{chapter:6,heartwoodGrown:true,rootMask:mask});
+  parent.updateMatrixWorld(true);
+  return beamHit(ray,meshes)?.object.userData.targetId;
+ }
+ assert.equal(aim(3),'season-root-2');
+ assert.equal(aim(7),'season-root-3');
+ assert.equal(aim(15),undefined);
+ assert.equal(aim(3),'season-root-2');
+ const wall=new T.Mesh(new T.BoxGeometry(1,2,2),new T.MeshBasicMaterial());
+ wall.position.set(39,1.5,60.2);wall.updateMatrixWorld();meshes.push(wall);
+ assert.equal(aim(7),undefined);
+ assert.equal(beamHit(ray,meshes).object,wall);
+});
+test('Distance changes retain per-tree leaf state and never trim a nearby tree', async()=>{
+ const T=await import('three');
+ const {groveDetail}=await import('../src/grove-detail.js');
+ const system=groveDetail();
+ const geo=new T.BufferGeometry();
+ geo.userData.crownGrid='blade';
+ geo.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(90),3));
+ geo.setAttribute('leafFullness',new T.InstancedBufferAttribute(new Float32Array([.9,.4]),1));
+ geo.setIndex(Array.from({length:72},(_,i)=>i%30));
+ const a=new T.InstancedMesh(geo,new T.MeshBasicMaterial(),2);
+ const b=new T.InstancedMesh(geo,a.material,1);
+ system.register(a,[{x:0,z:0},{x:80,z:0}]);
+ system.register(b,[{x:50,z:50}]);
+ const at=x=>system.update({x,z:0});
+ at(1);
+ assert.equal(a.geometry.drawRange.count,72);
+ assert.equal(b.geometry.drawRange.count,48);
+ assert.equal(b.geometry.index,a.geometry.index);
+ assert.equal(a.geometry.attributes.leafFullness,geo.attributes.leafFullness);
+ const index=a.geometry.index.array;
+ assert.deepEqual(index.slice(0,72),geo.index.array);
+ for(let i=72;i<120;i++)assert.equal(Math.floor(index[i]/15),Math.floor((i-72)/24));
+ at(37);assert.equal(a.geometry.drawRange.start,72);
+ at(25);assert.equal(a.geometry.drawRange.start,72);
+ at(20);assert.equal(a.geometry.drawRange.start,0);
+ at(25);assert.equal(a.geometry.drawRange.start,0);
+ at(78);assert.equal(a.geometry.drawRange.start,0);
+});
+test('Fir sprays keep the central spine and UV edges',async()=>{
+ const T=await import('three');
+ const {crownIndex}=await import('../src/grove-detail.js');
+ const g=new T.BufferGeometry();
+ g.userData.crownGrid='shoot';
+ g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(27),3));
+ g.setIndex(new Array(24).fill(0));
+ const {index,first,coarse}=crownIndex(g);
+ assert.equal(coarse,12);
+ assert.deepEqual([...new Set(index.array.slice(first))].sort(),[0,1,2,6,7,8]);
+});

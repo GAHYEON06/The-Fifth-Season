@@ -140,5 +140,7 @@ export function growFir(source, seed, distant=false){
   if(data.anchors)g.setAttribute('leafAnchor',new THREE.Float32BufferAttribute(data.anchors,3));
   g.setIndex(data.indices);g.computeVertexNormals();g.computeBoundingSphere();return g;
  };
- return {wood:geometry(wood),needles:geometry(needles)};
+ const foliage=geometry(needles);
+ foliage.userData.crownGrid='shoot';
+ return {wood:geometry(wood),needles:foliage};
 }

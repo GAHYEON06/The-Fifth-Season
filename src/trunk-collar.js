@@ -53,6 +53,9 @@ export function roundTrunkCollar(g){
   p[i]+=spread*dx/r;p[i+2]+=spread*dz/r;
  }
  const rounded=new THREE.BufferGeometry();
+ // The original scan addresses the first vertices. Keep the new flared
+ // profile at every distance, but only tessellate the bark up close.
+ rounded.userData.distantIndices=Array.from(source);
  for(const [name,attr] of attributes)rounded.setAttribute(name,new THREE.Float32BufferAttribute(values[name],attr.itemSize));
  rounded.setIndex(indices);rounded.normalizeNormals();rounded.computeBoundingBox();return rounded;
 }

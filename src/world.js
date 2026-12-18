@@ -16,6 +16,7 @@ import {DRINKING_HOLLOW_SITE,FLOODED_THRESHOLD_DEPTH,createRuinWaterFootprints} 
 import {overlapsChapterTrail} from './trail-foliage.js';
 import {foliageEntersRiver} from './shore-foliage.js';
 import {broadleafForks} from './broadleaf-forks.js';
+import {groveDetail} from './grove-detail.js';
 import {firShootMaterial,growFir} from './fir-shoots.js';
 import {makeRootFlare} from './root-flare.js';
 import {makeForestRootContacts} from './forest-root-contacts.js';
@@ -126,6 +127,7 @@ export async function createWorld(scene,stage=async()=>{}){
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.setAttribute('leafAnchor',new THREE.Float32BufferAttribute(anchors,3));
+  geometry.userData.crownGrid='blade';
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
  const distantBroadleaf=new WeakMap();
@@ -208,7 +210,13 @@ export async function createWorld(scene,stage=async()=>{}){
  patchCryptOpening(ground.material,CRYPT.room,crypt.openingUniform);patchCryptOpening(pathMat,CRYPT.room,crypt.openingUniform);
  const paving=ruins.group.getObjectByName('Courtyard paving');if(paving){patchCryptOpening(paving.material,CRYPT.room,crypt.openingUniform);paving.castShadow=true;const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});patchCryptOpening(depth,CRYPT.room,crypt.openingUniform);paving.customDepthMaterial=depth;}
 
- const seasonal=[];
+ const seasonal=[],crownsByDistance=groveDetail();
+ ruins.group.traverse(mesh=>{
+  if(!mesh.isInstancedMesh||!mesh.geometry.userData.distantIndices)return;
+  const sites=[],m=mesh.instanceMatrix.array;
+  for(let i=0;i<mesh.count;i++)sites.push({x:m[i*16+12],z:m[i*16+14],s:1.2});
+  crownsByDistance.register(mesh,sites);
+ });
  function anchorSeasonalLeaves(mesh){
   if(!mesh.geometry.hasAttribute("leafAnchor"))return;
   const coverage={value:1};
@@ -266,7 +274,9 @@ export async function createWorld(scene,stage=async()=>{}){
    if(positions.length<8||cost*positions.length<45000){
     groveInstance(p,positions,kind);continue;
    }
-   const cells=new Map(),size=cost>4000?17:24;
+   // Small batches of leaf fans used more CPU to submit than they
+   // saved in vertex work. Keep fine cells for the high-poly path trees.
+   const cells=new Map(),size=cost>4000?19:cost>700?29:40;
    for(const site of positions){
     const id=Math.floor(site.x/size)+','+Math.floor(site.z/size);
     if(!cells.has(id))cells.set(id,[]);
@@ -277,6 +287,7 @@ export async function createWorld(scene,stage=async()=>{}){
  }
  function groveInstance(p,positions,kind){const mesh=new THREE.InstancedMesh(p.geometry,p.material.clone(),positions.length);anchorSeasonalLeaves(mesh);if(mesh.material.name.endsWith("_wood"))barkDetail(mesh.material);if(kind)mesh.userData.targetId='flora';mesh.material.roughness=1;mesh.receiveShadow=true;const leafy=/leav|twig/i.test(p.material.name);mesh.castShadow=kind==='tree';if(leafy){mesh.material.emissive=new THREE.Color(0x485940);mesh.material.emissiveIntensity=.15;}positions.forEach((v,i)=>{dummy.position.set(v.x,v.y||0,v.z);dummy.rotation.set(0,v.angle||0,0);dummy.scale.set((v.s||1)*(v.sx||1),(v.s||1)*(v.sy||1),(v.s||1)*(v.sz||1));dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new THREE.Color(0xffffff));});mesh.instanceMatrix.needsUpdate=true;
  // Root transforms are fixed. Include wind and leaf expansion beyond the rest pose.
+ crownsByDistance.register(mesh,positions);
  mesh.computeBoundingSphere();
  mesh.boundingSphere.radius+=2.5;
  mesh.updateMatrix();mesh.matrixAutoUpdate=false;
@@ -827,7 +838,12 @@ export async function createWorld(scene,stage=async()=>{}){
   if(child!==crypt.group && child!==sun.target && !child.isLight)outdoors.add(child);
  }
  group.add(outdoors);
- const updateSurfaceDetail=surfaceDetail(outdoors,ruinLocalPoint(CRYPT.room,3.4,-.925));
+ const surfaceRanges=surfaceDetail(outdoors,ruinLocalPoint(CRYPT.room,3.4,-.925));
+ function updateSurfaceDetail(eye){
+  if(!outdoors.visible)return;
+  crownsByDistance.update(eye);
+  surfaceRanges(eye);
+ }
  let inVault=false;
  function update(dt,core){
   // Keep the canopy visible through the stair opening. The vaulted chamber
@@ -854,11 +870,20 @@ export async function createWorld(scene,stage=async()=>{}){
   // in the bound, and leave a hysteresis band for moving chapter light.
   if(!hidden && scene.fog?.isFogExp2){
    const {x,z}=core.state.position;
-   const reach=Math.max(48,2.12/Math.max(.001,scene.fog.density));
+   const reach=Math.max(48,1.82/Math.max(.001,scene.fog.density));
+   // On the ascent only the sky and objects whose tops clear the rim
+   // can be seen. Use each herb patch's height, not its horizontal spread,
+   // when projecting it back through the hatch.
+   const hatch=core.state.inCrypt?ruinLocalPoint(CRYPT.room,3.4,-.925):null;
+   const depth=hatch?-(getPlayerElevation(core.state,core.state.position)+1.9):0;
+   const rim=depth>.15?Math.hypot(x-hatch.x,z-hatch.z)+3.3:Infinity;
    for(const {mesh} of seasonal){
     const b=mesh.boundingSphere;
     const dx=x-b.center.x,dz=z-b.center.z;
-    const limit=reach+b.radius+(mesh.visible?5:0);
+    const herb=mesh.material.userData.plantForm==='herb';
+    const sprays=mesh.material.name==='storybook_leaves'||mesh.material.name==='Pine needle sprays';
+    const cutoff=herb?Math.min(31,rim*(1+3.5/Math.max(.15,depth))):sprays?Math.min(reach,65):reach;
+    const limit=cutoff+b.radius+(mesh.visible?5:0);
     mesh.visible=dx*dx+dz*dz<=limit*limit;
    }
   }

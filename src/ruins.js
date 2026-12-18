@@ -65,6 +65,16 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
    mean.normalize();
    for(const i of ids)normals.setXYZ(i,mean.x,mean.y,mean.z);
   }
+  // Keep both bevel rims and all UV seams. At a distance skip the two
+  // inner cuts across each flat face, using the same worn edge vertices.
+  const knotsFar=[0,1,4,5],coarse=[];
+  for(let face=0;face<6;face++)for(let j=0;j<3;j++)for(let i=0;i<3;i++){
+   const a=face*36+knotsFar[j]*6+knotsFar[i];
+   const b=a+(knotsFar[j+1]-knotsFar[j])*6;
+   const width=knotsFar[i+1]-knotsFar[i];
+   coarse.push(a,b,a+width,b,b+width,a+width);
+  }
+  shape.userData.distantIndices=coarse;
   return shape;
  }
  const blockGeo=hewnAshlar(false);

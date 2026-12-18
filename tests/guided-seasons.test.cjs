@@ -5,6 +5,22 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');const path=require('node:path');
 const api=import(pathToFileURL(path.join(__dirname,'../src/core.js')).href);
 const at=(g,p)=>{g.state.position={x:p.x,z:p.z};g.state.safe={...g.state.position};};
+test('the guide clears the rear corner on the way to the frost courtyard at slow and fast frame rates',async()=>{
+ const {GameCore}=await api;
+ for(const stride of [.055,.111,.222]){
+  const g=new GameCore(),s=g.state;
+  Object.assign(s,{chapter:4,cryptOpen:true});
+  at(g,{x:71.8,z:75.1});
+  for(let n=0;n<320;n++){
+   const h=g.guidance();
+   if(h.stage==='door')break;
+   const p=s.position,k=Math.min(1,stride/h.distance);
+   const step=g.tryMove(p.x+(h.target.x-p.x)*k,p.z+(h.target.z-p.z)*k);
+   assert.notEqual(step.type,'blocked',step.wall);
+  }
+  assert.equal(g.guidance().stage,'door');
+ }
+});
 test('all five courtyards guide a real entrance, its open doorway, then the actual letter',async()=>{
  const m=await api;
  for(let chapter=1;chapter<=5;chapter++){

@@ -39,6 +39,9 @@ export function visibleMechanism(game,from,node,room){
 // A short diagonal can clip a divider between samples. Clip the segment
 // against the same oriented footprint and walking radius used by movement.
 function clipsDivider(a,b,w){
+ const pad=w.halfWidth+w.halfDepth+.4;
+ if(Math.min(a.x,b.x)>w.x+pad||Math.max(a.x,b.x)<w.x-pad||
+    Math.min(a.z,b.z)>w.z+pad||Math.max(a.z,b.z)<w.z-pad)return false;
  const x=(a.x-w.x)*w.dz-(a.z-w.z)*w.dx,z=(a.x-w.x)*w.dx+(a.z-w.z)*w.dz;
  const u=(b.x-a.x)*w.dz-(b.z-a.z)*w.dx,v=(b.x-a.x)*w.dx+(b.z-a.z)*w.dz;
  let start=0,end=1;
@@ -50,18 +53,22 @@ function clipsDivider(a,b,w){
  }
  return true;
 }
-let dividers;
 export function trailDetour(game,from,to){
  const s=game.state,key=[s.chapter,to.x,to.z,s.cryptOpen,s.cryptWaterRestored,s.chapterMechanics.frostCrossed,game.getCompletion()].join('/');
  const past=routes.get(game);
- if(past?.key===key&&distance(past.from,from)<.45&&(!past.next||distance(from,past.next)>.36))return past.next;
- dividers??=RUIN_WALLS.filter(w=>w.interior||w.rail);
+ // A small lateral move can put the previous shortcut behind a jamb.
+ // Recheck the full segment, including exterior corners, before reuse.
+ function hitsWall(a,b){
+  return RUIN_WALLS.some(w=>clipsDivider(a,b,w)&&game.isRuinWallBlocking(w));
+ }
+ if(past?.key===key&&distance(past.from,from)<.45&&(!past.next||distance(from,past.next)>.36)&&
+   (distance(past.from,from)<1e-6||!hitsWall(from,past.next||to)))return past.next;
  function clear(a,b){
-  if(dividers.some(w=>clipsDivider(a,b,w)))return false;
+  if(hitsWall(a,b))return false;
   const n=Math.ceil(distance(a,b)/.28);
   for(let i=1;i<=n;i++){
    const t=i/n,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};
-   if(ruinWallAt(p,w=>game.isRuinWallBlocking(w))||isWater(p.x,p.z)&&!game.isFrozenAt(p)||s.cryptOpen&&isCryptStairs(p))return false;
+   if(isWater(p.x,p.z)&&!game.isFrozenAt(p)||s.cryptOpen&&isCryptStairs(p))return false;
    const o=obstacleAt(p);if(o&&!game.isObstacleOpen(o.id))return false;
   }
   return true;

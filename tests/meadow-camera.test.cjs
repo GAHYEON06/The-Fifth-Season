@@ -9,6 +9,12 @@ test('meadow camera follows opening petals before pulling back, reduced motion s
   for(let i=0;i<570;i++){
    const t=i/60;
    meadowShot(camera,tree,t,quiet,()=>0);
+   if(!quiet){
+    for(const angle of [-.725,-.135]){
+     const d=Math.hypot(camera.position.x-tree.x-3.25*Math.sin(angle),camera.position.z-tree.z-3.25*Math.cos(angle));
+     assert.ok(d>.86,'camera needs clearance from the two central root shoots');
+    }
+   }
    if(pos){
     assert.ok(pos.distanceTo(camera.position)<(quiet?1e-7:.088));
     assert.ok(look().angleTo(dir)<(quiet?1e-6:.04));

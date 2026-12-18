@@ -63,11 +63,16 @@ export function renewal(parent,ground,seasonal){
   }
  }
  const scale=new T.Vector3();
- return {answer(){reply=0},update(dt,s){
+ function prepare(){
+  if(layers.length)return;
+  plant(false);plant(true);
+  for(const l of layers)l.mesh.visible=false;
+ }
+ return {prepare,answer(){reply=0},update(dt,s){
   if(!s.heartwoodGrown||s.chapter!==6){
    age=0;reply=-1;for(const l of layers)l.mesh.visible=false;return;
   }
-  if(!layers.length){plant(false);plant(true)}
+  prepare();
   for(const l of layers)l.mesh.visible=!l.wood||reply>=0;
   if(age<8||reply>=0&&reply<8){
    age+=dt;if(reply>=0)reply+=dt;draw();

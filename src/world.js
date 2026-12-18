@@ -567,7 +567,22 @@ export async function createWorld(scene,stage=async()=>{}){
  budPick.position.y=.72;budPick.userData.targetId=FINAL_TREE.id;heartBud.add(budPick);group.add(heartBud);
  seedTargets.push(budPick);
  // The ending leaves the actual held artist lantern in the tree's root cradle.
- const lanternRest=new THREE.Mesh(new THREE.BoxGeometry(.54,.065,.42),limbBark.clone());lanternRest.name='Keeper lantern rest in the Heartwood';lanternRest.position.set(.72,.58,-1.08);lanternRest.rotation.y=.18;lanternRest.receiveShadow=true;grownTree.add(lanternRest);
+ // A cut bough supports the lamp on the side facing the meadow.
+ const lanternRest=new THREE.Group();
+ lanternRest.name='Keeper lantern rest in the Heartwood';
+ lanternRest.position.set(-.72,0,1.08);
+ lanternRest.rotation.y=Math.atan2(-.72,1.08);
+ grownTree.add(lanternRest);
+ const timber=limbBark.clone();
+ const brass=new THREE.MeshStandardMaterial({color:0x936531,roughness:.52,metalness:.66});
+ const perch=(geo,mat,y,z=0)=>{
+  const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=mesh.castShadow=true;
+  mesh.position.set(0,y,z);lanternRest.add(mesh);return mesh;
+ };
+ perch(new THREE.CylinderGeometry(.257,.235,.104,24),timber,.563);
+ perch(new THREE.CylinderGeometry(.26,.257,.018,24),brass,.584);
+ perch(new THREE.CylinderGeometry(.145,.212,.62,16),timber,.327,-.206).rotation.x=.68;
+ perch(new THREE.CylinderGeometry(.12,.153,.013,24),brass,.609);
  const leftLantern=lantern.clone(true);
  // Ground frost on the lantern left at the tree belongs to the scenery.
  // Keep the traveller's hand-held brass independent of the seasonal shader.
@@ -602,28 +617,32 @@ export async function createWorld(scene,stage=async()=>{}){
   for(const entry of heartwoodLeaves){entry.mesh.material.color.lerp(color,alpha);const coverage=[.88,1,.55,.025][season];entry.coverage=first?coverage:THREE.MathUtils.lerp(entry.coverage??coverage,coverage,alpha);if(entry.fullness)entry.fullness.value=entry.coverage;}
   if(previous!==heartwoodGrowth)shadowUntil=elapsed+1.0;
  }
- const tutorialStones=TUTORIAL_STONES.map((p,i)=>{const variant=rockVariants[i%rockVariants.length],material=variant.material.clone();material.roughness=.93;material.emissive.setHex(0x684a22);material.emissiveIntensity=0;const stoneMesh=add(variant.geometry,material,p.x,-.13,p.z,1,1,1);stoneMesh.scale.setScalar(.95+i*.06);stoneMesh.rotation.y=i*1.83;// Seat the mark on the actual rock instead of hovering at a fixed height.
- const ring=new THREE.RingGeometry(.089,.109,32).rotateX(-Math.PI/2);
- const mark=ring.attributes.position;
- const down=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0),0,5);
- stoneMesh.updateWorldMatrix(true,false);
- for(let k=0;k<mark.count;k++){
-  down.ray.origin.set(p.x+mark.getX(k),3,p.z+mark.getZ(k));
-  const hit=down.intersectObject(stoneMesh,false)[0];
-  if(!hit){ring.setDrawRange(0,0);break;}
-  mark.setY(k,hit.point.y+.005);
- }
- const rune=new THREE.Mesh(ring,new THREE.MeshBasicMaterial({color:0xe2c488,transparent:true,depthWrite:false,opacity:0,polygonOffset:true,polygonOffsetFactor:-1}));
- rune.position.set(p.x,0,p.z);group.add(rune);stoneMesh.userData.rune=rune;return stoneMesh;});
-
- // Seat the three rivets on the actual irregular side facing the player.
- const marker=tutorialStones[0];
- const riverRepair=createKeeperRepair({radius:.29,width:.15});
- riverRepair.position.set(marker.position.x,.21,marker.position.z);
- const markerSurface=marker.geometry.clone().scale(marker.scale.x,marker.scale.y,marker.scale.z);
- fitKeeperRepair(riverRepair,[markerSurface],.29,riverRepair.position.y-marker.position.y,-.33);
- markerSurface.dispose();
- group.add(riverRepair);
+ // The keeper's copper strip is on the first lectern. The bank markers
+ // are natural river stones, with lichen in the sheltered, damp pockets.
+ const tutorialStones=TUTORIAL_STONES.map((p,i)=>{
+  const variant=rockVariants[i%rockVariants.length],material=variant.material.clone();
+  material.roughness=.95;
+  material.color.multiply(new THREE.Color(0xb9c6b0));
+  material.emissive.setHex(0x795720);material.emissiveIntensity=0;
+  material.customProgramCacheKey=()=> 'bank-lichen-1';
+  material.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    vec3 q=seasonPosition;
+    float grain=texture2D(canopyLight,q.xz*.63+q.y*vec2(.32,.44)).r;
+    float detail=texture2D(canopyLight,q.xy*2.3+q.z*.96).r;
+    float sheltered=1.-smoothstep(.05,.52,q.y+.12*(grain-.5));
+    float cover=smoothstep(.48,.81,.38*grain+.25*detail+.40*sheltered);
+    float lum=dot(diffuseColor.rgb,vec3(.21,.72,.07));
+    vec3 moss=mix(vec3(.30,.51,.14),vec3(.59,.75,.28),detail)*(.052+lum);
+    diffuseColor.rgb=mix(diffuseColor.rgb,moss,cover*.88);
+   `);
+  };
+  const stone=add(variant.geometry,material,p.x,-.13,p.z,1,1,1);
+  stone.scale.setScalar(.95+i*.06);stone.rotation.y=i*1.83;
+  stone.name='Lichen crossing stone '+(i+1);
+  return stone;
+ });
 
  const puzzleMeshes=new Map(),puzzleData=[];
  // Unlit letter-stones are physical landmarks, never floating answer markers.
@@ -714,7 +733,20 @@ export async function createWorld(scene,stage=async()=>{}){
  const pick=new THREE.InstancedMesh(pickGeometry,new THREE.MeshBasicMaterial({visible:false}),pickPositions.length);
  pickPositions.forEach((p,i)=>{dummy.position.set(p.x,6*p.s,p.z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(p.s);dummy.updateMatrix();pick.setMatrixAt(i,dummy.matrix);});pick.userData.targetId='flora';group.add(pick);floraMeshes.push(pick);
 
- const guide=new THREE.Group();const guideOrbs=[],sparkShape=new THREE.OctahedronGeometry(.034),sparkLight=new THREE.MeshBasicMaterial({color:0xffda84});for(let i=0;i<6;i++){const o=new THREE.Mesh(sparkShape,sparkLight);o.scale.set(.68,1.5,.68);guide.add(o);guideOrbs.push(o);}group.add(guide);guide.visible=false;let guideTarget=null;
+ const guide=new THREE.Group(),guideOrbs=[];
+ const glowPixels=new Uint8Array(32*32*4);
+ for(let j=0;j<1024;j++){
+  const d=Math.hypot(j%32-15.5,Math.floor(j/32)-15.5)/15.5;
+  glowPixels.set([255,215+40*Math.exp(-d*d*29),101+129*Math.exp(-d*d*33),
+   255*Math.min(1,1.14*Math.exp(-d*d*50)+.36*Math.exp(-d*d*5))],4*j);
+ }
+ const glowMap=new THREE.DataTexture(glowPixels,32,32);glowMap.magFilter=glowMap.minFilter=THREE.LinearFilter;glowMap.needsUpdate=true;
+ const sparkLight=new THREE.SpriteMaterial({map:glowMap,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false});
+ for(let i=0;i<6;i++){
+  const mote=new THREE.Sprite(sparkLight);mote.scale.setScalar(.195);
+  guide.add(mote);guideOrbs.push(mote);
+ }
+ group.add(guide);guide.visible=false;let guideTarget=null;
  const guidePebble=rockVariants[0],guideMaterial=guidePebble.material.clone();guideMaterial.emissive.setHex(0x916b28);guideMaterial.emissiveIntensity=.28;const guideStones=new THREE.InstancedMesh(guidePebble.geometry,guideMaterial,14);guideStones.receiveShadow=true;guideStones.visible=false;guideStones.frustumCulled=false;group.add(guideStones);
  const particlesGeo=new THREE.BufferGeometry(),particlePos=[];for(let i=0;i<110;i++)particlePos.push(-20+rng()*135,1+rng()*13,-45+rng()*190);particlesGeo.setAttribute('position',new THREE.Float32BufferAttribute(particlePos,3));const particles=new THREE.Points(particlesGeo,new THREE.PointsMaterial({color:0xffefbe,size:.06,transparent:true,opacity:.65}));group.add(particles);
  function applySeason(point){
@@ -816,7 +848,7 @@ export async function createWorld(scene,stage=async()=>{}){
     mesh.visible=dx*dx+dz*dz<=limit*limit;
    }
   }
-  naturalize(dt,core.state,seasonField);climate(dt,core.state);autumn.update(dt,core.state);refreshMeadow(core.state);daylight.visible=!core.state.inCrypt;followSunlight(core.state.position);verge.update(dt);chapterLandmarks.update(dt,core);plantedMemory.setMode(core.state.keeperMemory==='planted'?'settled':'claimed');if(seasonField.update(dt,core.state.surfaceSeasons||[]))shadowUntil=elapsed+.25;advanceVegetation(dt);updateHeartwood(dt,core.state);bellGarden.update(dt,core);crypt.update(core,dt);dressing.update(dt,core.state);ruins.update?.(core,dt);elapsed+=dt;if(core.state.chapter!==lastShadowChapter){lastShadowChapter=core.state.chapter;shadowUntil=elapsed+1.5;}if(elapsed<shadowUntil&&elapsed-lastShadowPulse>.16){pendingShadow=true;lastShadowPulse=elapsed;}stream.update(dt,core.state.ice);const state=core?.state||core||{};tutorialStones.forEach((o,i)=>{const active=state.chapter===0&&state.tutorialStep===i;o.material.emissive.setHex(0x684a22);o.material.emissiveIntensity=active?.18:0;o.userData.rune.visible=active;o.userData.rune.material.opacity=active?.72:0;});for(const p of puzzleData){const open=core?.isObstacleOpen?.(p.node.id)||false;p.openness=THREE.MathUtils.lerp(p.openness,open?1:0,1-Math.exp(-dt*6));const t=p.node.kind==='flooded-path'?core.thresholdProgress(p.node.id):p.openness;
+  naturalize(dt,core.state,seasonField);climate(dt,core.state);autumn.update(dt,core.state);refreshMeadow(core.state);daylight.visible=!core.state.inCrypt;followSunlight(core.state.position);verge.update(dt);chapterLandmarks.update(dt,core);plantedMemory.setMode(core.state.keeperMemory==='planted'?'settled':'claimed');if(seasonField.update(dt,core.state.surfaceSeasons||[]))shadowUntil=elapsed+.25;advanceVegetation(dt);updateHeartwood(dt,core.state);bellGarden.update(dt,core);crypt.update(core,dt);dressing.update(dt,core.state);ruins.update?.(core,dt);elapsed+=dt;if(core.state.chapter!==lastShadowChapter){lastShadowChapter=core.state.chapter;shadowUntil=elapsed+1.5;}if(elapsed<shadowUntil&&elapsed-lastShadowPulse>.16){pendingShadow=true;lastShadowPulse=elapsed;}stream.update(dt,core.state.ice);const state=core?.state||core||{};tutorialStones.forEach((o,i)=>{const active=state.chapter===0&&state.tutorialStep===i;o.material.emissiveIntensity=active?.22+.068*Math.sin(elapsed*2.2):0;});for(const p of puzzleData){const open=core?.isObstacleOpen?.(p.node.id)||false;p.openness=THREE.MathUtils.lerp(p.openness,open?1:0,1-Math.exp(-dt*6));const t=p.node.kind==='flooded-path'?core.thresholdProgress(p.node.id):p.openness;
    const season=state.nodeSeasons?.[p.node.id]??0;
    if(p.organic){p.root.userData.transition=p.organic.update(season,open,dt,state.sequence?.[p.node.id]||0);}
    else if(p.drift)p.sill.userData.setWetness(p.drift.update(season,open,dt),t);
@@ -825,7 +857,7 @@ export async function createWorld(scene,stage=async()=>{}){
 
    p.root.userData.open=open;
   }
-  if(guide.visible&&guideTarget){const p=state.position||{x:7.8,z:28},dx=guideTarget.x-p.x,dz=(guideTarget.z??guideTarget.y)-p.z,len=Math.hypot(dx,dz);guideOrbs.forEach((o,i)=>{const a=elapsed*.24+i*2.4;o.rotation.y=a;o.position.set(Math.cos(a)*(.26+i*.035),.68+i*.075+Math.sin(elapsed+i)*.08,Math.sin(a)*.36);});let markerCount=0;for(let i=0;i<14;i++){const d=1.3+i*1.5;if(d>len-.45)break;const x=p.x+dx/(len||1)*d,z=p.z+dz/(len||1)*d;if(isWater(x,z))continue;dummy.position.set(x,.045+getPlayerElevation(state,{x,z}),z);dummy.rotation.set(0,i,0);dummy.scale.set(.25,.18,.22);dummy.updateMatrix();guideStones.setMatrixAt(markerCount++,dummy.matrix);}guideStones.count=markerCount;guideStones.instanceMatrix.needsUpdate=true;}particles.rotation.y=Math.sin(elapsed*.035)*.025;
+  if(guide.visible&&guideTarget){const p=state.position||{x:7.8,z:28},dx=guideTarget.x-p.x,dz=(guideTarget.z??guideTarget.y)-p.z,len=Math.hypot(dx,dz);guideOrbs.forEach((o,i)=>{const a=elapsed*.24+i*2.4;o.scale.setScalar(.17+.046*Math.sin(elapsed*2.1+i*1.7));o.position.set(Math.cos(a)*(.21+i*.036),.67+i*.064+Math.sin(elapsed+i)*.075,Math.sin(a)*.32);});let markerCount=0;for(let i=0;i<14;i++){const d=1.3+i*1.5;if(d>len-(state.chapter===0?1.12:.45))break;const x=p.x+dx/(len||1)*d,z=p.z+dz/(len||1)*d;if(isWater(x,z))continue;dummy.position.set(x,.045+getPlayerElevation(state,{x,z}),z);dummy.rotation.set(0,i,0);dummy.scale.set(.25,.18,.22);dummy.updateMatrix();guideStones.setMatrixAt(markerCount++,dummy.matrix);}guideStones.count=markerCount;guideStones.instanceMatrix.needsUpdate=true;}particles.rotation.y=Math.sin(elapsed*.035)*.025;
  }
  function setGuide(target,visible=true){guideTarget=target;guide.visible=!!target&&visible;guideStones.visible=guide.visible;if(target)guide.position.set(target.x,target.groundY??0,target.z??target.y);}
  function dispose(){woodgrain.map.dispose();woodgrain.bumpMap.dispose();stream.dispose();seasonField.dispose();scene.remove(group);group.traverse(o=>{o.geometry?.dispose();o.customDepthMaterial?.dispose();if(o.material){for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});for(const detail of [...thresholdMaps,...sillSnowMaps])detail.dispose();groundTexture.dispose();groundNormal.dispose();groundRoughness.dispose();leafTexture.dispose();contactTexture.dispose();}
@@ -839,9 +871,11 @@ export async function createWorld(scene,stage=async()=>{}){
    !treeClearance(x,z,.64,.64,-.12,.64)&&!NODES.some(n=>Math.hypot(x-n.x,z-n.z)<2.5),relief,instance);
  await stage('Preparing the four seasons…');
  const seasonField=createSeasonSurfaceField();seasonField.attach(group);verge.bindWind();
+ // Keep the flower shaders in the initial compile, outside the first root cast.
+ regrowth.prepare();
  const surfaceTargets=[];group.traverse(o=>{if(!o.isMesh||!o.visible)return;const materials=Array.isArray(o.material)?o.material:[o.material];if(materials.some(m=>m&&m.visible!==false))surfaceTargets.push(o);});
  const countRendered=items=>items.reduce((count,p)=>count+Number(!rejectedShorePlants.has(p)),0);
- const forestStats=Object.freeze({treeSites:planted.length,shoreRocks:shoreRocks.length,keeperRepairs:4,keeperRivets:12,heartwoodGrowthVisual:true,localEvergreenSilhouette:true,heartwoodTrunk:true,heartwoodButtressRoots:8,heartwoodForks:2,heartwoodX:heartwoodCenter.x,heartwoodZ:heartwoodCenter.z,heartwoodRepairHeight:1.65,shortcutCleared:true,shortcutRouteSamples:shortcutRibbon.length,shortcutClearRadius:5.5,shoreTreeCandidates:trees.length+firs.length+trunks.length+farTrees.length+farFirs.length+saplings.length,originalTreeInstances:countRendered(trees)+countRendered(firs)+countRendered(trunks),addedBackgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundBroadleaf:countRendered(farTrees),backgroundFirs:countRendered(farFirs),backgroundLayers:4,backgroundBands:Object.freeze(['north z112..204','south z-85..-38','west x-62..-13','east x88..153']),mediumSaplings:countRendered(saplings),ecologicalGrassPatches:true,bentNarrowGrass:true,paintedLeafGeometry:true,scannedAlphaLeafCardsRemoved:true,canopyLeafFans:countRendered(crowns),understoreyClusters:countRendered(shrubs),scannedTutorialRocks:true,tutorialScannedRocks:true,tutorialRockCount:tutorialStones.length,shoreScannedRocks:rockPositions.length,sourceScannedAssets:Object.freeze(['tree_small_02','fir_sapling','rock_moss_set_01','Lantern_01']),geometryLayout:'Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added'});
+ const forestStats=Object.freeze({treeSites:planted.length,shoreRocks:shoreRocks.length,keeperRepairs:3,keeperRivets:12,heartwoodGrowthVisual:true,localEvergreenSilhouette:true,heartwoodTrunk:true,heartwoodButtressRoots:8,heartwoodForks:2,heartwoodX:heartwoodCenter.x,heartwoodZ:heartwoodCenter.z,heartwoodRepairHeight:1.65,shortcutCleared:true,shortcutRouteSamples:shortcutRibbon.length,shortcutClearRadius:5.5,shoreTreeCandidates:trees.length+firs.length+trunks.length+farTrees.length+farFirs.length+saplings.length,originalTreeInstances:countRendered(trees)+countRendered(firs)+countRendered(trunks),addedBackgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundBroadleaf:countRendered(farTrees),backgroundFirs:countRendered(farFirs),backgroundLayers:4,backgroundBands:Object.freeze(['north z112..204','south z-85..-38','west x-62..-13','east x88..153']),mediumSaplings:countRendered(saplings),ecologicalGrassPatches:true,bentNarrowGrass:true,paintedLeafGeometry:true,scannedAlphaLeafCardsRemoved:true,canopyLeafFans:countRendered(crowns),understoreyClusters:countRendered(shrubs),scannedTutorialRocks:true,tutorialScannedRocks:true,tutorialRockCount:tutorialStones.length,shoreScannedRocks:rockPositions.length,sourceScannedAssets:Object.freeze(['tree_small_02','fir_sapling','rock_moss_set_01','Lantern_01']),geometryLayout:'Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added'});
  return {warmReflection:crypt.warmReflection,wakeForest:regrowth.answer,cryptGateBlocked:crypt.gateBlocked,rootTargets:fifth.targets,drinkingHollowPresentation:drinkingStone.status,memoryPresentation:()=>({garden:bellGarden.memoryPresentation(),tree:plantedMemory.status()}),chapterLandmarkStats:chapterLandmarks.stats,chapterLandmarkPresentation:chapterLandmarks.presentation,leftLanternPresentation:()=>({visible:leftLantern.visible,x:FINAL_TREE.x-.72,y:.855,z:FINAL_TREE.z+1.08}),heartwoodPayoff:chapterLandmarks.heartwoodPayoff,riverCrossingStats:crossingScenery.stats,seasonField,surfaceTargets,seasonColors:()=>seasonal.flatMap(b=>b.positions.map((p,i)=>{const c=new THREE.Color();b.mesh.getColorAt(i,c);return {x:p.x,z:p.z,color:c.getHex()};})).concat(dressing.colorSamples()),guideVisible:()=>guide.visible,artStats,canWalk,overlapsRuinWater,consumeShadowUpdate(){const value=pendingShadow;pendingShadow=false;return value;},canalTargets:ruins.canalTargets,canalProbe:ruins.canalProbe,finalTreeTargets,finalTreePresentation:()=>({grown:heartwoodGrowth>.99,growth:heartwoodGrowth,season:heartwoodSeason,x:heartwoodCenter.x,z:heartwoodCenter.z}),seasonProbe:(point)=>seasonal.flatMap(b=>b.positions.map((p,i)=>({x:p.x,z:p.z,season:p.localSeason??0,leaf:b.leaves,evergreen:b.evergreen}))).filter(p=>Math.hypot(p.x-point.x,p.z-point.z)<8),waterRestoration:ruins.waterRestoration,bellTargets:bellGarden.targets,bellStats:bellGarden.stats,bellPresentation:bellGarden.presentation,ruinStats:ruins.stats,cryptBeam:[...crypt.targets,...crypt.occluders],cryptTargets:crypt.targets,cryptStats:crypt.stats,cryptOpening:()=>crypt.openingUniform.value,occluderMeshes:[...(ruins.occluders||[]),...chapterLandmarks.occluders,...bellGarden.occluders,heartTrunk,...crypt.occluders,...(paving?[paving]:[])],waterMeshes,floraMeshes,puzzleMeshes,update,setGuide,lantern,groundHeight,applySeason,restoreSeasons,dispose,forestStats};
 }
 

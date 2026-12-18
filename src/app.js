@@ -1,6 +1,6 @@
 import {stableLights} from './stable-lights.js';
 let syncLights;
-import {beamHit} from './beam-hit.js';
+import {beamHit,prepareBeam} from './beam-hit.js';
 import {meadowShot} from './meadow-camera.js';
 import {RUIN_ROOMS} from './core.js';
 import {blocksGateway,nearFirstWalk} from './placement.js';
@@ -210,6 +210,7 @@ function startNew(){const previous=saved?GameCore.load(saved).state:core.state;c
 function continueGame(){if(!saved)return;if(!forestReady){beginSound();waitForForest(continueGame);return;}core=GameCore.load(saved);started=true;resetWorldState();play();if(core.state.completed)leaveLantern(getEndingStory(core.state));}
 function film(kind,story=null){if(kind==='ending')endingStory=story||getEndingStory(core.state);unlock();filmKind=kind;screen=kind;core.state.phase=kind;$('hud').classList.add('hidden');$('title').classList.add('hidden');$('film').classList.remove('hidden');const v=$('story-video');held.clear();v.src=kind==='opening'?'assets/opening.mp4?v=grove19':'assets/ending.mp4?v=grove19';v.muted=!settings.sound;v.playbackRate=1;v.onended=finishFilm;$('film-caption').textContent=kind==='opening'?'The first light':endingStory.caption;$('play-film').classList.add('hidden');v.play().catch(()=>$('play-film').classList.remove('hidden'));syncSound();}
 function leaveLantern(story){
+ world.setGuide(null,false);
  endingStory=story;canopyTime=0;knockAnswered=false;held.clear();unlock();screen='canopy';
  $('hud').classList.add('hidden');
 }
@@ -411,7 +412,10 @@ function tick(now){requestAnimationFrame(tick);const dt=Math.min(.06,(now-lastTi
  const lit=active&&core.state.lanternOn;
  // The lantern on the stone takes the handheld point light's slot.
  warmGlow.visible=screen!=='canopy';
- lampLight.intensity=lit?15:0;warmGlow.intensity=lit?.7:0;lampLight.color.setHex(0xffe3aa);lampTarget.position.copy(camera.position).add(camera.getWorldDirection(beamDirection).multiplyScalar(8));lampLight.position.copy(camera.position);}
+ // Meter the cone at close range so nearby masonry retains its surface detail.
+ const range=lit&&aim?camera.position.distanceTo(aim.point):5;
+ const power=2.3+12.7*THREE.MathUtils.smoothstep(range,.42,2.85);
+ lampLight.intensity=lit?THREE.MathUtils.damp(lampLight.intensity||power,power,16,dt):0;warmGlow.intensity=lit?.7:0;lampLight.color.setHex(0xffe3aa);lampTarget.position.copy(camera.position).add(camera.getWorldDirection(beamDirection).multiplyScalar(8));lampLight.position.copy(camera.position);}
  if(screen==='playing')refreshHud(now);syncSound();const fps=settings.quality==='high'?45:60;if((presentLantern||drawClock+.0006>=1/fps)&&(screen==='playing'||screen==='canopy')&&!modalType){drawClock=Math.min(1/fps,Math.max(0,drawClock-1/fps));syncLights(camera);renderer.render(scene,camera);presentLantern=false;}}
 function setQuality(){if(!renderer)return;renderer.shadowMap.enabled=settings.quality!=='low';renderer.shadowMap.needsUpdate=true;const scale=settings.quality==='low'?.65:settings.quality==='high'?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,1);const limit=settings.quality==='high'?Infinity:settings.quality==='low'?800*500:1280*800;renderer.setPixelRatio(Math.min(scale,Math.sqrt(limit/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
 function captureMouse(){if(screen!=='playing'||modalType)return;beginSound();try{$('game').requestPointerLock?.()?.catch?.(()=>toast('Hold and drag on the forest, or use arrow keys to look.'));}catch{toast('Hold and drag on the forest, or use arrow keys to look.');}}
@@ -443,9 +447,16 @@ async function warmForest(){
  updateCamera();world.lantern.visible=true;
  world.update(0,core);
  scene.updateMatrixWorld(true);
+ prepareBeam(world.surfaceTargets);
  // Compile against the same light pool that will be used for the first draw.
  syncLights(camera);
  await Promise.all([world.warmReflection(renderer,camera,scene),renderer.compileAsync(scene,camera)]);
+ // The first right turn exposes the whole opposite bank. Upload that view
+ // while the title/film still covers the canvas, before accepting movement.
+ const facing=camera.quaternion.clone();
+ camera.lookAt(riverX(28)+4,.45,28);
+ try{syncLights(camera);renderer.render(scene,camera);}
+ finally{camera.quaternion.copy(facing);camera.updateMatrixWorld();}
  await loadStage('Bringing the lantern to life…');
  syncLights(camera);renderer.render(scene,camera);
  await loadStage('Opening the path…');

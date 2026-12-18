@@ -6,7 +6,8 @@ export function meadowShot(camera,tree,time,quiet,ground){
  const {sin,cos}=Math,{smootherstep:ease,lerp}=MathUtils;
  const lift=quiet?0:ease(time,4.25,8.82);
  const lean=ease(time,0,1.35);
- const angle=-.63-.23*lift;
+ // Slip between Summer and Autumn until the lens has cleared their shoots.
+ const angle=-.43-.20*ease(time,1.35,2.85)-.23*lift;
  const ramp=t=>t<=0?0:t<1?t*t*.5:t-.5;
  const radial=1.62+(ramp(time-.735)-ramp(time-5.31))/.56;
  const focus=lerp(radial,0,lift);

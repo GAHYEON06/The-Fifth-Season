@@ -27,3 +27,24 @@ test('Nested lantern targets are tested once and respect layers',async()=>{
  beamHit(ray,[child,parent,child]);assert.equal(calls,1);
  child.layers.set(1);beamHit(ray,[parent]);assert.equal(calls,1);
 });
+test('large lantern targets keep exact triangle hits, partial ranges and edited vertices',async()=>{
+ const {beamHit,prepareBeam}=await import('../src/beam-hit.js');
+ for(const indexed of [true,false]){
+  const plane=new THREE.PlaneGeometry(18,16,84,64);
+  const g=indexed?plane:plane.toNonIndexed();
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+  m.position.set(.4,.3,-7);m.scale.set(1.1,.9,1);m.rotation.y=.23;m.updateMatrixWorld();
+  prepareBeam([m]);
+  for(const start of [0,3279]){
+   g.setDrawRange(start,23856);
+   for(let i=0;i<65;i++){
+    const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(Math.sin(i)*1.45,Math.cos(i*4),-1).normalize(),0,13);
+    const expected=ray.intersectObject(m)[0],result=beamHit(ray,[m]);
+    assert.equal(result?.faceIndex,expected?.faceIndex);
+    assert.equal(result?.distance,expected?.distance);
+    assert.deepEqual(g.drawRange,{start,count:23856});
+   }
+   g.translate(.47,.8,.23);
+  }
+ }
+});

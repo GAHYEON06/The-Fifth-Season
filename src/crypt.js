@@ -111,6 +111,14 @@ export function createCrypt({room,registerWaterMesh,stoneMaterial,barkMaterial}=
  // Continuous soffit under the paving, with a deep coffer above the landing.
  piece(shadowPieces,1.5,-.135,3.67,7.38,.24,4.67);
  piece(shadowPieces,.02,-.14,1.22,4.2,.29,.54);
+ // Return the paving over the arch. Hide the exposed edge of the dark
+ // ceiling backing without lowering the opening or the stair headroom.
+ for(let i=-3;i<=3;i++){
+  const key=i===0;
+  piece(stonePieces,3.4+i*.398,-.14,1.337+(key?-.024:.006*Math.cos(i*7)),
+   .392,key?.35:.297,.254,.006*Math.sin(i*13));
+ }
+ piece(stonePieces,3.4,-.024,1.24,2.82,.083,.195);
  piece(floorPieces,1.5,-3.231,3.5,7.32,.20,4.72);
  for(let row=0;row<6;row++)for(let col=0;col<8;col++){
   piece(floorPieces,-1.55+col*.875,-3.16+.004*Math.sin(row*13+col),1.78+row*.73,.868,.12,.723);
@@ -318,6 +326,13 @@ export function createCrypt({room,registerWaterMesh,stoneMaterial,barkMaterial}=
  valveLight.position.set(-.5,-2.03,4.25);group.add(valveLight);
  let filled=null;
  const openingUniform={value:0};let initialized=false;
+ // Keep the hatch visible from the surface, but omit the mechanisms and
+ // masonry buried below it when the traveller cannot see down the shaft.
+ const interior=new THREE.Group();
+ for(const child of [...group.children]){
+  if(!hatchPanels.some(panel=>child===panel.mesh))interior.add(child);
+ }
+ group.add(interior);
  function update(core,dt=0){if(stoneMaterial?.map&&stone.map!==stoneMaterial.map){for(const m of [stone,floorMaterial]){m.map=stoneMaterial.map;m.normalMap=stoneMaterial.normalMap;m.bumpMap=stoneMaterial.bumpMap;m.bumpScale=stoneMaterial.bumpScale;m.needsUpdate=true;}}const state=core?.state||core||{},target=state.cryptOpen?1:0;const step=Math.max(0,Math.min(.10,Number.isFinite(dt)?dt:0));if(!initialized){openingUniform.value=target;initialized=true;}else openingUniform.value=THREE.MathUtils.damp(openingUniform.value,target,5,step);if(Math.abs(openingUniform.value-target)<.002)openingUniform.value=target;for(const entry of hatchPanels)entry.mesh.position.x=entry.startX+entry.side*1.45*openingUniform.value;relic.visible=!state.cryptRelicCollected;
  const solved=state.cryptSealSolved||[];let stage=0;for(const item of CRYPT_SEALS){if(!solved.includes(item.id))break;stage++;}
  for(const entry of devices){
@@ -332,6 +347,8 @@ export function createCrypt({room,registerWaterMesh,stoneMaterial,barkMaterial}=
   if(entry.seal.requiredSeason===2){entry.moving.rotation.y=t*2.2;entry.moving.scale.setScalar(1-.99*t*t);entry.moving.position.y=-.24*t;}
   if(entry.seal.requiredSeason===3)entry.moving.scale.setScalar(.03+.97*t);
  }
+ interior.visible=!!state.inCrypt||!state.position||
+  (openingUniform.value>.001&&Math.hypot(state.position.x-room.x,state.position.z-room.z)<22);
  slits.visible=!!state.inCrypt;reservoir.update(state,step);
  current.value+=step;
  // PlaneGeometry rows start at the downstream end. Reveal from the intake.

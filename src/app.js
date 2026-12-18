@@ -220,6 +220,7 @@ function answerKnock(){
  if(screen!=='canopy'||canopyTime<1.3||knockAnswered)return;
  knockAnswered=true;answerTime=canopyTime;
  feedback.knockBack();feedback.keeperReply(settings.musicVolume);world.wakeForest();
+ world.seasonField.thaw(FINAL_TREE);
  $('knock-back').textContent=core.state.cryptWaterRestored?'The roots answer from the cistern.':'The sound carries across the water.';
 }
 $('knock-back').onclick=answerKnock;
@@ -416,7 +417,7 @@ function tick(now){requestAnimationFrame(tick);const dt=Math.min(.06,(now-lastTi
  const range=lit&&aim?camera.position.distanceTo(aim.point):5;
  const power=2.3+12.7*THREE.MathUtils.smoothstep(range,.42,2.85);
  lampLight.intensity=lit?THREE.MathUtils.damp(lampLight.intensity||power,power,16,dt):0;warmGlow.intensity=lit?.7:0;lampLight.color.setHex(0xffe3aa);lampTarget.position.copy(camera.position).add(camera.getWorldDirection(beamDirection).multiplyScalar(8));lampLight.position.copy(camera.position);}
- if(screen==='playing')refreshHud(now);syncSound();const fps=settings.quality==='high'?45:60;if((presentLantern||drawClock+.0006>=1/fps)&&(screen==='playing'||screen==='canopy')&&!modalType){drawClock=Math.min(1/fps,Math.max(0,drawClock-1/fps));syncLights(camera);renderer.render(scene,camera);presentLantern=false;}}
+ if(screen==='playing')refreshHud(now);syncSound();const fps=settings.quality==='high'?45:60;if((presentLantern||drawClock+.0006>=1/fps)&&(screen==='playing'||screen==='canopy')&&!modalType){drawClock=Math.min(1/fps,Math.max(0,drawClock-1/fps));world.flushFields(renderer,camera);syncLights(camera);renderer.render(scene,camera);presentLantern=false;}}
 function setQuality(){if(!renderer)return;renderer.shadowMap.enabled=settings.quality!=='low';renderer.shadowMap.needsUpdate=true;const scale=settings.quality==='low'?.65:settings.quality==='high'?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,1);const limit=settings.quality==='high'?Infinity:settings.quality==='low'?800*500:1280*800;renderer.setPixelRatio(Math.min(scale,Math.sqrt(limit/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
 function captureMouse(){if(screen!=='playing'||modalType)return;beginSound();try{$('game').requestPointerLock?.()?.catch?.(()=>toast('Hold and drag on the forest, or use arrow keys to look.'));}catch{toast('Hold and drag on the forest, or use arrow keys to look.');}}
 function keyDown(e){

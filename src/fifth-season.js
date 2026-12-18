@@ -57,8 +57,23 @@ export function fifthSeason(parent,bark){
   for(const g of pieces)g.dispose();
   local.add(branch,bud,pick,petals);return {petals,bud,root,progress:0};
  });
- const motes=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xffffff}),640);
- for(let j=0;j<640;j++)motes.setColorAt(j,new T.Color(j%5===0?0xffeb99:colors[j%4]));
+ // One cupped, tapered petal with a midrib, shaded heel and a rolled tip.
+ const petal=new T.BufferGeometry(),xyz=[],pigment=[],faces=[];
+ for(let k=0;k<=6;k++){
+  const t=k/6,width=.52*Math.pow(Math.sin(t*Math.PI),.62)*(.6+.65*t);
+  for(let j=-1;j<=1;j++){
+   const light=.52+.45*t+.09*(1-Math.abs(j));
+   xyz.push(j*width+.16*t*t,2*t-1,.36*t*t+Math.abs(j)*width*.48);
+   pigment.push(light,light,light);
+   const i=k*3+j+1;
+   if(k&&j>-1)faces.push(i-4,i-3,i,i-4,i,i-1);
+  }
+ }
+ petal.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+ petal.setAttribute('color',new T.Float32BufferAttribute(pigment,3));
+ petal.setIndex(faces);petal.computeVertexNormals();
+ const motes=new T.InstancedMesh(petal,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),336);
+ for(let j=0;j<motes.count;j++)motes.setColorAt(j,new T.Color(j%5===0?0xffeb99:colors[j%4]));
  motes.frustumCulled=false;grove.add(motes);
  const light=new T.PointLight(0xffd796,0,12);light.position.set(FINAL_TREE.x,3.2,FINAL_TREE.z+1);grove.add(light);
  let clock=0,bloom=0;
@@ -73,13 +88,13 @@ export function fifthSeason(parent,bark){
    b.bud.material.emissiveIntensity=active?1.75:.56+.32*Math.sin(clock*3+b.root.season);
    b.bud.scale.setScalar(1-.4*b.progress);b.bud.position.y=b.root.y+.045*Math.sin(clock*2+b.root.season);
   }
-  for(let j=0;j<640;j++){
+  for(let j=0;j<motes.count;j++){
    const b=blooms[j%4],f=(j*.61803+clock*(.085+.03*Math.sin(j)))%1;
    const a=j*2.4+clock*.38+f*2,radius=(.27+.52*f+bloom*f*4.3);
    object.position.set(b.root.x+Math.sin(a)*radius,.33+f*(1.5+bloom*11.5),b.root.z+Math.cos(a)*radius-bloom*f*2.3);
-   object.rotation.set(a,f*5,j);
-   const size=Math.sin(Math.PI*f)*(.005+.018*b.progress+.034*bloom);
-   object.scale.set(size,size*1.55,size*.53);object.updateMatrix();motes.setMatrixAt(j,object.matrix);
+   object.rotation.set(a+.48*Math.sin(j+clock*2.5),f*5+j,j+clock*.55);
+   const size=Math.sin(Math.PI*f)*(.009+.021*b.progress+.026*bloom);
+   object.scale.setScalar(size);object.updateMatrix();motes.setMatrixAt(j,object.matrix);
   }
   motes.instanceMatrix.needsUpdate=true;
  }};

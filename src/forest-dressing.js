@@ -100,7 +100,21 @@ export function createForestDressing({rockParts=[],rng=Math.random,avoid=()=>fal
  const fernMat=new THREE.MeshStandardMaterial({color:0x8eab78,vertexColors:true,roughness:.93,emissive:0x31492d,emissiveIntensity:.16,side:THREE.DoubleSide});
  const broadMat=new THREE.MeshStandardMaterial({color:0x7f995e,vertexColors:true,roughness:.87,emissive:0x304326,emissiveIntensity:.14,side:THREE.DoubleSide});
  const litterMat=new THREE.MeshStandardMaterial({color:0xb99c72,vertexColors:true,roughness:.94,side:THREE.DoubleSide});
- function instanced(geometry,material,items,name,cast=false){if(!items.length)return;const batch=new THREE.InstancedMesh(geometry,material,items.length);batch.name=name;items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set(p.s*(p.sx||1),p.s*(p.sy||1),p.s*(p.sz||1));dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);batch.setColorAt(i,new THREE.Color().setScalar(p.tint||1));});batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;batch.receiveShadow=true;batch.castShadow=cast;group.add(batch);batchCount++;if(!cast)plantBatches.push({batch,items});}
+ function instanced(geometry,material,items,name,cast=false,split=true){
+  if(!items.length)return;
+  // Keep nearby fronds detailed without submitting a whole valley of plants
+  // whenever a single leaf is in the camera frustum.
+  if(split && !cast && (geometry.index||geometry.attributes.position).count*items.length>145000){
+   const cells=new Map();
+   for(const p of items){
+    const key=Math.floor(p.x/17)+','+Math.floor(p.z/17);
+    if(!cells.has(key))cells.set(key,[]);
+    cells.get(key).push(p);
+   }
+   for(const patch of cells.values())instanced(geometry,material,patch,name,cast,false);
+   return;
+  }
+  const batch=new THREE.InstancedMesh(geometry,material,items.length);batch.name=name;items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set(p.s*(p.sx||1),p.s*(p.sy||1),p.s*(p.sz||1));dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);batch.setColorAt(i,new THREE.Color().setScalar(p.tint||1));});batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;batch.receiveShadow=true;batch.castShadow=cast;group.add(batch);batchCount++;if(!cast)plantBatches.push({batch,items});}
  // Placement excludes the higher trail ribbon. These dry leaves and twigs
  // lie directly on the soil plane at -0.045 m.
  for(const item of litter)item.y=-.044;

@@ -12,6 +12,13 @@ export function createStreamSeasons() {
   const moving = new Set();
   const growing = new Map();
   const texture = new THREE.DataTexture(pixels, across, down);
+  const source = new THREE.DataTexture(pixels, across, down);
+  const rows = new THREE.Box2();
+  function flush(renderer) {
+    if (rows.isEmpty()) return;
+    renderer.copyTextureToTexture(source,texture,rows,rows.min);
+    rows.makeEmpty();
+  }
   texture.minFilter = texture.magFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
   let lastMarks, count = 0, tail;
@@ -63,7 +70,11 @@ export function createStreamSeasons() {
     count = marks.length;
     tail = marks[count - 1];
     if (!moving.size) return;
+    let first=down, last=-1;
     for (const index of moving) {
+      const row = Math.floor(index/across);
+      if(row<first)first=row;
+      if(row>last)last=row;
       const patch=growing.get(index);
       if(patch){
         const {mark,wait}=patch;
@@ -91,9 +102,12 @@ export function createStreamSeasons() {
       }
       if (settled) moving.delete(index);
     }
-    texture.needsUpdate = true;
+    // One upload for the affected stretch, including all simulation steps
+    // since the last rendered frame. The other river tiles stay resident.
+    rows.min.set(0,Math.min(rows.min.y,first));
+    rows.max.set(across,Math.max(rows.max.y,last+1));
   }
-  return {texture, update};
+  return {texture, update, flush,dispose(){source.dispose();texture.dispose();}};
 }
 
 // Three independent, tileable engravings in one linear map: gravel, fracture
@@ -347,6 +361,7 @@ export function createStreamSurface() {
   return {
     mesh, gravel:createShoreGravel(),
     update(dt, marks) {clock.value += dt; field.update(dt, marks);},
-    dispose() {field.texture.dispose(); engraving.dispose();}
+    flush: field.flush,
+    dispose() {field.dispose(); engraving.dispose();}
   };
 }

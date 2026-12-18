@@ -16,7 +16,7 @@ export function createReservoir({group,barkMaterial,stone,brass,dark,occluders})
  stonework.color.setHex(0x80887d);
  const bark=barkMaterial?.clone()??new T.MeshStandardMaterial({color:0x68482e,roughness:.98});
  bark.vertexColors=false;
- const time={value:0},fill={value:0};
+ const time={value:0},fill={value:0},reply={value:0};
  // World-space grain continues across the taper and fork joints.
  function grain(shader){
   shader.uniforms.waterLevel=fill;
@@ -249,7 +249,7 @@ export function createReservoir({group,barkMaterial,stone,brass,dark,occluders})
  }
  const poolShader={
   name:'Cistern water',
-  uniforms:{...Reflector.ReflectorShader.uniforms,time,fill},
+  uniforms:{...Reflector.ReflectorShader.uniforms,time,fill,reply},
   vertexShader:`varying vec2 p; varying vec4 projected; varying vec3 eye;
    uniform mat4 textureMatrix;
    void main(){
@@ -258,7 +258,7 @@ export function createReservoir({group,barkMaterial,stone,brass,dark,occluders})
     eye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
    }`,
-  fragmentShader:`uniform float time,fill; uniform sampler2D tDiffuse;
+  fragmentShader:`uniform float time,fill,reply; uniform sampler2D tDiffuse;
   varying vec2 p; varying vec4 projected; varying vec3 eye;
   void main(){
    vec2 q=vec2(p.x,6.-p.y);
@@ -270,10 +270,20 @@ export function createReservoir({group,barkMaterial,stone,brass,dark,occluders})
           +.52*sin(51.*q.y+13.*q.x-time+sin(16.*q.x+time));
    float ring=cos(dr*19.-time*3.1+.48*n)*exp(-.56*dr);
    float wake=sin(dp*33.-time*2.+n*.21)*rim;
+   // A short train of dispersing ripples in the water itself. The reflected
+   // pillars bend at the crests, with no transparent geometry over the pier.
+   vec2 radial=q-vec2(-.27,3.28);
+   float wave=0.;
+   if(reply>0. && reply<2.4){
+    float d=length(radial)+.024*n-1.64*reply;
+    wave=sin(26.*d)*exp(-8.*d*d)*smoothstep(0.,.16,reply)*(1.-smoothstep(.24,2.4,reply));
+    wake+=wave;
+   }
    float glint=pow(max(0.,cos(16.*q.y+2.1*n+3.*ring)),8.);
    float shade=smoothstep(.35,1.1,abs(pier.x)+.11*n);
    vec2 uv=projected.xy/projected.w;
    vec2 offset=vec2(.0028*sin(q.x*12.+time+n),.009*n+.013*ring+.006*wake);
+   offset+=radial*(.009*wave);
    vec3 mirror=texture2D(tDiffuse,uv+offset).rgb;
    float grazing=pow(1.-abs(normalize(eye).y),3.);
    vec3 c=mix(vec3(.002,.009,.012),vec3(.006,.071,.074),.39+.06*n+.32*shade);
@@ -281,6 +291,7 @@ export function createReservoir({group,barkMaterial,stone,brass,dark,occluders})
    c*=mix(.18,1.,smoothstep(.46,.92,dp))*mix(.16,1.,smoothstep(.8,2.25,dr));
    c+=mirror*vec3(.82,.94,1.)*(.38+.58*grazing+.13*glint);
    c+=vec3(.035,.097,.082)*glint*rim;
+   c+=vec3(.029,.113,.09)*max(0.,wave)*(.38+glint);
    gl_FragColor=vec4(c*(.42+.78*fill),1.);
    #include <colorspace_fragment>
   }`
@@ -290,7 +301,7 @@ export function createReservoir({group,barkMaterial,stone,brass,dark,occluders})
  const pool=new Reflector(new T.PlaneGeometry(13.5,12),{
   shader:poolShader,textureWidth:512,textureHeight:288,multisample:0,clipBias:.002
  });
- Object.assign(pool.material.uniforms,{time,fill});
+ Object.assign(pool.material.uniforms,{time,fill,reply});
  const mirrorLayer=9;
  hall.traverse(obj=>obj.layers.enable(mirrorLayer));
  const skyLight=new T.HemisphereLight(0xffecd4,0x549a98,1.35);
@@ -315,7 +326,7 @@ export function createReservoir({group,barkMaterial,stone,brass,dark,occluders})
  const glow=new T.PointLight(0x52e8db,0,10,1.6);
  glow.layers.enable(mirrorLayer);
  glow.position.set(0,-2.6,5.5);hall.add(glow);
- const animateFlower=rootFlower(hall);
+ const animateFlower=rootFlower(hall,reply);
  let open=0;
  // Reflection shaders use a linear render target and a separate set of lights.
  // Compile those variants before the first stair descent without reparenting

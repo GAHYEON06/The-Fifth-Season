@@ -10,7 +10,10 @@ export function hangCisternIvy(hall,westWall=false,court=0){
  const offset=(p,x,y,z)=>p.clone().add(new V(x,y,z));
 
  function strand(curve,length,radius){
-  const rings=Math.max(2,Math.ceil(length*24)),sides=5;
+  // A straight, tapered leaf stalk needs only its two endpoints. Preserve
+  // the full profile on curved runners where it defines the silhouette.
+  const straight=curve.isLineCurve3;
+  const rings=straight?1:Math.max(2,Math.ceil(length*18)),sides=straight?3:5;
   const geo=new T.TubeGeometry(curve,rings,radius,sides);
   const pos=geo.attributes.position,base=shoots.length/3,v=new V();
   for(let i=0;i<=rings;i++){

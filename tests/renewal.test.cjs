@@ -16,12 +16,16 @@ test('the reply grows the grove outward, then clears on replay',async()=>{
  const flowers=group.children[0],trees=group.getObjectByName('Hazel');
  assert.equal(group.children.length,7);
  assert.ok(flowers.visible&&!trees.visible);
- assert.ok(flowers.count>60&&trees.count>0);
+ assert.ok(flowers.instanceMatrix.count>60&&trees.instanceMatrix.count>0);
+ assert.ok(flowers.count>0&&flowers.count<flowers.instanceMatrix.count*.3);
+ assert.equal(trees.count,0);
  grove.answer();step(52);
  const opening=trees.geometry.attributes.opening;
  assert.ok(opening.array.some(t=>t>0&&t<1.4));
  assert.ok(fullness.getX(0)>.9&&fullness.getX(1)<.2);
  step(125);
+ assert.equal(trees.count,trees.instanceMatrix.count);
+ assert.equal(flowers.count,flowers.instanceMatrix.count);
  assert.ok(fullness.getX(1)>.9&&trees.visible);
  assert.ok(opening.array.every(t=>t>1.31));
  for(const mesh of group.children){
@@ -30,4 +34,23 @@ test('the reply grows the grove outward, then clears on replay',async()=>{
  }
  s.chapter=0;step(1);assert.ok(!flowers.visible&&!trees.visible);
  s.chapter=6;step(1);assert.ok(!trees.visible);
+});
+test('only the frost in the final meadow recedes with the reply',async()=>{
+ const {createSeasonSurfaceField}=await import('../src/season-surface.js');
+ const field=createSeasonSurfaceField();
+ const here={x:41,z:57,y:0,radius:2.1,season:3};
+ const stamps=[here,{...here,x:47},{...here,x:61},{...here,y:-3.1},{...here,x:35,season:2}];
+ const saved=JSON.stringify(stamps);
+ field.update(0,stamps);field.thaw(here);
+ const step=n=>{while(n--)field.update(.1,stamps)};
+ step(6);
+ const frost=i=>field.probe(stamps[i])[3];
+ assert.ok(frost(0)>0&&frost(0)<frost(1));
+ step(28);
+ assert.equal(frost(0),0);assert.equal(frost(1),0);
+ assert.ok(frost(2)>.75&&frost(3)>.75);
+ assert.ok(field.probe(stamps[4])[2]>.75);
+ assert.equal(JSON.stringify(stamps),saved);
+ field.update(0,JSON.parse(saved));assert.ok(frost(0)>.75);
+ field.dispose();
 });

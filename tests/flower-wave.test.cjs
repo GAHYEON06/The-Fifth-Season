@@ -10,7 +10,8 @@ test('the final knock sends flowers across the meadow even after a long puzzle',
  function visible(){
   const total=[0,0,0],open=[0,0,0],m=new T.Matrix4();
   for(const mesh of group.children.slice(0,4).flatMap(o=>[o,...o.children])){
-   for(let i=0;i<mesh.count;i++){
+   // Include dormant seeds in the denominator, even before GPU submission.
+   for(let i=0;i<mesh.instanceMatrix.count;i++){
     mesh.getMatrixAt(i,m);
     const d=Math.hypot(m.elements[12]-FINAL_TREE.x,m.elements[14]-FINAL_TREE.z);
     const ring=d<3?0:d<7?1:2;

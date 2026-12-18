@@ -88,12 +88,11 @@ function petal(layer,k,n){
  g.rotateZ(k*2*Math.PI/n+layer*2.4+twist*.28);
  return g;
 }
-export function rootFlower(hall){
+export function rootFlower(hall,reply={value:0}){
  const aged=new T.MeshStandardMaterial({color:0x476859,roughness:.72,metalness:.22});
  const gold=new T.MeshStandardMaterial({color:0xc88b46,roughness:.48,metalness:.32});
  const bronze=weatheredCast();
  const amber=new T.MeshStandardMaterial({color:0xca833d,emissive:0xff8e26,roughness:.39,metalness:.34});
- const light=new T.MeshBasicMaterial({color:0x9bffdf,transparent:true});
  const sun=new T.MeshBasicMaterial({color:0xffdc8f});
  const dial=new T.Group();dial.position.set(-.27,-2.25,2.98);hall.add(dial);
  dial.name='Verdigris lily';
@@ -159,8 +158,6 @@ export function rootFlower(hall){
  }
  add(crown,mergeGeometries(tracery),sun);
  const flare=new T.PointLight(0xffb249,0,4);flare.position.set(0,-1.95,5.5);hall.add(flare);
- const ripple=add(hall,new T.TorusGeometry(1,.007,6,64),light,-.27,-3.354,3.28);
- ripple.rotation.x=Math.PI/2;
  const motes=new T.InstancedMesh(new T.IcosahedronGeometry(.014,0),sun,72);
  motes.frustumCulled=false;hall.add(motes);
  const marker=new T.Object3D();
@@ -179,7 +176,7 @@ export function rootFlower(hall){
   }
   glint.intensity=.16+.04*Math.sin(2.4*t)+f*.22;
   amber.emissiveIntensity=.34+.09*Math.sin(2*t)+f*.48;
-  ripple.visible=age>0&&age<1.9;ripple.scale.setScalar(.1+age*1.6);light.opacity=.74*Math.max(0,1-age/1.9);
+  reply.value=age;
   crown.visible=f>0;
   crown.children[0].geometry.setDrawRange(0,3*Math.floor(f*crown.children[0].geometry.index.count/3));
   flare.intensity=f*(4.5+.55*Math.sin(t*3));

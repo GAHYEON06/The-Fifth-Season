@@ -47,7 +47,7 @@ export function courts(parent,rooms,stone,sun,hemi,scene){
   foam.frustumCulled=false;water.add(foam);
   const obj=new T.Object3D();
   foams.push((time,amount)=>{
-   water.visible=amount>.025;if(!water.visible)return;
+   water.visible=group.visible&&amount>.025;if(!water.visible)return;
    flight.value=time*11.;
    water.scale.x=.18+.82*amount;mat.opacity=amount*.81;
    for(let i=0;i<count*3;i++){
@@ -56,8 +56,8 @@ export function courts(parent,rooms,stone,sun,hemi,scene){
      obj.position.set(.5*u,y-(y-.14)*t*t,dir*(.12+t*.87));
      obj.scale.set(.014,.028+t*.165,.015);
     }else{
-     obj.position.set(.62*u+.26*t*v,.12+4*t*(1-t)*(.12+.28*Math.abs(v)),dir*(1+t*.82*v));
-     obj.scale.setScalar((1-t)*(.025+.045*Math.abs(u)));
+     obj.position.set(.62*u+.26*t*v,.135+4*t*(1-t)*(.12+.28*Math.abs(v)),dir*(1+t*.82*v));
+     obj.scale.setScalar((1-t)*(.012+.024*Math.abs(u)));
     }
     obj.updateMatrix();foam.setMatrixAt(i,obj.matrix);
    }
@@ -140,9 +140,46 @@ export function courts(parent,rooms,stone,sun,hemi,scene){
     const wheel=new T.Mesh(g,alloy);wheel.position.set(wheelX,4.39,face);wheel.castShadow=true;
     group.add(wheel);wheels.push(wheel);
     for(const piece of pieces)piece.dispose();
-    const lip=wheelX+(front?.05:-.42);
+    const lip=front?5.62:-5.62;
     block(lip,4.8,face-.25,1.26,.21,.93);
-    block(lip,.09,face-1.32,1.72,.19,1.25,0x347b83,1);
+    // Sink an uneven plunge pool into the soil, centered on the falling sheet.
+    const poolZ=face-1.62;
+    const disk=new T.CircleGeometry(1,36).rotateX(-Math.PI/2);
+    const points=disk.attributes.position;
+    for(let j=1;j<points.count;j++){
+     const a=-tau*(j-1)/36,edge=1+.055*Math.sin(5*a)+.032*Math.cos(9*a);
+     points.setXYZ(j,1.04*Math.cos(a)*edge,0,.86*Math.sin(a)*edge);
+    }
+    // A pale aerated center darkens towards the wet stones. Avoid mirror glare
+    // from the overhead light, which otherwise makes the pool look frozen.
+    const tint=new T.Color(),shades=[];
+    for(let j=0;j<points.count;j++){
+     tint.setHex(j===0?0x78aaa2:0x1b4544);
+     if(j)tint.multiplyScalar(.86+.22*Math.cos((j-1)*tau*5/36));
+     shades.push(tint.r,tint.g,tint.b);
+    }
+    disk.setAttribute('color',new T.Float32BufferAttribute(shades,3));
+    const pool=new T.Mesh(disk,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.87,depthWrite:false}));
+    pool.position.set(lip,.128,poolZ);group.add(pool);
+    const stoneShape=new T.IcosahedronGeometry(1,1);
+    for(let j=0;j<23;j++){
+     const a=tau*j/23,edge=1+.055*Math.sin(5*a)+.032*Math.cos(9*a);
+     const pebble=stoneShape.clone().scale(.19+.058*Math.cos(3*a),.13+.06*Math.sin(7*a),.23+.035*Math.cos(5*a));
+     add(pebble,lip+edge*Math.cos(a),.081+.035*Math.sin(4*a),poolZ+.82*edge*Math.sin(a),j%4===0?0x778158:0x777662,0,.21*Math.sin(a),-a,.18);
+     pebble.dispose();
+    }
+    stoneShape.dispose();
+    const ringGeo=new T.RingGeometry(.96,1,32).rotateX(-Math.PI/2);
+    for(let j=0;j<2;j++){
+     const ring=new T.Mesh(ringGeo,new T.MeshBasicMaterial({color:0xe8fff2,transparent:true,depthWrite:false}));
+     ring.position.set(lip,.134,poolZ);group.add(ring);
+     foams.push((time,amount)=>{
+      const u=(time*1.13+j*.5)%1;
+      ring.visible=amount>.025 && group.visible;
+      ring.scale.set(.23+.65*u,1,.11+.56*u);
+      ring.material.opacity=amount*.5*(1-u);
+     });
+    }
     falls(group,lip,4.99,face-.64,-1);
    }
    if(id===3){ // pointed nave with open tracery
@@ -259,5 +296,3 @@ export function courts(parent,rooms,stone,sun,hemi,scene){
   groups.forEach(g=>{g.visible=!state.inCrypt&&Math.hypot(g.position.x-state.position.x,g.position.z-state.position.z)<62});
  };
 }
-
-

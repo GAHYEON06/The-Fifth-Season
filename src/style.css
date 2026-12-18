@@ -135,3 +135,29 @@ body:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;box-s
 /* The forest remains paused behind the page. Avoid full-screen GPU blur. */
 #modal{backdrop-filter:none;background:rgba(8,18,17,.72)}
 #knock-back{max-width:90vw;width:max-content;text-align:center;line-height:1.45;font-size:clamp(16px,1.65vw,23px);text-shadow:0 2px 4px #000;background:linear-gradient(90deg,transparent,#0d1c1ade 14% 86%,transparent);border:0;padding:.55em 2em}
+
+/* A single page for the letter, with the optional trail notes alongside. */
+#dialog:has(.seed-choice){width:min(960px,calc(100vw - 52px));max-height:92vh;padding:clamp(18px,3vh,32px) clamp(22px,3vw,42px)}
+#dialog:has(.seed-choice) h2{margin:5px 0 14px;font-size:clamp(25px,4vh,34px)}
+#modal-body:has(.seed-choice) .keeper-journal{max-height:none;overflow:visible}
+#dialog:has(.seed-choice) #modal-actions{margin-top:14px}
+#dialog:has(.seed-choice) .seed-choice{margin-top:12px}
+#dialog:has(.seed-choice) article{padding:12px 0 3px}
+#dialog:has(.seed-choice) article p{line-height:1.48;max-width:none}
+#dialog:has(.seed-choice) .letter-sketch{width:62px}
+#dialog:has(.seed-choice) .keeper-journal:focus-visible{outline:1px solid #bca778}
+@media(min-width:880px){
+ #modal-body:has(.seed-choice) .keeper-journal{display:grid;grid-template-columns:1.2fr 1fr;column-gap:28px;align-content:start}
+ #dialog:has(.seed-choice) article:first-child{grid-column:1;grid-row:1/span 4}
+ #dialog:has(.seed-choice) article:not(:first-child){grid-column:2;padding-left:16px;border-left:1px solid #b9987140}
+ #dialog:has(.seed-choice) article:not(:first-child) p{font-size:15px}
+}
+#hud .hud-panel,#hud #season-tray,#hud #direction,#hud #objective,#hud #lantern-status{backdrop-filter:none}
+#hud #objective,#hud #lantern-status{background:linear-gradient(115deg,#0b211beb,#0f251cd6)}
+#hud #direction{background:linear-gradient(#0b211bd9,#0c20169e)}
+#hud #aim-label:empty{display:none}
+@media(min-width:821px){
+ #hud #location-card{top:22px;left:50%;width:38%;padding:2px 0 5px}
+ #location-card strong{font-size:clamp(20px,2vw,29px)}
+}
+.route-guided #location-card{display:none}

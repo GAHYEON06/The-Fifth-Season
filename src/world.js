@@ -278,6 +278,7 @@ export async function createWorld(scene,stage=async()=>{}){
  // Root transforms are fixed. Include wind and leaf expansion beyond the rest pose.
  mesh.computeBoundingSphere();
  mesh.boundingSphere.radius+=2.5;
+ mesh.updateMatrix();mesh.matrixAutoUpdate=false;
  group.add(mesh);if(kind)seasonal.push({mesh,positions,leaves:/leav|twig/i.test(p.material.name),evergreen:kind.includes('fir')});}
  const variations=new WeakMap();
  function plantTrees(model,sites,kind){
@@ -601,7 +602,19 @@ export async function createWorld(scene,stage=async()=>{}){
   for(const entry of heartwoodLeaves){entry.mesh.material.color.lerp(color,alpha);const coverage=[.88,1,.55,.025][season];entry.coverage=first?coverage:THREE.MathUtils.lerp(entry.coverage??coverage,coverage,alpha);if(entry.fullness)entry.fullness.value=entry.coverage;}
   if(previous!==heartwoodGrowth)shadowUntil=elapsed+1.0;
  }
- const tutorialStones=TUTORIAL_STONES.map((p,i)=>{const variant=rockVariants[i%rockVariants.length],material=variant.material.clone();material.roughness=.93;material.emissive.setHex(0x684a22);material.emissiveIntensity=0;const stoneMesh=add(variant.geometry,material,p.x,-.13,p.z,1,1,1);stoneMesh.scale.setScalar(.95+i*.06);stoneMesh.rotation.y=i*1.83;const rune=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,5,18),new THREE.MeshBasicMaterial({color:0xe2c488,transparent:true,opacity:0}));rune.rotation.x=-Math.PI/2;rune.position.set(p.x,.61+i*.043,p.z);group.add(rune);stoneMesh.userData.rune=rune;return stoneMesh;});
+ const tutorialStones=TUTORIAL_STONES.map((p,i)=>{const variant=rockVariants[i%rockVariants.length],material=variant.material.clone();material.roughness=.93;material.emissive.setHex(0x684a22);material.emissiveIntensity=0;const stoneMesh=add(variant.geometry,material,p.x,-.13,p.z,1,1,1);stoneMesh.scale.setScalar(.95+i*.06);stoneMesh.rotation.y=i*1.83;// Seat the mark on the actual rock instead of hovering at a fixed height.
+ const ring=new THREE.RingGeometry(.089,.109,32).rotateX(-Math.PI/2);
+ const mark=ring.attributes.position;
+ const down=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0),0,5);
+ stoneMesh.updateWorldMatrix(true,false);
+ for(let k=0;k<mark.count;k++){
+  down.ray.origin.set(p.x+mark.getX(k),3,p.z+mark.getZ(k));
+  const hit=down.intersectObject(stoneMesh,false)[0];
+  if(!hit){ring.setDrawRange(0,0);break;}
+  mark.setY(k,hit.point.y+.005);
+ }
+ const rune=new THREE.Mesh(ring,new THREE.MeshBasicMaterial({color:0xe2c488,transparent:true,depthWrite:false,opacity:0,polygonOffset:true,polygonOffsetFactor:-1}));
+ rune.position.set(p.x,0,p.z);group.add(rune);stoneMesh.userData.rune=rune;return stoneMesh;});
 
  // Seat the three rivets on the actual irregular side facing the player.
  const marker=tutorialStones[0];
@@ -791,7 +804,19 @@ export async function createWorld(scene,stage=async()=>{}){
    inVault=hidden;
    pendingShadow=true;
   }
-  naturalize(dt,core.state,seasonField);climate(dt,core.state);autumn.update(dt,core.state);refreshMeadow(core.state);daylight.visible=!core.state.inCrypt;followSunlight(core.state.position);verge.update(dt);chapterLandmarks.update(dt,core);plantedMemory.setMode(core.state.keeperMemory==='planted'?'settled':'claimed');if(seasonField.update(dt,core.state.surfaceSeasons||[]))shadowUntil=elapsed+.25;advanceVegetation(dt);updateHeartwood(dt,core.state);bellGarden.update(dt,core);crypt.update(core,dt);dressing.update(dt,core.state);ruins.update?.(core,dt);elapsed+=dt;if(core.state.chapter!==lastShadowChapter){lastShadowChapter=core.state.chapter;shadowUntil=elapsed+1.5;}if(elapsed<shadowUntil&&elapsed-lastShadowPulse>.16){pendingShadow=true;lastShadowPulse=elapsed;}stream.update(dt,core.state.ice);const state=core?.state||core||{};tutorialStones.forEach((o,i)=>{const active=state.chapter===0&&state.tutorialStep===i;o.material.emissive.setHex(0x684a22);o.material.emissiveIntensity=active?.18:0;o.userData.rune.material.opacity=active?.65:0;});for(const p of puzzleData){const open=core?.isObstacleOpen?.(p.node.id)||false;p.openness=THREE.MathUtils.lerp(p.openness,open?1:0,1-Math.exp(-dt*6));const t=p.node.kind==='flooded-path'?core.thresholdProgress(p.node.id):p.openness;
+  // Cull only whole groves buried in exponential fog. Include all branches
+  // in the bound, and leave a hysteresis band for moving chapter light.
+  if(!hidden && scene.fog?.isFogExp2){
+   const {x,z}=core.state.position;
+   const reach=Math.max(48,2.12/Math.max(.001,scene.fog.density));
+   for(const {mesh} of seasonal){
+    const b=mesh.boundingSphere;
+    const dx=x-b.center.x,dz=z-b.center.z;
+    const limit=reach+b.radius+(mesh.visible?5:0);
+    mesh.visible=dx*dx+dz*dz<=limit*limit;
+   }
+  }
+  naturalize(dt,core.state,seasonField);climate(dt,core.state);autumn.update(dt,core.state);refreshMeadow(core.state);daylight.visible=!core.state.inCrypt;followSunlight(core.state.position);verge.update(dt);chapterLandmarks.update(dt,core);plantedMemory.setMode(core.state.keeperMemory==='planted'?'settled':'claimed');if(seasonField.update(dt,core.state.surfaceSeasons||[]))shadowUntil=elapsed+.25;advanceVegetation(dt);updateHeartwood(dt,core.state);bellGarden.update(dt,core);crypt.update(core,dt);dressing.update(dt,core.state);ruins.update?.(core,dt);elapsed+=dt;if(core.state.chapter!==lastShadowChapter){lastShadowChapter=core.state.chapter;shadowUntil=elapsed+1.5;}if(elapsed<shadowUntil&&elapsed-lastShadowPulse>.16){pendingShadow=true;lastShadowPulse=elapsed;}stream.update(dt,core.state.ice);const state=core?.state||core||{};tutorialStones.forEach((o,i)=>{const active=state.chapter===0&&state.tutorialStep===i;o.material.emissive.setHex(0x684a22);o.material.emissiveIntensity=active?.18:0;o.userData.rune.visible=active;o.userData.rune.material.opacity=active?.72:0;});for(const p of puzzleData){const open=core?.isObstacleOpen?.(p.node.id)||false;p.openness=THREE.MathUtils.lerp(p.openness,open?1:0,1-Math.exp(-dt*6));const t=p.node.kind==='flooded-path'?core.thresholdProgress(p.node.id):p.openness;
    const season=state.nodeSeasons?.[p.node.id]??0;
    if(p.organic){p.root.userData.transition=p.organic.update(season,open,dt,state.sequence?.[p.node.id]||0);}
    else if(p.drift)p.sill.userData.setWetness(p.drift.update(season,open,dt),t);

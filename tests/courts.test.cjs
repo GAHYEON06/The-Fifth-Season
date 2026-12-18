@@ -32,3 +32,22 @@ test('each restored court has a distinct crown and keeps the doorways clear',asy
  step(.02,{inCrypt:true,chapter:2,position:RUIN_ROOMS[0]});
  assert.ok(parent.children.every(g=>!g.visible));
 });
+
+test('mill pools face upwards and have a closed waterline',async()=>{
+ const T=await import('three');
+ const {courts}=await import('../src/courts.js');
+ const {RUIN_ROOMS}=await import('../src/core.js');
+ const parent=new T.Group();
+ courts(parent,RUIN_ROOMS,new T.MeshStandardMaterial(),new T.DirectionalLight(),new T.HemisphereLight(),{fog:new T.FogExp2()});
+ const pools=parent.children[1].children.filter(o=>o.geometry?.type==='CircleGeometry'&&o.geometry.parameters.segments===36);
+ assert.equal(pools.length,2);
+ for(const mesh of pools){
+  const g=mesh.geometry,p=g.attributes.position;
+  const v=i=>new T.Vector3().fromBufferAttribute(p,i);
+  assert.ok(v(1).distanceTo(v(p.count-1))<1e-5);
+  for(let i=0;i<g.index.count;i+=3){
+   const [a,b,c]=[0,1,2].map(k=>v(g.index.getX(i+k)));
+   assert.ok(b.sub(a).cross(c.sub(a)).y>0);
+  }
+ }
+});

@@ -297,18 +297,19 @@ export function createReservoir({group,barkMaterial,stone,brass,dark,occluders})
  skyLight.layers.set(mirrorLayer);hall.add(skyLight);
  const reflect=pool.onBeforeRender;
  const lastView=new T.Matrix4(),lastLens=new T.Matrix4();
- let lastSurface=-Infinity,nextReflection=0;
+ let lastSurface=-Infinity,nextReflection=0,lastReflection=-Infinity;
  pool.onBeforeRender=function(renderer,scene,camera){
   // Keep the projected image fixed in world space between samples.
   // Water ripples still animate each frame on the main pass.
   const now=time.value;
+  if(!this.forceUpdate && now>=lastReflection && now-lastReflection<1/24 && lastLens.equals(camera.projectionMatrix))return;
   if(!this.forceUpdate && Math.abs(lastSurface-this.position.y)<.002 &&
     lastView.equals(camera.matrixWorld) && lastLens.equals(camera.projectionMatrix) &&
     now<nextReflection)return;
   this.getReflectionCamera(camera).layers.set(mirrorLayer);
   reflect.call(this,renderer,scene,camera);
   lastView.copy(camera.matrixWorld);lastLens.copy(camera.projectionMatrix);
-  lastSurface=this.position.y;nextReflection=now+.25;
+  lastReflection=now;lastSurface=this.position.y;nextReflection=now+.25;
  };
  pool.rotation.x=-Math.PI/2;pool.position.z=6;hall.add(pool);
  const glow=new T.PointLight(0x52e8db,0,10,1.6);
@@ -316,7 +317,24 @@ export function createReservoir({group,barkMaterial,stone,brass,dark,occluders})
  glow.position.set(0,-2.6,5.5);hall.add(glow);
  const animateFlower=rootFlower(hall);
  let open=0;
- return {gateBlocked(x,z){
+ // Reflection shaders use a linear render target and a separate set of lights.
+ // Compile those variants before the first stair descent without reparenting
+ // the real room, changing the player camera or running a reflection pass.
+ function warmReflection(renderer,camera,scene){
+  const mirror=pool.getReflectionCamera(camera);
+  mirror.layers.set(mirrorLayer);
+  const preview=new T.Scene();
+  preview.environment=scene.environment;preview.fog=scene.fog;
+  hall.traverse(o=>{
+   if(o!==pool && o.layers.test(mirror.layers) && (o.isLight||o.isMesh||o.isPoints||o.isLine))preview.children.push(o);
+  });
+  const target=renderer.getRenderTarget();
+  try{
+   renderer.setRenderTarget(pool.getRenderTarget());
+   return renderer.compileAsync(preview,mirror);
+  }finally{renderer.setRenderTarget(target);}
+ }
+ return {warmReflection,gateBlocked(x,z){
   const p=cryptCoordinates({x,z});
   return open<.72&&p.z>5.57&&p.z<6.2&&Math.abs(p.x-GALLERY.center)<1.22;
  },update(s,dt){

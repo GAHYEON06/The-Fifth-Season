@@ -865,7 +865,24 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   for(let i=-1;i<=1;i++)place(caps,w,i*.997,-.041,0,1.013,.182,1.55,0,.81+.04*i);
 
  }
- function makeBatch(geo,mat,items,name){if(!items.length)return;const mesh=new THREE.InstancedMesh(geo,mat,items.length);mesh.name=name;const dummy=new THREE.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set(p.sx,p.sy,p.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);const mineral=name==='Waterline masonry'||name==='Stone masonry'||name==='Broken upper courses'||name==='Grounded small debris';const swatches=[0xd7d9cd,0xb9cbc5,0xd2d3cd,0xc2c9b9,0xaebcaf];const tone=mineral?new THREE.Color(swatches[i%swatches.length]).multiplyScalar(p.tint):new THREE.Color().setScalar(p.tint);mesh.setColorAt(i,tone);});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=name==='Stone masonry'||name==='Broken upper courses'||name==='Exposed rubble hearting';mesh.receiveShadow=true;mesh.frustumCulled=false;group.add(mesh);if(['Solid masonry backing','Waterline masonry','Stone masonry','Broken upper courses','Exposed rubble hearting'].includes(name))occluders.push(mesh);return mesh;}
+ function makeBatch(geo,mat,items,name,partition=true){
+  if(!items.length)return;
+  // Only split static courses. The central paving owns the moving hatch cutout.
+  if(partition && items.length>80 && ['Stone masonry','Broken upper courses','Grounded small debris','Worn river cobbles','Waterline masonry','Exposed rubble hearting'].includes(name)){
+   const cells=new Map();
+   items.forEach((site,index)=>{
+    const key=Math.floor(site.x/23)+','+Math.floor(site.z/23);
+    if(!cells.has(key))cells.set(key,[]);
+    cells.get(key).push({...site,originalIndex:index});
+   });
+   let first;
+   for(const sites of cells.values()){
+    const part=makeBatch(geo,mat,sites,name,false);
+    first??=part;
+   }
+   return first;
+  }
+  const mesh=new THREE.InstancedMesh(geo,mat,items.length);mesh.name=name;const dummy=new THREE.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.rx||0,p.a,p.rz||0);dummy.scale.set(p.sx,p.sy,p.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);const mineral=name==='Waterline masonry'||name==='Stone masonry'||name==='Broken upper courses'||name==='Grounded small debris';const swatches=[0xd7d9cd,0xb9cbc5,0xd2d3cd,0xc2c9b9,0xaebcaf];const tone=mineral?new THREE.Color(swatches[(p.originalIndex??i)%swatches.length]).multiplyScalar(p.tint):new THREE.Color().setScalar(p.tint);mesh.setColorAt(i,tone);});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=name==='Stone masonry'||name==='Broken upper courses'||name==='Exposed rubble hearting';mesh.receiveShadow=true;mesh.computeBoundingSphere();mesh.boundingSphere.radius+=.45;mesh.frustumCulled=true;group.add(mesh);if(['Solid masonry backing','Waterline masonry','Stone masonry','Broken upper courses','Exposed rubble hearting'].includes(name))occluders.push(mesh);return mesh;}
  // Bed the flooded crossings into the paving on both approaches.
  for(const pool of OBSTACLES.filter(n=>n.kind==='flooded-path')){
   const width=pool.halfWidth*2/5;

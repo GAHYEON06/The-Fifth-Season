@@ -348,5 +348,5 @@ export function createCrypt({room,registerWaterMesh,stoneMaterial,barkMaterial}=
  relic.rotation.y=ready?current.value*.8:0;
  }
  const stats=Object.freeze({cryptRoom:true,seasonMechanisms:4,distinctMechanisms:['growing root intake','vine waterwheel','falling leaf grate','frost pressure joint'],waterSegments:5,stairs:12,stairWidth:2.4,stairDrop:3.1,roomBounds:Object.freeze({minX:-2,maxX:5,minZ:1.2,maxZ:5.8,floorY:-3.1}),hatchBounds:Object.freeze({minX:2.1,maxX:4.7,minZ:-3.2,maxZ:1.35}),hatchPanels:2,stoneDetails:stonePieces.length,niches:2,pedestal:true,originalSeedRelic:true,lights:2,occludingMeshes:occluders.length,source:'Original crypt, staircase, stone hatch and seed relic geometry; supplied shared stone material'});
- return {gateBlocked:reservoir.gateBlocked,group,occluders,targets,update,openingUniform,stats};
+ return {warmReflection:reservoir.warmReflection,gateBlocked:reservoir.gateBlocked,group,occluders,targets,update,openingUniform,stats};
 }

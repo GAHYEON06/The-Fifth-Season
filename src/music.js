@@ -34,7 +34,7 @@ export function createForestMusic(){
   current=id;target=next;
   const d=deck(id);
   for(const {audio} of decks.values()){
-   audio.muted=!next;
+   if(audio.muted!==!next)audio.muted=!next;
    if(!next&&!audio.paused)audio.pause();
   }
   if(next)play(d);

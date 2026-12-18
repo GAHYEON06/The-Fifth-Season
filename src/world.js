@@ -262,10 +262,10 @@ export async function createWorld(scene,stage=async()=>{}){
   // the camera does not force the entire forest through the vertex shader.
   for(const p of parts){
    const cost=(p.geometry.index||p.geometry.attributes.position).count/3;
-   if(positions.length<10||cost*positions.length<69000){
+   if(positions.length<8||cost*positions.length<45000){
     groveInstance(p,positions,kind);continue;
    }
-   const cells=new Map(),size=cost>4000?23:32;
+   const cells=new Map(),size=cost>4000?17:24;
    for(const site of positions){
     const id=Math.floor(site.x/size)+','+Math.floor(site.z/size);
     if(!cells.has(id))cells.set(id,[]);
@@ -772,13 +772,22 @@ export async function createWorld(scene,stage=async()=>{}){
   sun.position.set(x-47,42,z-24);
   pendingShadow=true;
  }
+ // Keep the lights and their targets in the scene across the stair boundary.
+ // The enclosed room has its own ceiling. Avoid rendering all outdoor geometry
+ // above it, including the costly foliage shadow pass.
+ const outdoors=new THREE.Group();
+ outdoors.name='Above the vault';
+ for(const child of [...group.children]){
+  if(child!==crypt.group && child!==sun.target && !child.isLight)outdoors.add(child);
+ }
+ group.add(outdoors);
  let inVault=false;
  function update(dt,core){
   // Keep the canopy visible through the stair opening. The vaulted chamber
   // has a solid ceiling, so its camera never needs the surface foliage.
   const hidden=core.state.inCrypt&&!isCryptStairs(core.state.position);
   if(hidden!==inVault){
-   for(const {mesh} of seasonal)mesh.visible=!hidden;
+   outdoors.visible=!hidden;
    inVault=hidden;
    pendingShadow=true;
   }
@@ -808,6 +817,6 @@ export async function createWorld(scene,stage=async()=>{}){
  const surfaceTargets=[];group.traverse(o=>{if(!o.isMesh||!o.visible)return;const materials=Array.isArray(o.material)?o.material:[o.material];if(materials.some(m=>m&&m.visible!==false))surfaceTargets.push(o);});
  const countRendered=items=>items.reduce((count,p)=>count+Number(!rejectedShorePlants.has(p)),0);
  const forestStats=Object.freeze({treeSites:planted.length,shoreRocks:shoreRocks.length,keeperRepairs:4,keeperRivets:12,heartwoodGrowthVisual:true,localEvergreenSilhouette:true,heartwoodTrunk:true,heartwoodButtressRoots:8,heartwoodForks:2,heartwoodX:heartwoodCenter.x,heartwoodZ:heartwoodCenter.z,heartwoodRepairHeight:1.65,shortcutCleared:true,shortcutRouteSamples:shortcutRibbon.length,shortcutClearRadius:5.5,shoreTreeCandidates:trees.length+firs.length+trunks.length+farTrees.length+farFirs.length+saplings.length,originalTreeInstances:countRendered(trees)+countRendered(firs)+countRendered(trunks),addedBackgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundTrees:countRendered(farTrees)+countRendered(farFirs),backgroundBroadleaf:countRendered(farTrees),backgroundFirs:countRendered(farFirs),backgroundLayers:4,backgroundBands:Object.freeze(['north z112..204','south z-85..-38','west x-62..-13','east x88..153']),mediumSaplings:countRendered(saplings),ecologicalGrassPatches:true,bentNarrowGrass:true,paintedLeafGeometry:true,scannedAlphaLeafCardsRemoved:true,canopyLeafFans:countRendered(crowns),understoreyClusters:countRendered(shrubs),scannedTutorialRocks:true,tutorialScannedRocks:true,tutorialRockCount:tutorialStones.length,shoreScannedRocks:rockPositions.length,sourceScannedAssets:Object.freeze(['tree_small_02','fir_sapling','rock_moss_set_01','Lantern_01']),geometryLayout:'Existing scan geometry preserved; compact route3.5m and station6m/target4m exclusions; no mesh physics added'});
- return {wakeForest:regrowth.answer,cryptGateBlocked:crypt.gateBlocked,rootTargets:fifth.targets,drinkingHollowPresentation:drinkingStone.status,memoryPresentation:()=>({garden:bellGarden.memoryPresentation(),tree:plantedMemory.status()}),chapterLandmarkStats:chapterLandmarks.stats,chapterLandmarkPresentation:chapterLandmarks.presentation,leftLanternPresentation:()=>({visible:leftLantern.visible,x:FINAL_TREE.x-.72,y:.855,z:FINAL_TREE.z+1.08}),heartwoodPayoff:chapterLandmarks.heartwoodPayoff,riverCrossingStats:crossingScenery.stats,seasonField,surfaceTargets,seasonColors:()=>seasonal.flatMap(b=>b.positions.map((p,i)=>{const c=new THREE.Color();b.mesh.getColorAt(i,c);return {x:p.x,z:p.z,color:c.getHex()};})).concat(dressing.colorSamples()),guideVisible:()=>guide.visible,artStats,canWalk,overlapsRuinWater,consumeShadowUpdate(){const value=pendingShadow;pendingShadow=false;return value;},canalTargets:ruins.canalTargets,canalProbe:ruins.canalProbe,finalTreeTargets,finalTreePresentation:()=>({grown:heartwoodGrowth>.99,growth:heartwoodGrowth,season:heartwoodSeason,x:heartwoodCenter.x,z:heartwoodCenter.z}),seasonProbe:(point)=>seasonal.flatMap(b=>b.positions.map((p,i)=>({x:p.x,z:p.z,season:p.localSeason??0,leaf:b.leaves,evergreen:b.evergreen}))).filter(p=>Math.hypot(p.x-point.x,p.z-point.z)<8),waterRestoration:ruins.waterRestoration,bellTargets:bellGarden.targets,bellStats:bellGarden.stats,bellPresentation:bellGarden.presentation,ruinStats:ruins.stats,cryptBeam:[...crypt.targets,...crypt.occluders],cryptTargets:crypt.targets,cryptStats:crypt.stats,cryptOpening:()=>crypt.openingUniform.value,occluderMeshes:[...(ruins.occluders||[]),...chapterLandmarks.occluders,...bellGarden.occluders,heartTrunk,...crypt.occluders,...(paving?[paving]:[])],waterMeshes,floraMeshes,puzzleMeshes,update,setGuide,lantern,groundHeight,applySeason,restoreSeasons,dispose,forestStats};
+ return {warmReflection:crypt.warmReflection,wakeForest:regrowth.answer,cryptGateBlocked:crypt.gateBlocked,rootTargets:fifth.targets,drinkingHollowPresentation:drinkingStone.status,memoryPresentation:()=>({garden:bellGarden.memoryPresentation(),tree:plantedMemory.status()}),chapterLandmarkStats:chapterLandmarks.stats,chapterLandmarkPresentation:chapterLandmarks.presentation,leftLanternPresentation:()=>({visible:leftLantern.visible,x:FINAL_TREE.x-.72,y:.855,z:FINAL_TREE.z+1.08}),heartwoodPayoff:chapterLandmarks.heartwoodPayoff,riverCrossingStats:crossingScenery.stats,seasonField,surfaceTargets,seasonColors:()=>seasonal.flatMap(b=>b.positions.map((p,i)=>{const c=new THREE.Color();b.mesh.getColorAt(i,c);return {x:p.x,z:p.z,color:c.getHex()};})).concat(dressing.colorSamples()),guideVisible:()=>guide.visible,artStats,canWalk,overlapsRuinWater,consumeShadowUpdate(){const value=pendingShadow;pendingShadow=false;return value;},canalTargets:ruins.canalTargets,canalProbe:ruins.canalProbe,finalTreeTargets,finalTreePresentation:()=>({grown:heartwoodGrowth>.99,growth:heartwoodGrowth,season:heartwoodSeason,x:heartwoodCenter.x,z:heartwoodCenter.z}),seasonProbe:(point)=>seasonal.flatMap(b=>b.positions.map((p,i)=>({x:p.x,z:p.z,season:p.localSeason??0,leaf:b.leaves,evergreen:b.evergreen}))).filter(p=>Math.hypot(p.x-point.x,p.z-point.z)<8),waterRestoration:ruins.waterRestoration,bellTargets:bellGarden.targets,bellStats:bellGarden.stats,bellPresentation:bellGarden.presentation,ruinStats:ruins.stats,cryptBeam:[...crypt.targets,...crypt.occluders],cryptTargets:crypt.targets,cryptStats:crypt.stats,cryptOpening:()=>crypt.openingUniform.value,occluderMeshes:[...(ruins.occluders||[]),...chapterLandmarks.occluders,...bellGarden.occluders,heartTrunk,...crypt.occluders,...(paving?[paving]:[])],waterMeshes,floraMeshes,puzzleMeshes,update,setGuide,lantern,groundHeight,applySeason,restoreSeasons,dispose,forestStats};
 }
 

@@ -9,7 +9,10 @@ test('each portal has a clear approach to its letter and rear arch',async()=>{
    for(const side of [-.45,0,.45]){
     const p=ruinLocalPoint(r,portal.x*(1-t)+side,(r.frontZ+.8)*(1-t));
     assert.ok(!ruinWallAt(p,w=>w.interior),'approach '+r.chapter);
-    assert.ok(!ruinWallAt(ruinLocalPoint(r,side,r.backZ*t),w=>w.interior),'exit '+r.chapter);
+    // Check the entire 90 cm walking aisle along the actual bent exit route.
+    const bends=[1.62,-1.38,0,2.25,0],z=r.backZ*t;
+    const bend=bends[r.chapter-1]*Math.max(0,Math.min(1,(z-(r.chapter===4?2:0))/(r.chapter===4?1.2:2),(r.backZ-z)/(r.chapter===4?1.85:2.7)));
+    assert.ok(!ruinWallAt(ruinLocalPoint(r,side+bend,z),w=>w.interior),'exit '+r.chapter+' at '+z);
    }
   }
  }

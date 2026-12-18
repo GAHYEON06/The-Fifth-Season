@@ -1,4 +1,4 @@
-import {COURT_LAYOUTS,RUIN_ROOMS,ruinLocalPoint,ruinWallAt,isWater,obstacleAt,isCryptStairs} from './core.js';
+import {RUIN_WALLS,COURT_LAYOUTS,RUIN_ROOMS,ruinLocalPoint,ruinWallAt,isWater,obstacleAt,isCryptStairs} from './core.js';
 
 let points;
 const routes=new WeakMap();
@@ -13,6 +13,8 @@ function landmarks(){
     if(Math.abs(u)<5.7&&v> -4.65&&v<5.84)points.push(ruinLocalPoint(r,u,v));
    }
   }
+  if(r.chapter===2)for(const x of [-5.73,5.73])for(const z of [-4.46,-2.7,-.94])points.push(ruinLocalPoint(r,x,z));
+  if(r.chapter===2)for(const x of [-1.24,1.24])points.push(ruinLocalPoint(r,x,-1.04));
   const side=r.halfWidth+1.45,front=r.frontZ-1.65,rear=r.backZ+1.65;
   for(const x of [-side,side])for(const z of [front,0,rear])points.push(ruinLocalPoint(r,x,z));
   for(const p of r.portals)for(const z of [front,r.frontZ+1.65])points.push(ruinLocalPoint(r,p.x,z));
@@ -34,11 +36,28 @@ export function visibleMechanism(game,from,node,room){
  }
  return true;
 }
+// A short diagonal can clip a divider between samples. Clip the segment
+// against the same oriented footprint and walking radius used by movement.
+function clipsDivider(a,b,w){
+ const x=(a.x-w.x)*w.dz-(a.z-w.z)*w.dx,z=(a.x-w.x)*w.dx+(a.z-w.z)*w.dz;
+ const u=(b.x-a.x)*w.dz-(b.z-a.z)*w.dx,v=(b.x-a.x)*w.dx+(b.z-a.z)*w.dz;
+ let start=0,end=1;
+ for(const [p,d,r] of [[x,u,w.halfWidth+.18],[z,v,w.halfDepth+.18]]){
+  if(Math.abs(d)<1e-9){if(Math.abs(p)>=r)return false;continue}
+  const near=(-r-p)/d,far=(r-p)/d;
+  start=Math.max(start,Math.min(near,far));end=Math.min(end,Math.max(near,far));
+  if(end<=start)return false;
+ }
+ return true;
+}
+let dividers;
 export function trailDetour(game,from,to){
  const s=game.state,key=[s.chapter,to.x,to.z,s.cryptOpen,s.cryptWaterRestored,s.chapterMechanics.frostCrossed,game.getCompletion()].join('/');
  const past=routes.get(game);
- if(past?.key===key&&distance(past.from,from)<.45)return past.next;
+ if(past?.key===key&&distance(past.from,from)<.45&&(!past.next||distance(from,past.next)>.36))return past.next;
+ dividers??=RUIN_WALLS.filter(w=>w.interior||w.rail);
  function clear(a,b){
+  if(dividers.some(w=>clipsDivider(a,b,w)))return false;
   const n=Math.ceil(distance(a,b)/.28);
   for(let i=1;i<=n;i++){
    const t=i/n,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};

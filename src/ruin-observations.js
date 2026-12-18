@@ -16,7 +16,7 @@ export function readRuinMechanism(state, node) {
   case 4:
    return left
     ? {name:'the hollow step', text:state.nodeSeasons[node.id]===3 ? 'The surface has frozen from sill to sill. Beyond the ice, the letter-stone is on dry ground.' : 'Dark water hides the hollow step. A rim of frost along the stone is solid under your boot.'}
-    : {name:'the spillway', text:'The deep threshold is on the left. On the far side a dry path leads straight to the letter-stone.'};
+    : {name:'the spillway', text:'The deep threshold is on the left. On the far side, follow the broken bank to the letter.'};
   case 5: {
    if (!left) return {name:'the graft', text:'Its carved line runs back to the same old stock. All four rings grew on that one tree.'};
    const notes=[

@@ -25,7 +25,7 @@ test('front piers, side walls and back walls reject real tryMove sweeps',async()
 });
 test('closed alternative entrances block both portals',async()=>{
  const m=await api;
- for(let ch=1;ch<=5;ch++){const r=roomFor(m,ch),g=fixture(m,ch);for(const x of [-2.6,2.6]){at(g,m.ruinLocalPoint(r,x,-7.5));const dest=m.ruinLocalPoint(r,x,-3.5);assert.equal(g.tryMove(dest.x,dest.z).type,'blocked');}}
+ for(let ch=1;ch<=5;ch++){const r=roomFor(m,ch),g=fixture(m,ch);for(const x of [-2.6,2.6]){at(g,m.ruinLocalPoint(r,x,-7.5));const dest=m.ruinLocalPoint(r,x,ch===2?-4.47:-3.5);assert.equal(g.tryMove(dest.x,dest.z).type,'blocked');}}
 });
 test('completed mechanisms permit the letter and flooded entrances also require solid ice',async()=>{
  const m=await api;
@@ -36,7 +36,7 @@ test('completed mechanisms permit the letter and flooded entrances also require 
    assert.equal(g.isObstacleOpen(nodes[gate].id),false);
    turnTo(g,3);g.applySeason(nodes[gate].id);g.tick(m.FREEZE_SECONDS);
   }
-  const x=gate===0?-2.6:2.6;at(g,m.ruinLocalPoint(r,x,-7.5));const dest=m.ruinLocalPoint(r,x,-3.5);assert.equal(g.tryMove(dest.x,dest.z).type,'moved');
+  const x=gate===0?-2.6:2.6;at(g,m.ruinLocalPoint(r,x,-7.5));const dest=m.ruinLocalPoint(r,x,ch===2?-4.47:-3.5);assert.equal(g.tryMove(dest.x,dest.z).type,'moved');
   at(g,m.CHAPTERS[ch]);assert.equal(g.interact().type,'chapter-complete');assert.equal(g.state.chapter,ch+1);
  }
 });
@@ -63,7 +63,8 @@ test('rear exit blocks entry until inside letter advances chapter, then opens fo
   const g=fixture(m,ch),r=roomFor(m,ch),door=m.RUIN_WALLS.find(w=>w.chapter===ch&&w.exitDoor);assert.ok(door);assert.equal(g.isRuinWallBlocking(door),true);
   at(g,m.ruinLocalPoint(r,0,9));let dest=m.ruinLocalPoint(r,0,3);assert.equal(g.tryMove(dest.x,dest.z).type,'blocked');
   solveChapter(m,g,ch);at(g,m.CHAPTERS[ch]);assert.equal(g.interact().type,'chapter-complete');assert.equal(g.isRuinWallBlocking(door),false);
-  at(g,m.ruinLocalPoint(r,0,2));dest=m.ruinLocalPoint(r,0,9);assert.equal(g.tryMove(dest.x,dest.z).type,'moved');
+  // Approach the open doorway after rounding the interior divider.
+  at(g,m.ruinLocalPoint(r,0,5.3));dest=m.ruinLocalPoint(r,0,9);assert.equal(g.tryMove(dest.x,dest.z).type,'moved');
  }
 });
 

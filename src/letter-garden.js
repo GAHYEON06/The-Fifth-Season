@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {CHAPTERS,FINAL_TREE} from './core.js';
+import {getPlayerElevation,ruinWallAt,obstacleAt,isCryptStairs,CHAPTERS,FINAL_TREE} from './core.js';
 
 // Folded petals and two tapered leaves, painted once for each flower species.
 function flower(kind){
@@ -76,7 +76,7 @@ export function createLetterGarden(scene){
   function place(kind,x,z,i,lag){
    const growth=THREE.MathUtils.smoothstep(elapsed,lag,lag+.84);
    if(!growth)return;
-   dummy.position.set(x,-.022,z);
+   dummy.position.set(x,getPlayerElevation({},{x,z})-.022,z);
    dummy.rotation.set(.13*Math.cos(i),i*2.4,.21*Math.sin(i));
    dummy.scale.setScalar(growth*(.85+.36*Math.sin(i*71)+.17*Math.cos(i*7)));
    dummy.updateMatrix();
@@ -88,7 +88,8 @@ export function createLetterGarden(scene){
    const station=CHAPTERS[index];
    for(let i=0;i<18;i++){
     const a=i*2.4+index,r=.95+.84*(i%7)/7;
-    place(kind,station.x+r*Math.cos(a),station.z+r*Math.sin(a),i,i*.055);
+    const site={x:station.x+r*Math.cos(a),z:station.z+r*Math.sin(a)};
+    if(!ruinWallAt(site)&&!obstacleAt(site)&&!isCryptStairs(site))place(kind,site.x,site.z,i,i*.055);
    }
    if(!state.heartwoodGrown)return;
    for(let i=0;i<24;i++){

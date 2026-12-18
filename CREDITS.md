@@ -121,3 +121,36 @@ The seven chapter memories are cuts from the existing narrated opening. tools/me
 
 ## The Yearwheel
 The game plays the original full opening and ending only. The earlier seven cuts are source archives. The bronze Yearwheel, its four illuminated stones, the returning stream of light, fractured masonry and new planting details were created with OpenAI Codex using Three.js and the existing stone material. No new external media was added.
+
+## The Buried Waterworks
+The four seasonal reliefs, stone arches, pipework, moving sluices, spillways and bronze junction were built with Three.js and OpenAI Codex. The chamber reuses the existing stone material and procedural cistern plants. This revision adds no third-party media.
+
+## Bronze lily and woodland pass
+
+Kelly used OpenAI Codex for procedural Three.js geometry, shader work, animation, navigation fixes and browser testing. The bronze lily, falling water, court ornaments, wildflowers and butterflies use code and the existing game materials. No new third-party art or music was added in this pass.
+
+## The forest's reply
+
+OpenAI Codex assisted with procedural bronze corrosion and wet stone shading, the five courtyard facades, terrain-following roots, the final flowering sequence and automated playthrough checks. These changes use Three.js with existing project materials and introduce no additional external assets.
+
+## Unfurling
+
+Kelly used OpenAI Codex to refine cast bronze, design courtyard routes, implement procedural foliage and vertex animation with Three.js, and verify the keyboard route in Chrome. No additional third-party assets were introduced.
+
+## The keeper’s atlas
+
+OpenAI Codex assisted with forecourt modelling, desk placement, route and collision testing, procedural leaf venation and the unfolding shader. This pass uses existing Three.js materials and original procedural geometry. No external art was added.
+
+## Highwater
+
+Kelly used OpenAI Codex to implement regional mineral shaders, forest light interpolation, stepped terrain, moving water, leaf veins, procedural stems and browser QA in Three.js. This version reuses the existing stone textures. No new third-party assets were added.
+
+Aqueduct revision by Kelly with OpenAI Codex assistance. The cut-stone bridge, water and spray shaders, fern and sedge meshes and flowering sapling revisions use procedural Three.js geometry and the existing game materials. No new external art or sound files were added.
+
+Two Paths revision — OpenAI Codex assisted with procedural Three.js mill instruments, aged masonry, view-dependent flume shading, regional woodland models, wildflower animation and browser tests. Uses the existing feedback sounds. No external model or new audio downloads.
+
+Patina and bloom revision — OpenAI Codex assisted with branching geometry, cupped leaves, cast bronze surface maps, the mossy outfall, ending camera choreography and automated browser verification. All additions are procedural. No new third-party artwork or audio.
+
+Woodland revision by Kelly with OpenAI Codex assistance. Procedural branch meshes, petal venation, water and foam shaders, visibility optimizations and local Chrome verification. No external asset downloads.
+
+Performance and nature pass: OpenAI Codex assisted with lantern intersection tests, staged startup, frame scheduling, procedural foliage, water and playthrough verification. No new external art or music.

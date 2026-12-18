@@ -1,3 +1,8 @@
+import {quarryVertex} from './quarry.js';
+import {buildCourtAprons} from './court-aprons.js';
+import {carveRearCourts} from './rear-courts.js';
+import {hangCisternIvy} from './cistern-ivy.js';
+import {fissures} from './filtered-light.js';
 import {makeCloisterGauge} from './cloister-gauge.js';
 import {OBSTACLES} from './core.js';
 import {FLOODED_THRESHOLD_DEPTH} from './water-footprints.js';
@@ -117,13 +122,14 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  patina.magFilter=THREE.LinearFilter;patina.minFilter=THREE.LinearMipmapLinearFilter;
  patina.anisotropy=4;patina.generateMipmaps=true;patina.needsUpdate=true;
  const floodDatum={value:.8};
+ const siteCode=quarryVertex(rooms),siteKey=rooms.map(r=>[r.chapter,r.x,r.z].join('/')).join(';');
  for(const material of [stone,dampStone,floor]){
   material.userData.ruinPatina=true;
-  material.customProgramCacheKey=()=>material===floor?'courtyard-floor-2':'aged-ashlar-3';
+  material.customProgramCacheKey=()=>(material===floor?'courtyard-floor-3':'aged-ashlar-4')+siteKey;
   material.onBeforeCompile=shader=>{
    shader.uniforms.ruinPatina={value:patina};
    shader.uniforms.floodDatum=floodDatum;
-   shader.vertexShader='varying vec3 ruinStonePoint, blockPoint; varying float quarryOffset;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+   shader.vertexShader='varying vec3 ruinStonePoint, blockPoint; varying float quarryOffset; varying vec4 quarryRock;\n'+shader.vertexShader.replace('#include <project_vertex>',`
     blockPoint=position; quarryOffset=0.;
     vec4 stoneVertex=vec4(transformed,1.);
     #ifdef USE_INSTANCING
@@ -131,8 +137,9 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      quarryOffset=fract(dot(instanceMatrix[3].xyz,vec3(.413,.317,.673)));
     #endif
     ruinStonePoint=(modelMatrix*stoneVertex).xyz;
+    ${siteCode}
     #include <project_vertex>`);
-   shader.fragmentShader='uniform sampler2D ruinPatina; uniform float floodDatum; varying vec3 ruinStonePoint, blockPoint; varying float quarryOffset; float mineralHeight, surfaceDamp;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   shader.fragmentShader='uniform sampler2D ruinPatina; uniform float floodDatum; varying vec3 ruinStonePoint, blockPoint; varying float quarryOffset; varying vec4 quarryRock; float mineralHeight, surfaceDamp;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     {
      vec3 p=ruinStonePoint;
@@ -150,6 +157,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      diffuseColor.rgb*=mix(vec3(1.12,1.10,1.055),vec3(.66,.77,.72),runoff);
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.255,.137)*(.68+.55*flecks.g),crust*.79);
      ${material===floor?`
+     diffuseColor.rgb*=mix(vec3(1.),quarryRock.rgb,.62);
      float weather=texture2D(ruinPatina,p.xz*.083).g;
      float wet=smoothstep(.42,.67,weather+.17*(flecks.r-.5));
      diffuseColor.rgb*=mix(vec3(1.08,1.03,.95),vec3(.49,.65,.52),wet);
@@ -165,7 +173,13 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      float layers=smoothstep(.53,.77,stoneGrain.g)*(.45+.55*pits.r);
      limestone*=.70+.43*pits.b+.17*layers;
      limestone*=1.-.66*stoneGrain.a;
-     float joint=1.-smoothstep(.01,.20,.5-abs(blockPoint.y));
+     // Only instanced ashlar has a unit-box joint. The merged arches use
+     // world coordinates, so their undersides pick up the moisture instead.
+     #ifdef USE_INSTANCING
+      float joint=1.-smoothstep(.01,.20,.5-abs(blockPoint.y));
+     #else
+      float joint=max(0.,-face.y);
+     #endif
      float moisture=clamp(.45*runoff+joint*(.32+.42*flecks.b),0.,1.);
      float colony=smoothstep(.48,.68, flecks.r*.50+pits.r*.27+moisture*.43);
      vec3 dampLedge=mix(vec3(.115,.136,.085),vec3(.23,.248,.143),pits.b);
@@ -185,8 +199,17 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      float ridge=floodDatum+.075*(flecks.g-.5)+.026*(pits.g-.5)+.012*sin(p.x*.9+p.z*.6);
      float wet=(1.-smoothstep(ridge-.22,ridge+.015,p.y))*(1.-abs(face.y));
      float salts=(1.-smoothstep(.009,.058,abs(p.y-ridge)))*smoothstep(.24,.63,pits.g);
-     float sediment=texture2D(ruinPatina,vec2(bedding.x*.24,bedding.y*3.8+stoneGrain.g*.55)).g;
-     vec3 dryStone=diffuseColor.rgb*(.87+.29*sediment);
+     // The same filtered sample supplies bedding and fractured calcite.
+     // Rain undercuts soft bands. Bright seams survive on the drier faces.
+     float bed=bedding.y+bedding.x*quarryRock.w;
+     vec4 strata=texture2D(ruinPatina,vec2(bedding.x*.24,bed*3.8+stoneGrain.g*.55));
+     float sediment=strata.g;
+     float calcite=smoothstep(.66,.83,sediment)*(.35+.65*pits.g);
+     float oxide=smoothstep(.46,.77,seam)*smoothstep(.35,.68,stoneGrain.r);
+     vec3 dryStone=diffuseColor.rgb*quarryRock.rgb*(.81+.36*sediment);
+     dryStone=mix(dryStone,vec3(.48,.435,.31),calcite*.31);
+     dryStone*=mix(vec3(1.),vec3(.89,.65,.48),oxide*(1.-crust));
+     mineralHeight+=.0021*calcite-.0016*oxide;
      diffuseColor.rgb=mix(dryStone,dryStone*vec3(.52,.63,.58),wet*(.43+.49*flecks.g));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.39,.365,.27),salts*.43*(1.-abs(face.y)));
      // Micropores and lime inclusions become visible where the weather has
@@ -195,7 +218,11 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
      vec4 grit=texture2D(ruinPatina,toolUV*4.6);
      float closeRead=1.-smoothstep(3.,11.,distance(cameraPosition,p));
      vec3 halfSize=abs(blockPoint);
-     float secondAxis=max(min(halfSize.x,halfSize.y),min(halfSize.z,max(halfSize.x,halfSize.y)));
+     #ifdef USE_INSTANCING
+      float secondAxis=max(min(halfSize.x,halfSize.y),min(halfSize.z,max(halfSize.x,halfSize.y)));
+     #else
+      float secondAxis=.37+.12*stoneGrain.a;
+     #endif
      float shoulder=smoothstep(.40,.485,secondAxis);
      float spall=shoulder*smoothstep(.37,.69,pits.g);
      float pocket=smoothstep(.53,.76,grit.g+.18*(grit.b-.5));
@@ -228,6 +255,8 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  const seam=new THREE.MeshStandardMaterial({color:0x51554b,roughness:1});
  const mortar=new THREE.MeshStandardMaterial({color:0x8e8672,roughness:1});
  mortar.customProgramCacheKey=()=> 'recessed-lime-mortar-1';
+ fissures(dampStone);
+ fissures(floor);
  mortar.onBeforeCompile=shader=>{
   shader.uniforms.ruinPatina={value:patina};
   shader.vertexShader='varying vec3 mortarPosition;\n'+shader.vertexShader.replace('#include <project_vertex>',
@@ -267,7 +296,7 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
  const wallRoots=makeJointGrowth(greatRootMaterial);
  // Solid base courses retain every collider's footprint, including rear and side walls.
  for(const w of walls){
-  if(w.interior||w.exitDoor||w.shortcutDoor)continue;
+  if(w.rail||w.apron||w.interior||w.exitDoor||w.shortcutDoor)continue;
   const dryStart=blocks.length,wetStart=wetBlocks.length;
   const hw=Math.max(.08,w.halfWidth??.5),hd=Math.max(.08,w.halfDepth??.5),alongX=hw>=hd;
   const length=(alongX?hw:hd)*2,thickness=(alongX?hd:hw)*2;
@@ -592,6 +621,8 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
    heroPlace(room,extrudedShape([[-.18,.19],[.16,.20],[.11,-.08],[.01,-.20],[-.12,-.095]],.085),cx,3.84,face-.07);
   }
  }
+ buildCourtAprons(walls,heroPlace,extrudedShape,ringWedge,(...args)=>place(blocks,...args));
+ carveRearCourts(rooms,heroPlace,extrudedShape,ringWedge);
  if(heroParts.length){const heroGeometry=mineralPlanes(mergeGeometries(heroParts.map(g=>g.index?g.toNonIndexed():g),false));const heroColors=heroGeometry.attributes.color,heroPositions=heroGeometry.attributes.position;for(let i=0;i<heroColors.count;i++){const x=heroPositions.getX(i),y=heroPositions.getY(i),z=heroPositions.getZ(i),mottle=.90+noise(x*.08,z*.08,8)*.11,damp=Math.exp(-Math.max(0,y)*1.6);heroColors.setXYZ(i,heroColors.getX(i)*mottle*(1-damp*.12),heroColors.getY(i)*mottle*(1-damp*.045),heroColors.getZ(i)*mottle*(1-damp*.065));}const monument=new THREE.Mesh(heroGeometry,stone);monument.name='Hero Sundial Gate — carved broken oculus';monument.castShadow=true;monument.receiveShadow=true;group.add(monument);occluders.push(monument);}
  if(creeperParts.length){const creepers=new THREE.Mesh(mergeGeometries(creeperParts.map(g=>g.index?g.toNonIndexed():g),false),creeperMaterial);creepers.name='Wall-hugging hanging creepers';group.add(creepers);}
  // A forgotten, shallow stone watercourse connects the forest bank to the first courtyard.
@@ -775,6 +806,37 @@ export function createRuins({rooms=[],walls=[],stoneMaterial,groundMaterial,bark
   const door=new THREE.Mesh(mergeGeometries(boards,false),oakBoards);
   const straps=new THREE.Mesh(mergeGeometries(hardware,false),gateIron);straps.name='Forged straps and rivets';straps.castShadow=true;straps.receiveShadow=true;door.add(straps);
   door.name=`Courtyard ${w.chapter} rear exit`;door.position.set(w.x,1.525,w.z);door.rotation.y=yaw(w);door.castShadow=true;door.receiveShadow=true;door.userData.exitDoor=true;door.userData.chapter=w.chapter;group.add(door);occluders.push(door);exitDoors.push({door,descriptor:w,chapter:w.chapter,lift:0,initialized:false});
+  // The raised door slides into the stone housing, behind the sun calendar.
+  const facade=new THREE.Group();facade.rotation.y=yaw(w);facade.position.set(w.x,0,w.z);group.add(facade);
+  hangCisternIvy(facade,false,w.chapter);
+  for(const face of [-1,1]){
+   for(let row=0;row<5;row++){
+    for(let col=-1;col<=1;col++)place(blocks,w,col*.824,3.732+.546*row,face*.589,.82,.541,.192,0,.63+.095*hash(col+2,row));
+   }
+  }
+  const ornament=[];
+  for(const r of [.47,.92,1.018])ornament.push(new THREE.TorusGeometry(r,r>.94?.046:.025,7,48));
+  const spokes=[0,8,12,5,6,16][w.chapter];
+  for(let j=0;j<spokes;j++){
+   const a=j*2*Math.PI/spokes;
+   if(w.chapter===4){
+    const twig=new THREE.BoxGeometry(.047,.78,.046).translate(0,.44,0).rotateZ(a);ornament.push(twig);
+    for(const sign of [-1,1])ornament.push(new THREE.BoxGeometry(.037,.24,.036).rotateZ(sign*.83).translate(-.08*sign,.59,0).rotateZ(a));
+   }else{
+    ornament.push(new THREE.SphereGeometry(1,9,6).scale(.37*Math.sin(Math.PI/spokes),.19,.044).translate(0,.682,0).rotateZ(a));
+    ornament.push(new THREE.SphereGeometry(.039,7,5).translate(0,.973,0).rotateZ(a));
+   }
+  }
+  const charm=new THREE.Mesh(mergeGeometries(ornament.map(g=>g.index?g.toNonIndexed():g)),
+   new THREE.MeshStandardMaterial({color:[0,0xc1a063,0x88ac99,0xc17a43,0x97babe,0xc39a5c][w.chapter],roughness:.59,metalness:.33}));
+  charm.position.set(0,4.84,-.794);facade.add(charm);
+  const convex=new THREE.Mesh(new THREE.SphereGeometry(.38,24,14).scale(1,1,.35),
+   new THREE.MeshStandardMaterial({color:0x34574b,roughness:.45,metalness:.4}));
+  convex.position.set(0,4.84,-.78);facade.add(convex);
+  for(const sign of [-1,1]){
+   place(caps,w,sign*1.86,3.43,-.62,.78,.214,.76,0,.76);
+   place(caps,w,sign*1.78,6.54,-.21,.85,.34,1.49,0,.7);
+  }
   // The moving oak gate needs fixed jambs above the broken rear courses.
   for(const side of [-1,1]){
    const offset=side*(width/2+.32);

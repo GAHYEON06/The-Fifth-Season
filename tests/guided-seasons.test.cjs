@@ -127,3 +127,78 @@ test('the old wooden bell support no longer blocks the gap by the left pier',asy
  assert.notEqual(g.tryMove(end.x,end.z).type,'blocked');
  assert.equal(g.isNearBell(),true);
 });
+
+test('archive exit keeps the guide outside the jamb before turning to the shoot',async()=>{
+ const {GameCore,FINAL_TREE}=await api;
+ const game=new GameCore();
+ Object.assign(game.state,{chapter:6,phase:'playing'});
+ at(game,{x:35.55,z:69.5});
+ assert.equal(game.guidance({assisted:true}).stage,'courtyard-exit');
+ for(let i=0;i<96;i++){
+  const h=game.guidance({assisted:true}),p=game.state.position;
+  if(Math.hypot(p.x-FINAL_TREE.x,p.z-FINAL_TREE.z)<4)return;
+  const step=Math.min(.185,h.distance)/h.distance;
+  const move=game.tryMove(p.x+(h.target.x-p.x)*step,p.z+(h.target.z-p.z)*step);
+  assert.notEqual(move.type,'blocked',move.reason);
+ }
+ assert.fail('The guide never reached the last clearing');
+});
+
+test('an oblique approach to the winter door lines up before it crosses',async()=>{
+ const m=await api,g=new m.GameCore(),s=g.state,r=m.RUIN_ROOMS[3];
+ s.chapter=4;at(g,m.ruinLocalPoint(r,-.7,-6.87));
+ turnTo(g,3);g.applySeason('ch4-node0');g.tick(1.2);
+ for(let i=0;i<70&&!g.isChapterSolved();i++){
+  const h=g.guidance({assisted:true}),p=s.position;
+  const f=Math.min(1,.185/h.distance);
+  assert.equal(g.tryMove(p.x+(h.target.x-p.x)*f,p.z+(h.target.z-p.z)*f).type,'moved');
+ }
+ assert.equal(s.chapterMechanics.frostCrossed,true);
+});
+
+test('prior saves in a new interior regain a clear walking position',async()=>{
+ const m=await api;
+ for(const wall of m.RUIN_WALLS.filter(w=>w.interior)){
+  const p={x:wall.x,z:wall.z};
+  const g=new m.GameCore({version:1,chapter:wall.chapter,position:p,safe:p});
+  assert.equal(g.state.chapter,wall.chapter);
+  assert.ok(!m.ruinWallAt(g.state.position));
+  assert.ok(!m.ruinWallAt(g.state.safe));
+ }
+});
+
+test('restored courts bend around the new dividers without skipping the rear arch',async()=>{
+ const m=await api;
+ for(const chapter of [1,2,4]){
+  const r=m.RUIN_ROOMS[chapter-1],g=new m.GameCore();
+  g.state.chapter=chapter+1;at(g,r);
+  const end=m.ruinLocalPoint(r,0,7.1);
+  assert.equal(g.tryMove(end.x,end.z).reason,'ruin-wall');
+  at(g,r);
+  let maxSide=0,z=0;
+  for(let i=0;i<100&&z<6.75;i++){
+   const p=g.state.position,h=g.guidance({assisted:true});
+   const step=Math.min(1,.185/h.distance);
+   assert.equal(g.tryMove(p.x+(h.target.x-p.x)*step,p.z+(h.target.z-p.z)*step).type,'moved');
+   const x=g.state.position.x-r.x,d=g.state.position.z-r.z;
+   maxSide=Math.max(maxSide,Math.abs(x*r.dz-d*r.dx));
+   z=x*r.dx+d*r.dz;
+  }
+  assert.ok(z>6.74&&maxSide>.85);
+ }
+});
+
+test('court letters have individual reachable sites and cannot be read from the old centre',async()=>{
+ const m=await api;
+ const sites=new Set();
+ for(const r of m.RUIN_ROOMS){
+  const g=new m.GameCore();g.state.chapter=r.chapter;
+  const book=m.CHAPTERS[r.chapter];
+  assert.ok(!m.ruinWallAt(book)&&!m.obstacleAt(book)&&!m.isCryptStairs(book),book.name);
+  at(g,r);assert.equal(g.isNearChapterStone(),false,book.name);
+  const dx=book.x-r.x,dz=book.z-r.z;
+  sites.add([dx*r.dz-dz*r.dx,dx*r.dx+dz*r.dz].map(Math.round).join(','));
+  at(g,book);assert.ok(g.isNearChapterStone());
+ }
+ assert.equal(sites.size,5);
+});

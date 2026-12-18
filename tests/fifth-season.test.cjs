@@ -13,11 +13,18 @@ test('five alternate paths let a player enter, claim the letter and resume',asyn
   }
   const walk=(x,z)=>{const p=at(x,z);return g.tryMove(p.x,p.z).type};
   if(chapter===3){assert.equal(walk(2.6,-3.72),'blocked');g.tick(1.2);}
-  assert.equal(walk(2.6,-3.72),'moved',String(chapter));
+  assert.equal(walk(2.6,chapter===2?-4.47:-3.72),'moved',String(chapter));
   assert.equal(g.state.otherWays[chapter],2);
   assert.ok(g.isChapterSolved());g.load(g.save());assert.ok(g.isChapterSolved());
   if(chapter===5)assert.equal(walk(1.65,-1.47),'moved');
-  assert.equal(walk(0,0),'moved',String(chapter));
+  for(let i=0;i<150&&!g.isNearChapterStone();i++){
+   const h=g.guidance({assisted:true}),p=g.state.position;
+   const task=g.millTask();
+   if(task?.near){turnTo(g,task.season);assert.equal(g.interact().type,'mill');continue}
+   const t=Math.min(1,.185/h.distance);
+   assert.equal(g.tryMove(p.x+(h.target.x-p.x)*t,p.z+(h.target.z-p.z)*t).type,'moved','letter '+chapter);
+  }
+  assert.ok(g.isNearChapterStone(),'letter '+chapter);
   assert.equal(g.interact().type,'chapter-complete');
  }
 });

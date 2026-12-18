@@ -8,7 +8,7 @@ test('the interaction prompt and action share the same reach at a letter and the
  for(const chapter of [0,6]){
   const g=new GameCore(),s=g.state,stone=CHAPTERS[chapter];
   s.chapter=chapter;s.tutorialStep=3;s.heartwoodGrown=chapter===6;if(chapter===6){s.position={x:stone.x,z:stone.z+4};awakenRoots(g);}
-  const reach=chapter===6?7.5:3.8;
+  const reach=chapter===6?7.5:chapter===0?3.8:2.1;
   s.position={x:stone.x,z:stone.z+reach+.1};
   assert.equal(g.isNearChapterStone(),false);
   assert.equal(g.interact().reason,'too-far');

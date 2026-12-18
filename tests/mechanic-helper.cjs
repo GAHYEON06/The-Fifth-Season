@@ -7,7 +7,12 @@ exports.turnTo=turnTo;
 exports.solveChapter=(m,g,ch)=>{
  const cast=(id,season)=>{turnTo(g,season);return g.applySeason(id);};
  if(ch===1)cast('ch1-node0',0);
- if(ch===2){cast('ch2-node0',0);cast('ch2-node1',1);}
+ if(ch===2){cast('ch2-node0',0);cast('ch2-node1',1);
+  for(const [x,season] of [[-1.61,3],[1.61,0]]){
+   g.state.position=m.ruinLocalPoint(m.RUIN_ROOMS[1],x,-2.7);turnTo(g,season);
+   if(g.interact().type!=='mill')throw Error('missing mill wheel');
+  }
+ }
  if(ch===3){cast('ch3-node0',2);g.toggleLantern();g.toggleLantern();}
  if(ch===4){
   const r=m.RUIN_ROOMS[3];cast('ch4-node0',3);g.tick(1.2);

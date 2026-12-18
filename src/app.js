@@ -1,3 +1,6 @@
+import {beamHit} from './beam-hit.js';
+import {meadowShot} from './meadow-camera.js';
+import {RUIN_ROOMS} from './core.js';
 import {blocksGateway,nearFirstWalk} from './placement.js';
 import {SEASON_ROOTS,OTHER_WAYS} from './core.js';
 import {createLetterGarden} from './letter-garden.js';
@@ -42,7 +45,13 @@ function currentGuide(){return core.guidance({assisted:core.state.assist||helpTi
 function guideVisible(){
  return helpTime>0 || (core.state.assist && (core.state.chapter===0 || settings.guidance==='all'));
 }
-function focusGuide(){if(!guideVisible()){toast('Exploring freely. Press H if you want help finding the next step.');return;}const st=core.state,g=currentGuide();const target=g.target;const dx=target.x-st.position.x,dz=target.z-st.position.z;yaw=Math.atan2(-dx,-dz);pitch=Math.atan2(target.y-((world?.groundHeight?.(st.position.x,st.position.z,st)||0)+1.65),Math.hypot(dx,dz));lastBeamKey='';held.clear();}
+function focusGuide(){if(!guideVisible()){toast('Exploring freely. Press H if you want help finding the next step.');return;}const st=core.state,g=currentGuide();const t=core.millTask(),target={...g.target};
+ if(t?.near&&t.correct!==false){
+  const r=RUIN_ROOMS[1],u=t.tag==='echo'?.43*Math.sign(t.x):0,v=t.tag==='water'?-.59:0;
+  target.x+=u*r.dz+v*r.dx;target.z+=v*r.dz-u*r.dx;
+  target.y=t.tag==='water'?3.17:1.14;
+ }
+ const dx=target.x-st.position.x,dz=target.z-st.position.z;yaw=Math.atan2(-dx,-dz);pitch=Math.atan2(target.y-((world?.groundHeight?.(st.position.x,st.position.z,st)||0)+1.65),Math.hypot(dx,dz));lastBeamKey='';held.clear();}
 const seasonNotes = [
  'Ice thaws and new shoots emerge.',
  'Grass thickens and branches fill with leaves.',
@@ -146,7 +155,7 @@ function trailNote(){
  if(state.chapter===6&&state.rootMask===15&&!state.wheelTurned)return {title:'The Yearwheel',body:'Turn the golden wheel beside the oldest tree with E.'};
  if(state.chapter===6&&state.heartwoodGrown)return {title:chapter.name,body:'The tree has grown. Bring the lantern to the stone beneath its branches.'};
  if(state.chapter>0 && state.chapter<6 && core.isChapterSolved()){
-  return {title:chapter.name,body:'The mechanism is moving. The keeper left a letter on the low stone inside the court.'};
+  return {title:chapter.name,body:chapter.clue+' Press E beside the letter.'};
  }
  if(state.chapter===5){
   const marks=core.getChapterMechanic().step;
@@ -201,7 +210,7 @@ let knockAnswered=false,answerTime=0;
 function answerKnock(){
  if(screen!=='canopy'||canopyTime<1.3||knockAnswered)return;
  knockAnswered=true;answerTime=canopyTime;
- feedback.knockBack();
+ feedback.knockBack();world.wakeForest();
  $('knock-back').textContent=core.state.cryptWaterRestored?'The roots answer from the cistern.':'The sound carries across the water.';
 }
 $('knock-back').onclick=answerKnock;
@@ -214,15 +223,8 @@ function settleUnderCanopy(dt){
 
  canopyTime+=dt;
  world.lantern.visible=false;
- const {x,z}=FINAL_TREE;
- // Give the reply time to travel from the lantern at the roots into the crown.
  const since=knockAnswered?canopyTime-answerTime:0;
- const sweep=quietCamera.matches?Number(since>2):THREE.MathUtils.smootherstep(since,.65,7.1);
- const rise=quietCamera.matches?sweep:THREE.MathUtils.smootherstep(since,.3,6.9);
- // Stay above the open glade. The eastern crane cuts across the old camera track.
- const arc=-.52-.34*sweep, radius=5.45+7.7*sweep;
- camera.position.set(x+Math.sin(arc)*radius,1.74+6.8*rise,z+Math.cos(arc)*radius);
- camera.lookAt(x-.62*(1-sweep),.78+7.10*rise,z+1.15*(1-sweep));
+ meadowShot(camera,FINAL_TREE,since,quietCamera.matches,world.groundHeight);
  if(since>2.75){$('knock-back').textContent='THE FIFTH SEASON   ·   All four live on.';$('knock-back').classList.toggle('hidden',since>8.8);}
  if(since>=9.3 && world.finalTreePresentation().grown)film('ending',endingStory);
 }
@@ -268,7 +270,7 @@ const mechanismLabels=[
 function objectName(node){
  return mechanismLabels[node.chapter]?.[node.index] || 'Side chamber';
 }
-function applyBeam(dt){aimClock+=dt;beamRayClock+=dt;if(beamRayClock<.06&&lastRaySeason===core.state.season)return;beamRayClock=0;lastRaySeason=core.state.season;ray.setFromCamera(new THREE.Vector2(0,0),camera);ray.far=13;const objects=[...(world.surfaceTargets||[]),...crates.map(c=>c.mesh),...scene.children.filter(o=>o.userData.grave),...world.waterMeshes,...(world.rootTargets||[]),...(world.finalTreeTargets||[]),...(world.canalTargets||[]),...(world.bellTargets||[]),...(world.cryptTargets||[]),...(world.occluderMeshes||[]),...world.floraMeshes,...world.puzzleMeshes.values()];const hit=ray.intersectObjects(objects,true).find(h=>{let o=h.object;while(o){if(o.visible===false)return false;o=o.parent;}return true;});let targetId,point;if(hit){let o=hit.object;while(o&&!o.userData.targetId)o=o.parent;targetId=o?.userData.targetId;point=hit.point;}else{const p=ray.ray.intersectPlane(groundPlane,beamEnd);if(p&&p.distanceTo(camera.position)<13){point=p;targetId=isWater(p.x,p.z)?'water':'flora';}}
+function applyBeam(dt){aimClock+=dt;beamRayClock+=dt;if(beamRayClock<.06&&lastRaySeason===core.state.season)return;beamRayClock=0;lastRaySeason=core.state.season;camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2(0,0),camera);ray.far=13;const objects=core.state.inCrypt?world.cryptBeam:[...(world.surfaceTargets||[]),...crates.map(c=>c.mesh),...scene.children.filter(o=>o.userData.grave),...world.waterMeshes,...(world.rootTargets||[]),...(world.finalTreeTargets||[]),...(world.canalTargets||[]),...(world.bellTargets||[]),...(world.cryptTargets||[]),...(world.occluderMeshes||[]),...world.floraMeshes,...world.puzzleMeshes.values()];const hit=beamHit(ray,objects);let targetId,point;if(hit){let o=hit.object;while(o&&!o.userData.targetId)o=o.parent;targetId=o?.userData.targetId;point=hit.point;}else if(!core.state.inCrypt){const p=ray.ray.intersectPlane(groundPlane,beamEnd);if(p&&p.distanceTo(camera.position)<13){point=p;targetId=isWater(p.x,p.z)?'water':'flora';}}
 
  if(point&& !SEASON_ROOTS.some(n=>n.id===targetId)&&!['water','flora','surface','heartwood','ancient-canal','bell-garden',BELL_SEEDPODS,...NODES.map(n=>n.id),...CRYPT_SEALS.map(n=>n.id)].includes(targetId))targetId='surface';
  aim=point?{id:targetId,point:{x:point.x,y:point.y,z:point.z}}:null;
@@ -280,6 +282,12 @@ function applyBeam(dt){aimClock+=dt;beamRayClock+=dt;if(beamRayClock<.06&&lastRa
   if(s.chapter===2)$('aim-label').textContent='Walk closer to thaw the basin';
   lastBeamKey='';
   return;
+ }
+ const seal=CRYPT_SEALS.find(n=>n.id===targetId);
+ if(s.inCrypt&&seal){
+  const done=s.cryptSealSolved.includes(seal.id);
+  const action=done?'Restored':!s.lanternOn?'F · Light lantern':s.season===seal.requiredSeason?'Receiving light':guideVisible()?'R · '+SEASONS[seal.requiredSeason]:'Dormant';
+  $('aim-label').textContent=seal.name+' · '+action;
  }
  if(targetId===BELL_SEEDPODS && s.bellGardenRung){
   $('aim-label').textContent=s.bellSeedHarvested?'Split seed husks':'Silk pods';
@@ -296,7 +304,14 @@ function applyBeam(dt){aimClock+=dt;beamRayClock+=dt;if(beamRayClock<.06&&lastRa
    if(!progress.complete&&node.chapter===5)feedback.fireflyNote(progress.step);
   }
   seasonImpacts?.emit({x:point.x,y:point.y,z:point.z},s.season,camera,targetId);if(!e.surface&&!e.crypt&&!e.bellGarden&&!e.heartwood)world.applySeason(point,s.season,LIGHT_RADIUS);if(e.root){if(settings.sound)feedback.fireflyNote(s.season+1);toast(e.fifth?'Four lights · Turn the golden Yearwheel beside the tree with E.':SEASONS[s.season]+' lives here. The root will remember.',4);save();}
- if(e.heartwood&&e.grew){toast('Four buds, four seasons. Shine a different season on each root.',5);if(settings.sound){feedback.sync(true);feedback.unlock().then(ok=>{if(ok)feedback.heartwoodGrowth?.();});}}if(e.seedHarvest){feedback.seedRelease();toast('The pods split. One lantern cell slips into your bag.',5);}else if(e.bellGarden&&e.solved)toast('The chain lifts the bell. Step closer and press E.',4);if(e.crypt)toast(e.solved?`${CRYPT_SEALS.find(n=>n.id===e.target).name} restored. Water route ${e.waterStage}/4.`:'The mechanism waits for another season.');if(e.recovered)toast(tr('얼음이 녹아 마지막 안전한 땅으로 돌아왔어요.','The ice melted. You returned to safe ground.'));else if(e.optionalReward&&!e.seedHarvest)toast(`Firefly freed · ${rescuedLights(s)}/${FIREFLY_SITES.length}   +1 cell. Switch off the lantern to recharge.`,5);else if(progress?.complete&&!previous?.complete)toast(['','The roots settle against the sill.','The summer roots lift the watergate.','The withered briar lets the latch rise.','You crossed the frozen sill.','One full year has opened the archive.'][node.chapter],3);save();}}
+ if(e.heartwood&&e.grew){toast('Four buds, four seasons. Shine a different season on each root.',5);if(settings.sound){feedback.sync(true);feedback.unlock().then(ok=>{if(ok)feedback.heartwoodGrowth?.();});}}if(e.seedHarvest){feedback.seedRelease();toast('The pods split. One lantern cell slips into your bag.',5);}else if(e.bellGarden&&e.solved)toast('The chain lifts the bell. Step closer and press E.',4);if(e.crypt){
+  if(e.solved){
+   feedback.fireflyNote(e.restoredCount);
+   const next=CRYPT_SEALS[e.waterStage];
+   toast(next&&!guideVisible()?e.restoredCount+'/4 restored':next?e.restoredCount+'/4 restored · '+(e.restoredCount>e.waterStage?'Reconnect the flow at the ':'Next · ')+next.name:
+    '4/4 restored · Press E at the golden seed to release the water.',4);
+  }else if(guideVisible())toast(seal.clue,4);
+ }if(e.recovered)toast(tr('얼음이 녹아 마지막 안전한 땅으로 돌아왔어요.','The ice melted. You returned to safe ground.'));else if(e.optionalReward&&!e.seedHarvest)toast(`Firefly freed · ${rescuedLights(s)}/${FIREFLY_SITES.length}   +1 cell. Switch off the lantern to recharge.`,5);else if(progress?.complete&&!previous?.complete)toast(['','The roots settle against the sill.','The summer roots lift the watergate.','The withered briar lets the latch rise.','You crossed the frozen sill.','One full year has opened the archive.'][node.chapter],3);save();}}
 let lastLocation='';
 function announceLocation(st){
  const location=st.generation+'-'+st.chapter+'-'+st.inCrypt;
@@ -315,7 +330,7 @@ function updateHud(){if(!modalType)announceLocation(core.state);document.body.cl
   $('suggested-season').textContent=raw.requiredSeason===st.season ? targetSeason+' ready · Shine here' : 'Turn the dial to '+targetSeason;
  }$('interact-now').classList.toggle('hidden',!core.isChapterSolved()||!core.isNearChapterStone());if(core.nearRootDial()){
   $('interact-now').classList.toggle('hidden',st.rootAwake);
-  $('interact-now').textContent='E · Turn the brass flower';
+  $('interact-now').textContent='E · Open the bronze lily';
  }else if(st.inCrypt){$('interact-now').classList.toggle('hidden',!core.canReadCryptRelic());$('interact-now').textContent=core.isCryptSolved()?'E · Release the watercourse':'E · Read the seed valve';}else $('interact-now').textContent=tr(st.chapter===6?'E · 랜턴 돌려주기':'E · 편지 읽기',st.chapter===6?'E · Return the lantern':'E · Read the letter');if(!st.inCrypt&&core.isNearBell()&&(!st.bellGardenRung||st.keeperMemory==='unmade'||!st.bellSeedHarvested)){$('interact-now').classList.remove('hidden');$('interact-now').textContent=st.bellGardenRung?(st.keeperMemory==='unmade'?'E · Read the seed-case':'E · Examine the pods'):core.canRingBell()?'E · Ring the garden bell':'E · Examine the sleeping bell';}if(st.chapter===6&&st.keeperMemory==='carry'&&core.isNearChapterStone()){$('interact-now').classList.remove('hidden');$('interact-now').textContent='E · Plant the remembered seed';}if(core.isNearWheel()&&!st.wheelTurned&&st.keeperMemory!=='carry'){
   $('interact-now').classList.remove('hidden');
   $('interact-now').textContent=st.rootMask===15?'E · Turn the Yearwheel':'E · Inspect the Yearwheel';
@@ -332,12 +347,19 @@ function updateHud(){if(!modalType)announceLocation(core.state);document.body.cl
  }
  // Once the passage is open, let the walking instruction take precedence.
  if(raw.waitingForIce||(guideVisible()&&(raw.stage==='cross-ice'||(raw.stage==='entry'&&core.isObstacleOpen(aim?.id)))))$('aim-label').textContent='';
+ const task=core.millTask();
+ if(task?.near&&task.correct!==false){
+  $('interact-now').classList.remove('hidden');
+  $('interact-now').textContent=task.tag==='echo'?(st.lanternOn?'F · Dim lantern / E · Chime':'E · Sound the chime'):(task.season===3?'Winter · E · Lock wheel':'Spring · E · Release');
+ }else if(st.chapter===2&&!st.mill.route&&core.isNearChapterStone())$('interact-now').textContent='E · Inspect seal';
  const guiding=guideVisible();world.setGuide(g.target,guiding);$('direction').classList.toggle('hidden',!guiding);$('world-marker').classList.add('hidden');if(guiding){const dx=g.target.x-st.position.x,dz=g.target.z-st.position.z,desired=Math.atan2(-dx,-dz),diff=THREE.MathUtils.euclideanModulo(desired-yaw+Math.PI,Math.PI*2)-Math.PI;const direction=Math.abs(diff)<.3?tr('앞으로 걸어가세요','WALK AHEAD'):Math.abs(diff)>2.5?tr('뒤쪽에 있어요','TURN AROUND'):diff<0?tr('오른쪽을 보세요','LOOK RIGHT'):tr('왼쪽을 보세요','LOOK LEFT');const top=$('bearing');const freezeFirst=raw.stage==='river-ice'&&Math.abs(diff)<.3&&!core.isFrozenAt(g.target);const inReach=selected&&raw.stage!=='river-ice'&&Math.hypot(dx,dz)<8&&Math.abs(diff)<.3;
-  top.textContent=raw.waitingForIce?'ICE FORMING · WAIT':freezeFirst?'FREEZE THE WATER':inReach?(st.lanternOn?'AIM THE LANTERN':'F · LIGHT THE LANTERN'):`${direction} · ${Math.hypot(dx,dz)<1?'< 1':Math.ceil(Math.hypot(dx,dz))} m`;const v=new THREE.Vector3(g.target.x,g.target.y??1.65,g.target.z).project(camera);if(v.z>0&&v.z<1&&Math.abs(v.x)<.94&&Math.abs(v.y)<.88){const m=$('world-marker');m.classList.remove('hidden');m.style.left=`${(v.x+1)*innerWidth/2}px`;m.style.top=`${Math.max(36,Math.min(innerHeight-76,(1-v.y)*innerHeight/2-34))}px`;m.textContent=tr('다음 목표',raw.stage==='river-ice'?'ICE PATH':raw.stage==='bank'?'FAR BANK':st.chapter===0?'NEXT STONE':'NEXT STEP');}}
+  top.textContent=task?.near&&task.correct!==false?
+   (task.tag==='echo'?(st.lanternOn?'F · DIM THE LANTERN':'E · SOUND THE CHIME'):!st.lanternOn?'F · LIGHT THE LANTERN':task.season===st.season?'E · TURN THE WHEEL':'R · SELECT '+SEASONS[task.season].toUpperCase()):
+   task?direction+' · '+Math.ceil(Math.hypot(dx,dz))+' m':raw.waitingForIce?'ICE FORMING · WAIT':freezeFirst?'FREEZE THE WATER':inReach?(st.lanternOn?'AIM THE LANTERN':'F · LIGHT THE LANTERN'):`${direction} · ${Math.hypot(dx,dz)<1?'< 1':Math.ceil(Math.hypot(dx,dz))} m`;const v=new THREE.Vector3(g.target.x,g.target.y??1.65,g.target.z).project(camera);if(v.z>0&&v.z<1&&Math.abs(v.x)<.94&&Math.abs(v.y)<.88&&(Math.abs(v.x)>.33||v.y>-.23)){const m=$('world-marker');m.classList.remove('hidden');m.style.left=`${(v.x+1)*innerWidth/2}px`;m.style.top=`${Math.max(36,Math.min(innerHeight-76,(1-v.y)*innerHeight/2-34))}px`;m.textContent=tr('다음 목표',raw.stage==='river-ice'?'ICE PATH':raw.stage==='bank'?'FAR BANK':st.chapter===0?'NEXT STONE':'NEXT STEP');}}
  $('toast').style.opacity=clock<toastUntil?'1':'0';$('look-button').classList.toggle('hidden',!!document.pointerLockElement||drag||hasMoved);$('reticle').classList.toggle('target-ready',!!aim&&(aim.id==='water'||aim.id==='ancient-canal'||aim.id===FINAL_TREE.id||aim.id===BELL_GARDEN.id||aim.id===BELL_SEEDPODS||CRYPT_SEALS.some(n=>n.id===aim.id)||NODES.some(n=>n.id===aim.id)));}
 let graveCount=-1;
 function updateGraves(){if(graveCount===core.state.graves.length)return;graveCount=core.state.graves.length;for(const old of [...scene.children])if(old.userData.grave)scene.remove(old);for(const g of core.state.graves){const stone=new THREE.Mesh(new THREE.BoxGeometry(.65,.95,.22),new THREE.MeshStandardMaterial({color:0x8b9582,roughness:1}));stone.position.set(g.x,(g.inCrypt?world.groundHeight(g.x,g.z,{cryptOpen:true,inCrypt:true}):0)+.48,g.z);stone.userData.grave=true;scene.add(stone);const top=new THREE.Mesh(new THREE.CylinderGeometry(.325,.325,.22,12),stone.material);top.rotation.x=Math.PI/2;top.position.y=.46;stone.add(top);world.seasonField?.attach(stone);}}
-function tick(now){requestAnimationFrame(tick);const dt=Math.min(.06,(now-lastTime)/1000||0);lastTime=now;clock+=dt;drawClock+=dt;const active=screen==='playing'&&!modalType&&!document.hidden;if(active){core.state.phase='playing';core.tick(dt);rush.tick(core.state,dt);const feedbackStart={...core.state.position};helpTime=Math.max(0,helpTime-dt);if(held.has('ArrowLeft'))yaw+=dt*1.3;if(held.has('ArrowRight'))yaw-=dt*1.3;if(held.has('ArrowUp'))pitch=Math.min(1.25,pitch+dt);if(held.has('ArrowDown'))pitch=Math.max(-1.25,pitch-dt);let x=0,z=0;if(held.has('KeyW'))z-=1;if(held.has('KeyS'))z+=1;if(held.has('KeyA'))x-=1;if(held.has('KeyD'))x+=1;if(x||z){hasMoved=true;const sprintSpeed=core.state.rushSeconds>0?7.4:5.2;const speed=(held.has('ShiftLeft')?sprintSpeed:3.7)*dt/Math.hypot(x,z),dx=(Math.cos(yaw)*x+Math.sin(yaw)*z)*speed,dz=(-Math.sin(yaw)*x+Math.cos(yaw)*z)*speed;const nx=core.state.position.x+dx,nz=core.state.position.z+dz;const e=(core.state.inCrypt?world.cryptGateBlocked(nx,nz):!world.canWalk(nx,nz))?{type:'blocked',reason:'bounds'}:core.tryMove(nx,nz);if(e.type==='blocked'&&clock>blockClock&&!core.nearRootDial()){toast(e.reason==='water'&&core.waterSeasonAt({x:nx,z:nz})===3?'Wait for the ice to harden.':e.reason==='water'?(core.state.chapter===0?'Turn the dial to Winter with R. Shine on the water ahead as you cross.':'The water cannot carry you in this state.'):e.freezing?'Wait for the ice to harden.':e.reason==='obstacle'?'The passage is blocked. Watch how the obstacle responds to your lantern.':e.reason?.startsWith('crypt')?'Ancient stone encloses the stairwell.':e.reason==='ruin-wall'?'Ancient stone blocks the way. Look for an opening in the ruins.':'The forest grows dense here. Return to the old path.',3);blockClock=clock+4;}}
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.06,(now-lastTime)/1000||0);lastTime=now;clock+=dt;drawClock+=dt;const active=screen==='playing'&&!modalType&&!document.hidden;if(active){core.state.phase='playing';core.tick(dt);rush.tick(core.state,dt);const feedbackStart={...core.state.position};helpTime=Math.max(0,helpTime-dt);if(held.has('ArrowLeft'))yaw+=dt*1.3;if(held.has('ArrowRight'))yaw-=dt*1.3;if(held.has('ArrowUp'))pitch=Math.min(1.25,pitch+dt);if(held.has('ArrowDown'))pitch=Math.max(-1.25,pitch-dt);let x=0,z=0;if(held.has('KeyW'))z-=1;if(held.has('KeyS'))z+=1;if(held.has('KeyA'))x-=1;if(held.has('KeyD'))x+=1;if(x||z){hasMoved=true;const sprintSpeed=core.state.rushSeconds>0?7.4:5.2;const speed=(held.has('ShiftLeft')?sprintSpeed:3.7)*dt/Math.hypot(x,z),dx=(Math.cos(yaw)*x+Math.sin(yaw)*z)*speed,dz=(-Math.sin(yaw)*x+Math.cos(yaw)*z)*speed;const nx=core.state.position.x+dx,nz=core.state.position.z+dz;const e=(core.state.inCrypt?world.cryptGateBlocked(nx,nz):!world.canWalk(nx,nz))?{type:'blocked',reason:'bounds'}:core.tryMove(nx,nz);if(e.type==='blocked'&&clock>blockClock&&!core.nearRootDial()){toast(e.reason==='water'&&core.waterSeasonAt({x:nx,z:nz})===3?'Wait for the ice to harden.':e.reason==='water'?(core.state.chapter===0?'Turn the dial to Winter with R. Shine on the water ahead as you cross.':'The water cannot carry you in this state.'):e.freezing?'Wait for the ice to harden.':e.reason==='obstacle'?'The passage is blocked. Watch how the obstacle responds to your lantern.':e.reason==='crypt-device'?'Step back to shine the lantern on the carving.':e.reason?.startsWith('crypt')?'Ancient stone blocks the way.':e.reason==='ruin-wall'?'Ancient stone blocks the way. Look for an opening in the ruins.':'The forest grows dense here. Return to the old path.',3);blockClock=clock+4;}}
  const bellX=BELL_GARDEN.x-core.state.position.x,bellZ=BELL_GARDEN.z-core.state.position.z;
  const bellDistance=Math.hypot(bellX,bellZ);
  const bellPan=(bellX*Math.cos(yaw)-bellZ*Math.sin(yaw))/Math.max(1,bellDistance);
@@ -349,7 +371,7 @@ function tick(now){requestAnimationFrame(tick);const dt=Math.min(.06,(now-lastTi
  }else if(e.type==='battery-empty')toast(tr('랜턴이 비었어요. Tab으로 셀을 쓰고 F로 켜주세요.','The lantern is empty. Tab: use a cell, then F to light it again.'),6);
  }else{core.tick(dt,true);updateCamera();}
  if(active||screen==='canopy')updateGarden(core.state,dt);if(active||screen==='canopy')updateFireflies(core.state,clock,camera,active&&rushing);if(seasonImpacts){seasonImpacts.group.visible=active;seasonImpacts.update(active?dt:0,camera,renderer.getPixelRatio());}if((active||screen==='canopy')&&!document.hidden)world.update(dt,core);if(screen==='canopy'&&!document.hidden)settleUnderCanopy(dt);updateGraves();if(world.consumeShadowUpdate?.())renderer.shadowMap.needsUpdate=true;if(lampLight){lampLight.visible=active&&core.state.lanternOn;warmGlow.visible=lampLight.visible;lampLight.color.setHex(0xffe3aa);lampTarget.position.copy(camera.position).add(camera.getWorldDirection(beamDirection).multiplyScalar(8));lampLight.position.copy(camera.position);}
- if(screen==='playing')updateHud();syncSound();const fps=settings.quality==='low'?30:45;if(drawClock>=1/fps&&(screen==='playing'||screen==='canopy')&&!modalType){drawClock=0;renderer.render(scene,camera);}}
+ if(screen==='playing')updateHud();syncSound();const fps=settings.quality==='low'?60:45;if(drawClock+.0006>=1/fps&&(screen==='playing'||screen==='canopy')&&!modalType){drawClock=Math.min(1/fps,Math.max(0,drawClock-1/fps));renderer.render(scene,camera);}}
 function setQuality(){if(!renderer)return;renderer.shadowMap.enabled=settings.quality!=='low';renderer.shadowMap.needsUpdate=true;const scale=settings.quality==='low'?.65:settings.quality==='high'?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,1);const limit=settings.quality==='high'?Infinity:settings.quality==='low'?800*500:1280*800;renderer.setPixelRatio(Math.min(scale,Math.sqrt(limit/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
 function captureMouse(){if(screen!=='playing'||modalType)return;beginSound();try{$('game').requestPointerLock?.()?.catch?.(()=>toast('Hold and drag on the forest, or use arrow keys to look.'));}catch{toast('Hold and drag on the forest, or use arrow keys to look.');}}
 function keyDown(e){
@@ -366,10 +388,36 @@ function keyDown(e){
   if(e.code==='KeyR')$('modal-actions').firstElementChild.click();
   if(['KeyE','Escape'].includes(e.code))closeModal();
   return;
- }if(modalType==='memory-choice'){if(e.code==='Digit1')settleKeeperMemory('carry');else if(e.code==='Digit2')settleKeeperMemory('garden');else if(e.code==='Escape')closeModal();else if(e.code==='Enter'){e.preventDefault();document.activeElement?.click();}return;}if(e.code==='Tab'&&modalType==='inventory'||e.code==='Escape')closeModal();else if(e.code==='KeyE'){if(modalType==='inventory')useCell();else if(modalType==='record')closeModal();}else if(e.code==='Enter'&&modalType==='record')closeModal();return;}if(screen!=='playing')return;held.add(e.code);if(e.code==='KeyQ'){callFireflies();}else if(e.code==='Space'){focusGuide();}else if(e.code==='KeyR'){turnLanternDial();}else if(e.code==='KeyF'){const ev=core.toggleLantern();feedback.lantern(core.state.lanternOn);toast(ev.reason==='battery-empty'?'Your lantern needs a battery cell. Tab: bag.':core.state.lanternOn?(core.state.inCrypt?'Lantern lit. Aim at the waterworks.':'Lantern lit. Aim at the forest.'):'Lantern off. Battery preserved.');save();}else if(e.code==='Tab')renderInventory();else if(e.code==='Escape')showPause();else if(e.code==='KeyH')showHelp();else if(e.code==='KeyJ')showNotes();else if(e.code==='KeyE'){const ev=core.interact();if(ev.type==='memory-choice'){showMemoryChoice(ev);}else if(ev.type==='wheel-turned'){save();if(settings.sound){feedback.mechanism();feedback.gardenBell?.();}toast(ev.text,5);}else if(ev.type==='memory-planted'){lastBeamKey='';save();toast(ev.text,6);}else if(ev.type==='bell-rung'){save();if(settings.sound){feedback.sync(true);feedback.unlock().then(ok=>{if(ok)feedback.gardenBell?.();});}toast('The bell rings through the leaves. A copper seed-case waits below it. E: examine, when you are ready.',5);}else if(ev.type==='root-awake'){save();toast(ev.text,6);if(settings.sound)feedback.waterRelease();}else if(ev.type==='crypt-relic'){save();modal('The water remembers its way',ev.text+'\n\nBeyond the open arch, turn the brass flower beside the great tree to recharge your lantern. Two battery cells were stored in your bag.',undefined,'record',()=>{if(settings.sound){feedback.sync(true);feedback.unlock().then(ok=>{if(ok)feedback.waterRelease();});}});}else if(ev.type==='ending'){save();leaveLantern(ev);}else if(ev.type==='chapter-complete'){helpTime=0;save();showLetter(ev);}else if(ev.type==='hint')modal(ev.name||'Read the carvings',ev.text);else toast(tr('편지돌 가까이 다가가 E를 누르세요. Space로 목표를 볼 수 있어요.','Walk beside a letter-stone and press E.'));}}
+ }if(modalType==='memory-choice'){if(e.code==='Digit1')settleKeeperMemory('carry');else if(e.code==='Digit2')settleKeeperMemory('garden');else if(e.code==='Escape')closeModal();else if(e.code==='Enter'){e.preventDefault();document.activeElement?.click();}return;}if(e.code==='Tab'&&modalType==='inventory'||e.code==='Escape')closeModal();else if(e.code==='KeyE'){if(modalType==='inventory')useCell();else if(modalType==='record')closeModal();}else if(e.code==='Enter'&&modalType==='record')closeModal();return;}if(screen!=='playing')return;held.add(e.code);if(e.code==='KeyQ'){callFireflies();}else if(e.code==='Space'){focusGuide();}else if(e.code==='KeyR'){turnLanternDial();}else if(e.code==='KeyF'){const ev=core.toggleLantern();feedback.lantern(core.state.lanternOn);toast(ev.reason==='battery-empty'?'Your lantern needs a battery cell. Tab: bag.':core.state.lanternOn?(core.state.inCrypt?'Lantern lit. Aim at the waterworks.':'Lantern lit. Aim at the forest.'):'Lantern off. Battery preserved.');save();}else if(e.code==='Tab')renderInventory();else if(e.code==='Escape')showPause();else if(e.code==='KeyH')showHelp();else if(e.code==='KeyJ')showNotes();else if(e.code==='KeyE'){const ev=core.interact();if(ev.type==='mill'){save();toast(ev.text,3);if(settings.sound&&ev.note){feedback.mechanism();if(core.state.underRace)feedback.gardenBell?.();}}else if(ev.type==='memory-choice'){showMemoryChoice(ev);}else if(ev.type==='wheel-turned'){save();if(settings.sound){feedback.mechanism();feedback.gardenBell?.();}toast(ev.text,5);}else if(ev.type==='memory-planted'){lastBeamKey='';save();toast(ev.text,6);}else if(ev.type==='bell-rung'){save();if(settings.sound){feedback.sync(true);feedback.unlock().then(ok=>{if(ok)feedback.gardenBell?.();});}toast('The bell rings through the leaves. A copper seed-case waits below it. E: examine, when you are ready.',5);}else if(ev.type==='root-awake'){save();toast(ev.text,6);if(settings.sound)feedback.waterRelease();}else if(ev.type==='crypt-relic'){save();modal('The water remembers its way',ev.text+'\n\nBeyond the open arch, open the bronze lily beside the great tree to recharge your lantern. Two battery cells were stored in your bag.',undefined,'record',()=>{if(settings.sound){feedback.sync(true);feedback.unlock().then(ok=>{if(ok)feedback.waterRelease();});}});}else if(ev.type==='ending'){save();leaveLantern(ev);}else if(ev.type==='chapter-complete'){helpTime=0;save();showLetter(ev);}else if(ev.type==='hint')modal(ev.name||'Read the carvings',ev.text);else toast(tr('편지돌 가까이 다가가 E를 누르세요. Space로 목표를 볼 수 있어요.','Walk beside a letter-stone and press E.'));}}
 window.addEventListener('keydown',keyDown);window.addEventListener('keyup',e=>held.delete(e.code));window.addEventListener('blur',()=>held.clear());window.addEventListener('beforeunload',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){save();held.clear();}syncSound();});$('game').addEventListener('click',captureMouse);$('look-button').onclick=captureMouse;$('game').addEventListener('pointerdown',()=>drag=true);window.addEventListener('pointerup',()=>drag=false);window.addEventListener('mousemove',e=>{if(screen!=='playing'||modalType)return;if(document.pointerLockElement||drag){yaw-=e.movementX*.002*settings.sensitivity;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.002*settings.sensitivity,-1.25,1.25);}});$('game').addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('resize',setQuality);
 $('focus-button').onclick=focusGuide;$('advance-season').onclick=turnLanternDial;$('interact-now').onclick=()=>keyDown({code:'KeyE',repeat:false,preventDefault(){}});$('new-game').onclick=newGame;$('continue').onclick=continueGame;$('settings').onclick=showSettings;$('credits').onclick=()=>showCredits();$('skip-film').onclick=finishFilm;$('play-film').onclick=()=>{$('story-video').play().then(()=>$('play-film').classList.add('hidden')).catch(()=>{});};
-async function init(){try{scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.08,230);renderer=new THREE.WebGLRenderer({canvas:$('game'),antialias:true,powerPreference:'low-power'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;setQuality();const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();scene.environment=pmrem.fromScene(room,.04).texture;scene.environmentIntensity=.12;room.dispose();pmrem.dispose();$('load-note').textContent='Opening the keeper’s path…';world=await createWorld(scene);updateFireflies=createFireflies(scene);updateGarden=createLetterGarden(scene);seasonImpacts=createSeasonImpacts(scene);camera.add(world.lantern);world.lantern.position.set(.37,-.35,-.62);world.lantern.rotation.y=Math.PI/6;scene.add(camera);lampLight=new THREE.SpotLight(0xffe3aa,15,18,.48,.7,1.3);lampTarget=new THREE.Object3D();scene.add(lampLight,lampTarget);lampLight.target=lampTarget;warmGlow=new THREE.PointLight(0xffcc79,.7,3);warmGlow.position.set(.4,-.25,-.65);camera.add(warmGlow);$('loading').classList.add('hidden');syncLanguage();showTitle();requestAnimationFrame(tick);
+async function loadStage(label){
+ $('load-note').textContent=label;
+ await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+}
+async function warmForest(){
+ await loadStage('Preparing light and shadow…');
+ const from=core.state.position,to=currentGuide().target;
+ yaw=Math.atan2(from.x-to.x,from.z-to.z);pitch=-.10;
+ updateCamera();world.lantern.visible=true;
+ world.update(0,core);
+ scene.updateMatrixWorld(true);
+ await renderer.compileAsync(scene,camera);
+ await loadStage('Bringing the lantern to life…');
+ renderer.render(scene,camera);
+ await loadStage('Opening the path…');
+ // Wait for the first draw without blocking input on a synchronous readback.
+ const gl=renderer.getContext(),sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+ if(sync){
+  gl.flush();
+  const deadline=performance.now()+10000;
+  while(performance.now()<deadline&&gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED)
+   await new Promise(resolve=>setTimeout(resolve,16));
+  gl.deleteSync(sync);
+ }
+ lastTime=performance.now();
+}
+async function init(){try{await loadStage('Preparing the valley…');scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.08,230);renderer=new THREE.WebGLRenderer({canvas:$('game'),antialias:true,powerPreference:'low-power'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;setQuality();const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();scene.environment=pmrem.fromScene(room,.04).texture;scene.environmentIntensity=.12;room.dispose();pmrem.dispose();$('load-note').textContent='Opening the keeper’s path…';world=await createWorld(scene,loadStage);updateFireflies=createFireflies(scene);updateGarden=createLetterGarden(scene);seasonImpacts=createSeasonImpacts(scene);camera.add(world.lantern);world.lantern.position.set(.37,-.35,-.62);world.lantern.rotation.y=Math.PI/6;scene.add(camera);lampLight=new THREE.SpotLight(0xffe3aa,15,18,.48,.7,1.3);lampTarget=new THREE.Object3D();scene.add(lampLight,lampTarget);lampLight.target=lampTarget;warmGlow=new THREE.PointLight(0xffcc79,.7,3);warmGlow.position.set(.4,-.25,-.65);camera.add(warmGlow);await warmForest();$('loading').classList.add('hidden');syncLanguage();showTitle();requestAnimationFrame(tick);
  if(new URLSearchParams(location.search).has('qa'))window.__test={impacts:()=>seasonImpacts?.status(),get aim(){return aim;},feedback:()=>feedback.status(),music:()=>forestMusic.status(),musicSeek:t=>forestMusic.seekForTest(t),get core(){return core;},get world(){return world;},get renderer(){return renderer;},get camera(){return camera;},get screen(){return screen;},get modal(){return modalType;},skip:finishFilm,start:startNew,continue:continueGame,save,close:closeModal,setCore(v){core=GameCore.load(v);started=true;resetWorldState();play();},teleport(x,z){core.state.position={x,z};if(!isWater(x,z))core.state.safe={x,z};updateCamera();},aimAt(x,y,z){const p=core.state.position;yaw=Math.atan2(-(x-p.x),-(z-p.z));pitch=Math.atan2(y-1.65,Math.hypot(x-p.x,z-p.z));lastBeamKey='';},focus:focusGuide,advanceSeason:turnLanternDial,help:showHelp,bag:renderInventory,finishFilm,step:(dt)=>core.tick(dt,!!modalType),info:()=>({drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles})};
  }catch(err){console.error(err);$('load-note').textContent='The forest could not start. Please use a current Chrome or Edge browser with WebGL enabled.';const details=document.createElement('p');details.textContent=String(err.message||err);$('loading').append(details);}}
 init();

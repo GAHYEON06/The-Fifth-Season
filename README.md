@@ -156,3 +156,45 @@ Canopy update: 2,366 irregular leaf fans and 744 understorey fans fill the exist
 Gameplay music: **Where the Seasons Rest**, an original 120-second instrumental loop (64 BPM). Begins after user interaction; plays throughout all chapters, ducks to 22% while menus/bag are open, fades out for opening/ending/title, pauses when the tab is hidden. Settings → Music volume is persisted independently from narration; Music & narration is the master switch. `tools/compose-forest.py` regenerates `dist/assets/forest-music.mp3` with Python/NumPy/FFmpeg; no runtime music service, external samples or paid generation. Browser MP3 loop boundaries depend on the browser; sample-accurate playback is not claimed.
 
 The adjoining trail now reuses the forest-floor albedo/normal/roughness maps with soft opacity edges, replacing its solid pale strip. This is a surface rendering change; route coordinates and water collision are unchanged.
+
+## The Buried Waterworks
+
+The four carvings accept light on the relief or the mechanism beneath it. Each completed seal retains a turquoise ring. Restored seals can be lit in any order. The water starts at the spring intake and reaches only the continuous section of the channel. Once all four seals are restored, walk to the floating seed and press E. Follow the water through the raised grille, then press E beside the bronze lily to awaken the roots and recharge the lantern.
+
+## The forest's reply
+
+After the shoot takes root, meadow flowers spread from the trunk. Answer the knock beneath the canopy with E, or wait for the automatic reply. Young trees rise beyond the four buds, then the outer crowns fill out. This closing sequence does not require an extra puzzle.
+
+## Unfurling
+
+Courtyard letters are read within 2.1 metres of the stone, with no wall between the book and the traveller. The winter guide first lines up with the ice lane. Under the last tree, daisies, lupines, poppies and buttercups flower before hazel, willow and flowering crab apple unfurl their leaves.
+
+## The keeper’s atlas
+
+The desk is no longer at the centre of the courtyard. Read the local clue after solving each mechanism. The west gallery, mill ledge, side chapel, inner weir and rear of the rotunda each hold one book. Use H for assistance and Space to turn toward the route when guidance is enabled.
+
+## Highwater
+
+In the Sunken Cloister, enter the left doorway and climb the seven stone steps beside the narrow mill race. Follow the flow to the opposite steps, then return along the crosswalk to the rear arch. The chapel and archive books sit on stepped landings. The stairs use a continuous walking surface to keep the camera steady. The open channel and parapets bound the elevated walkway.
+
+The five quarries and their woodland approaches use different rock, sunlight and mist. Seasonal light still acts locally. The stone steps and elevated channel are permanent architecture.
+
+## The aqueduct walk
+After opening the mill gate, follow the entrance wall to the steps and walk beside the upper channel. Alternatively, turn through the arch between the bridge piers. Both routes lead to the mill letter. The game saves the lower passage independently of the walkway. H enables guidance and Space faces the route.
+
+## Two ways to break the mill seal
+Open the mill entrance as before. The keeper sealed the letter so either the water or the echo can return it. Choose one route.
+
+* Above the arch, light the lantern. Select Winter at the western blue wheel and press E. Walk to the green wheel, turn to Spring and press E. The race begins flowing again.
+* Below the arch, switch the lantern off with F. Approach the lit pipe and press E three times at alternating piers, following each answering light. A wrong note restarts the phrase.
+
+Partial notes and the frost lock persist in saves. Completing either route opens the letter. In the last glade, answer the knock to start a wave of wildflowers moving out from the roots.
+
+## Patina and bloom
+Answer the last knock with E. A low camera follows the unfolding flowers along the open side of the glade, then rises to frame the canopy. The operating system reduced-motion preference selects a stationary view. The upper wheels and the answering pipes keep the same controls as Two Paths.
+
+## Woodland revision
+Curved branch collars and folded leaves are shared by the district groves. Petals near the ending camera have additional subdivisions. The camera follows the same trail as in Patina. Dense static tree batches are divided into spatial cells. In the underground vault the surface foliage is hidden until the stair is reached.
+
+### Low graphics and startup
+Use Low in Settings for a smaller drawing buffer and reduced geometry. The valley prepares lighting and performs the first GPU draw during loading. Frame rate depends on browser, scene and hardware. Open dist/index.html after extraction.

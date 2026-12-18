@@ -92,3 +92,47 @@ test('the lantern can be left from the clearing only once the tree has grown',as
  assert.equal(g.isNearChapterStone(),true);
  assert.equal(g.interact().type,'ending');
 });
+test('out-of-order waterworks count restored seals separately from running water',async()=>{
+ const m=await api,g=fixture(m);down(m,g);g.state.lanternOn=true;
+ const [spring,summer,autumn,winter]=m.CRYPT_SEALS;
+ turnTo(g,3);
+ const first=g.applySeason(winter.id);
+ assert.equal(first.restoredCount,1);assert.equal(first.waterStage,0);
+ turnTo(g,0);assert.equal(g.applySeason(winter.id).reason,'already-restored');
+ assert.equal(g.state.cryptSeals[winter.id],3);
+ assert.equal(g.applySeason(spring.id).waterStage,1);
+ turnTo(g,1);assert.equal(g.applySeason(summer.id).restoredCount,3);
+ turnTo(g,2);assert.equal(g.applySeason(autumn.id).waterStage,4);
+ assert.equal(m.GameCore.load(g.save()).isCryptSolved(),true);
+});
+test('a matching season without a saved completion flag can still restore the seal',async()=>{
+ const m=await api,g=fixture(m);down(m,g);g.state.lanternOn=true;
+ const first=m.CRYPT_SEALS[0];g.state.cryptSeals[first.id]=0;
+ assert.equal(g.applySeason(first.id).solved,true);
+});
+test('waterwork basins are solid but a legacy save can leave a basin',async()=>{
+ const m=await api,g=fixture(m);down(m,g);
+ for(const n of m.CRYPT_SEALS){
+  const a=local(m,n.localX+(n.requiredSeason===3?0:1),n.localZ-(n.requiredSeason===3?1:n.requiredSeason===2?.46:0));
+  position(g,a);
+  assert.equal(g.tryMove(n.x,n.z).reason,'crypt-device');
+  position(g,n);assert.equal(g.tryMove(a.x,a.z).type,'moved');
+ }
+});
+test('water advances from the intake across the five visible sections and stops at missing seals',async()=>{
+ const m=await api,{createCrypt}=await import('../src/crypt.js');
+ const flows=[],room=createCrypt({room:m.CRYPT.room,registerWaterMesh:mesh=>flows.push(mesh)});
+ const state={cryptOpen:true,inCrypt:true,cryptSealSolved:[m.CRYPT_SEALS[1].id]};
+ function advance(count){for(let i=0;i<count;i++)room.update(state,.06)}
+ function wet(){return flows.map(mesh=>mesh.visible)}
+ advance(2);
+ assert.deepEqual(wet(),[false,false,false,false,false]);
+ state.cryptSealSolved.push(m.CRYPT_SEALS[0].id);
+ advance(1);
+ assert.deepEqual(wet(),[true,false,false,false,false]);
+ assert.ok(flows[0].geometry.drawRange.count<flows[0].geometry.index.count);
+ advance(28);
+ assert.deepEqual(wet(),[true,true,true,false,false]);
+ state.cryptSealSolved=m.CRYPT_SEALS.map(n=>n.id);
+ advance(20);assert.ok(flows.every(f=>f.visible&&f.geometry.drawRange.count===f.geometry.index.count));
+});

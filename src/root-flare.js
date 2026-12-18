@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // Buttress roots have a tall crest at the collar and spread flat where they enter
 // the soil. Smaller laterals peel away before the main root disappears.
-export function makeRootFlare({count, radius, reach, phase, material}) {
+export function makeRootFlare({count, radius, reach, phase, material, ground}) {
  const positions=[], colors=[], uvs=[], indices=[];
  const sides=16;
  function strand(path, width, height, seed, sections){
@@ -15,10 +15,13 @@ export function makeRootFlare({count, radius, reach, phase, material}) {
     const a=2*Math.PI*k/sides, top=Math.sin(a);
     const fold=1+.11*Math.sin(5*a+seed+t*1.17)+.07*Math.cos(3*a-seed-t*.9);
     const s=Math.cos(a)*breadth*fold;
-    positions.push(center.x+lateral.x*s,center.y+top*rise*fold,center.z+lateral.z*s);
+    const x=center.x+lateral.x*s,z=center.z+lateral.z*s;
+    const soil=ground?ground(x,z)*THREE.MathUtils.smoothstep(Math.hypot(x,z),0,radius):0;
+    positions.push(x,center.y+top*rise*fold+soil,z);
     const exposed=Math.max(0,top);
     const shade=.65+.27*exposed+.09*Math.cos(5*a+seed+t*1.17);
-    colors.push(shade*.99,shade*(.93+.12*t),shade*(.86+.07*t));
+    const moss=THREE.MathUtils.smoothstep(t,.23,.8)*exposed*(.5+.26*Math.sin(seed+4*a+10*t)+.21*Math.cos(seed+7*a-27*t));
+    colors.push(shade*(.99-.58*moss),shade*(.93+.12*t+.36*moss),shade*(.86+.07*t-.48*moss));
     uvs.push(k/sides,t*1.65);
     if(j && k){const q=first+j*(sides+1)+k;indices.push(q-sides-2,q-1,q,q-sides-2,q,q-sides-1);}
    }

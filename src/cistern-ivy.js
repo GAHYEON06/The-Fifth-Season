@@ -1,8 +1,8 @@
 import * as T from 'three';
 
 // Branches and petioles share one mesh. Each blade folds around its midrib.
-export function hangCisternIvy(hall){
- let seed=23719;
+export function hangCisternIvy(hall,westWall=false,court=0){
+ let seed=23719+217* court;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const V=T.Vector3;
  const shoots=[],faces=[],colors=[],uv=[],indices=[],blades=[];
@@ -74,7 +74,7 @@ export function hangCisternIvy(hall){
   trail([p,offset(p,x*.64,-.06,-.016),offset(p,x,-.18,-lip),
    offset(p,x*.84,-.26-rand()*.31,-lip-.09)],radius*.51,scale*.74,false);
  }
- for(let bay=0;bay<3;bay++)for(const side of [-1,1]){
+ if(!westWall&&!court)for(let bay=0;bay<3;bay++)for(const side of [-1,1]){
   const z=2.25+bay*2.82,center=side*2;
   // Several short shoots hug the capital. Only a few grow into long runners.
   for(let i=0;i<8;i++){
@@ -120,6 +120,38 @@ export function hangCisternIvy(hall){
    }
   }
  }
+ if(court){
+  for(const side of [-1,1]){
+   const x=1.8*side;
+   for(let i=0;i<9;i++){
+    const a=x+side*(rand()-.63)*.9,len=.65+rand()**2*2.1,lean=(rand()-.56)*.69;
+    const z=-.93-.1*rand();
+    trail([new V(a,6.54,-.57),new V(a,6.51,z),new V(a+lean*.35,6.28-len*.28,z-.04),
+     new V(a+lean*.8,6.15-len*.66,z-.12),new V(a+lean,6.07-len,z-.13)],.019,.99+rand()*.45,i%3===0);
+   }
+   for(let i=0;i<5;i++){
+    const a=x+(rand()-.45)*.8;
+    trail([new V(a,3.49,-.69),new V(a,3.5,-.94),new V(a+.05,3.19,-.99),new V(a+.16,2.93-rand()*.85,-.98)],.014,1.23,false);
+   }
+   for(let i=0;i<12;i++){
+    const a=side*(1.85+rand()*3.98);
+    fern(new V(a,.018,-.83-.31*rand()),.38+.32*rand());
+   }
+   fern(new V(x,3.43,-.72),.57);
+  }
+ }else if(westWall){
+  for(let i=0;i<16;i++){
+   const z=1.52+i*.244,y=-.42-.2*rand(),length=.22+rand()*.64;
+   const bend=.13*Math.sin(i*3.73);
+   trail([new V(-1.89,y,z),new V(-1.53,y-.09,z),new V(-1.39,y-.2,z+bend),
+    new V(-1.36,y-.23-length*.6,z+bend*.7),new V(-1.33,y-.23-length,z+bend*1.5)],.009,.78,i%3===1);
+  }
+  for(const z of [1.47,2.421,3.48,4.52,5.24]){
+   if(z>2&&z<4)fern(new V(-1.48,-1.72,z),.18);fern(new V(-1.26,-3.06,z),.29);
+  }
+  fern(new V(-.88,-3.05,4.75),.42);
+  fern(new V(-.08,-3.06,4.63),.26);
+ }else{
  for(const side of [-1,1]){
   for(const bay of [0,1]){
    const z=2.25+bay*2.82,x=side*2;
@@ -132,6 +164,7 @@ export function hangCisternIvy(hall){
  fern(new V(-1.46,-2.78,6.3),.36);
  trail([new V(.28,-.33,6.49),new V(.41,-.85,6.38),new V(.53,-1.31,6.48),
   new V(.71,-1.53,6.51),new V(.66,-1.95,6.43)],.016,1.13);
+ }
  function batch(xyz,idx,material,name){
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));

@@ -323,6 +323,9 @@ export function createReservoir({group,barkMaterial,stone,brass,dark,occluders})
   // The far opening is already visible from the first stair.
   const approach=s.cryptOpen&&s.position?cryptCoordinates(s.position):null;
   hall.visible=!!s.inCrypt||!!(approach&&Math.abs(approach.x-GALLERY.center)<6&&approach.z>-11&&approach.z<3);
+  // From the upper courtyard the basin is completely below the stone floor.
+  // Suppress its nested scene render until the player actually descends.
+  pool.visible=!!s.inCrypt;
   if(!hall.visible)return;
   animateFlower(s,dt);
   open=T.MathUtils.damp(open,s.cryptWaterRestored?1:0,3,dt);

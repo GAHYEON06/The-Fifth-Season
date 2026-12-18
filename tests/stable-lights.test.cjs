@@ -1,0 +1,40 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+test('lighting stays fixed when the chamber opens and the lantern changes hands',async()=>{
+ const T=await import('three');
+ const {stableLights}=await import('../src/stable-lights.js');
+ const scene=new T.Scene(),hall=new T.Group(),camera=new T.PerspectiveCamera();
+ scene.add(hall,camera);hall.position.set(4,0,1);
+ const water=new T.PointLight(0x77ccbb,4,10,1.6),lamp=new T.PointLight(0xffcc99,.7,3);
+ water.position.set(2,-1,3);water.layers.enable(9);hall.add(water);camera.add(lamp);
+ hall.visible=false;
+ const update=stableLights(scene,2);
+ const read=()=>{
+  update(camera);
+  const lights=[];
+  scene.traverseVisible(o=>{if(o.isPointLight&&o.layers.test(camera.layers))lights.push(o)});
+  assert.equal(lights.length,2);
+  return lights.filter(o=>o.intensity>0);
+ };
+ assert.equal(read().length,1);
+ hall.visible=true;
+ assert.ok(water.layers.isEnabled(9));
+ assert.equal(read().length,2);
+ lamp.intensity=0;
+ assert.deepEqual(read()[0].position.toArray(),[6,-1,4]);
+ assert.equal(read()[0].decay,1.6);
+ hall.visible=false;
+ assert.equal(read().length,0);
+});
+test('handheld light keeps priority in a crowded hall',async()=>{
+ const T=await import('three');
+ const {stableLights}=await import('../src/stable-lights.js');
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera();
+ scene.add(camera);
+ for(let i=0;i<8;i++)scene.add(new T.PointLight(0xffffff,8,8));
+ camera.add(new T.PointLight(0x123456,.5,3));
+ stableLights(scene)(camera);
+ const lights=scene.children.filter(o=>o.isPointLight&&o.layers.test(camera.layers));
+ assert.equal(lights.length,5);
+ assert.ok(lights.some(l=>l.color.getHex()===0x123456));
+});

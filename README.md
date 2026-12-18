@@ -1,5 +1,8 @@
 # The Fifth Season
 
+Current web build · kelly · Keyboard and mouse. The title is interactive during world preparation. Both full films use offline Kokoro narration. See [credits](CREDITS.md) and [audio instructions](tools/audio/README.md). Earlier development notes below describe historical builds.
+
+
 A first-person woodland journey by **kelly**. The lantern changes the forest where its light lands. Press **R** or click **Next season** to turn its dial one step: **Spring → Summer → Autumn → Winter → Spring**. Spring thaws the water and brings new shoots. Summer fills out the branches and grass. Autumn sheds leaves. Winter leaves bare stems and freezes water. Seasons can be cycled freely without aging the traveler or resetting progress.
 
 Use **F** for the lantern, **WASD** to walk and **E** to interact. **Tab** opens the bag and **J** opens the letters. Chapter I guides your first crossing. Press **H** for a hint later, or choose journey guidance in Settings. The current local build opens at `dist/index.html`.
@@ -85,7 +88,7 @@ The 17 former symbol-tree targets are now physical passages along the route: gro
 
 Run `npm test`, `npm run test:browser` and `npm run test:passages` for the current rules. Earlier `qa-polish.mjs` captures document a superseded all-chapter assistance experiment and are not the current acceptance test. Browser fixtures reposition the player for individual obstacles; they do not constitute an unassisted full-route playthrough.
 
-The existing English UI, save/graves, inventory, forest assets and original gameplay music are retained. Opening/ending narration is re-synthesized at RyanNeural -15%, pitch -3Hz; picture tracks and 60/48-second timings remain unchanged.
+The existing English UI, save/graves, inventory, forest assets and original gameplay music are retained. See CREDITS.md for current narration.
 
 ---
 Previous implementation notes (the current rules above take precedence):
@@ -122,7 +125,7 @@ Progress, inventory and gravestones are saved in the browser. Export a JSON back
 
 The original scanned Grove trees, firs, mossy rocks, ground and lantern are restored. Lighting, fog, restrained brass-and-charcoal menus, material reflections, contact shadows, subtle flowing water and ice detail refine that forest. Rounded procedural replacement trees are not used. All new surface maps remain local at runtime; see [credits](CREDITS.md) and assets/detail-manifest.json for the CC0 sources.
 
-Opening and ending pictures remain unchanged at 60 and 48 seconds. English RyanNeural narration uses -38% synthesis rate and -8Hz pitch, approximately 10% quicker than the previous mix. The original music is preserved. Editable audio source is in tools/audio/.
+Opening and ending pictures remain unchanged at 60 and 48 seconds. English RyanNeural narration uses -38% synthesis rate and -8Hz pitch, approximately 10% quicker than the previous mix. The original music is preserved. Editable audio source is in tools/audio/.See CREDITS.md for current narration.
 
 ## Local files and development
 

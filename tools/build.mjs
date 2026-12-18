@@ -11,3 +11,4 @@ console.log('Built standalone dist/index.html (no runtime CDN)');
 for(let i=0;i<8;i++)await copyFile('assets/court-'+i+'.mp3','dist/assets/court-'+i+'.mp3');
 
 // The two full films live in dist/assets. No mid-chapter clips are required.
+await copyFile('CREDITS.md','dist/CREDITS.md');

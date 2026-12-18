@@ -3,17 +3,15 @@
     "status": "PASS",
     "file": "opening.mp4",
     "seconds": 60,
-    "rate": "-15%",
-    "previous_rate": "-38%",
-    "voice": "en-GB-RyanNeural",
-    "pitch": "-3Hz",
+    "rate": 0.94,
+    "voice": "Kokoro-82M v1.0 bm_george",
     "video_bitstream_unchanged": true,
     "full_decode": "PASS",
     "all_words_fit": true,
     "previous_recorded_spoken_seconds": 42.5835625,
-    "spoken_seconds": 31.480041666666672,
-    "effective_speed_multiplier": 1.3527162051087922,
-    "decoded_true_peak_dbfs": -1.796483605846064,
+    "spoken_seconds": 31.782729166666662,
+    "effective_speed_multiplier": 1.3398334131941418,
+    "decoded_true_peak_dbfs": -1.7830771643984438,
     "clipped_samples": 0,
     "music": "Same original deterministic score; tempo unchanged; re-ducked under new voice",
     "music_sha256": "ad16e887a1548dc56662e96e08a0e592a3ecd3e0773c064d495bb65729f0a40a",
@@ -22,118 +20,116 @@
         "shot": 1,
         "text": "Every life begins with a small light.",
         "start": 0.35,
-        "duration": 2.4589583333333334,
-        "end": 2.8089583333333334,
-        "tempo_for_fit": 1
+        "duration": 2.5140208333333334,
+        "end": 2.8640208333333335,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 2,
         "text": "Yours was sheltered beneath the ancient trees.",
         "start": 5.35,
-        "duration": 2.7641458333333335,
-        "end": 8.114145833333334,
-        "tempo_for_fit": 1
+        "duration": 2.9776041666666666,
+        "end": 8.327604166666667,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 3,
         "text": "The keeper wished the years would slow.",
         "start": 10.35,
-        "duration": 2.1203333333333334,
-        "end": 12.470333333333333,
-        "tempo_for_fit": 1
+        "duration": 2.429875,
+        "end": 12.779875,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 4,
         "text": "Outside your window, the seasons carried on.",
         "start": 15.35,
-        "duration": 3.0421458333333335,
-        "end": 18.392145833333334,
-        "tempo_for_fit": 1
+        "duration": 2.931125,
+        "end": 18.281125,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 5,
         "text": "Summer brought warmth to the sleeping wood.",
         "start": 20.35,
-        "duration": 2.3220833333333335,
-        "end": 22.672083333333333,
-        "tempo_for_fit": 1
+        "duration": 2.5054375,
+        "end": 22.8554375,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 6,
         "text": "Autumn taught its branches how to let go.",
         "start": 25.35,
-        "duration": 2.526666666666667,
-        "end": 27.876666666666665,
-        "tempo_for_fit": 1
+        "duration": 2.9465416666666666,
+        "end": 28.296541666666666,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 7,
         "text": "Then one spring... the seasons stopped turning.",
         "start": 30.35,
-        "duration": 2.896875,
-        "end": 33.246875,
-        "tempo_for_fit": 1
+        "duration": 2.7691041666666667,
+        "end": 33.119104166666666,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 8,
         "text": "At fifteen, you were given an orange cloak.",
         "start": 35.35,
-        "duration": 2.7501458333333333,
-        "end": 38.100145833333336,
-        "tempo_for_fit": 1
+        "duration": 2.7635,
+        "end": 38.1135,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 9,
         "text": "A little bag. A promise to keep.",
         "start": 40.35,
-        "duration": 3.2740625,
-        "end": 43.6240625,
-        "tempo_for_fit": 1
+        "duration": 2.2985416666666665,
+        "end": 42.64854166666667,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 10,
         "text": "Carry this lantern to the oldest tree.",
         "start": 45.35,
-        "duration": 2.4166666666666665,
-        "end": 47.766666666666666,
-        "tempo_for_fit": 1
+        "duration": 2.6080625,
+        "end": 47.9580625,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 11,
         "text": "Let each season go, so another may begin.",
         "start": 50.35,
-        "duration": 2.9502916666666668,
-        "end": 53.300291666666666,
-        "tempo_for_fit": 1
+        "duration": 2.8524583333333333,
+        "end": 53.20245833333333,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 12,
         "text": "Leave a light for those who follow.",
         "start": 55.35,
-        "duration": 1.9576666666666667,
-        "end": 57.30766666666667,
-        "tempo_for_fit": 1
+        "duration": 2.1864583333333334,
+        "end": 57.536458333333336,
+        "tempo_for_fit": 1.07
       }
     ],
-    "bytes": 9836696,
-    "sha256": "4bb5a3cc20fcec4087ff5b7dc632d4163e5835ce0c917156009dac82fdf5277f",
+    "bytes": 9838700,
+    "sha256": "a3576fbdcf2ba1bc198fe7dbc0184c2fcae0d33ad357d02b4614039578954d44",
     "human_listening_verified": false
   },
   {
     "status": "PASS",
     "file": "ending.mp4",
     "seconds": 48,
-    "rate": "-15%",
-    "previous_rate": "-38%",
-    "voice": "en-GB-RyanNeural",
-    "pitch": "-3Hz",
+    "rate": 0.94,
+    "voice": "Kokoro-82M v1.0 bm_george",
     "video_bitstream_unchanged": true,
     "full_decode": "PASS",
     "all_words_fit": true,
     "previous_recorded_spoken_seconds": 30.47176,
-    "spoken_seconds": 22.696083333333334,
-    "effective_speed_multiplier": 1.3425999346436426,
-    "decoded_true_peak_dbfs": -1.4805772679297013,
+    "spoken_seconds": 23.0459375,
+    "effective_speed_multiplier": 1.3222182868455665,
+    "decoded_true_peak_dbfs": -1.9071859733709209,
     "clipped_samples": 0,
     "music": "Same original deterministic score; tempo unchanged; re-ducked under new voice",
     "music_sha256": "33e0c49a698de7e094d08396f7ee2801bcb8e4ee7b637788dc79782145025290",
@@ -142,69 +138,69 @@
         "shot": 1,
         "text": "The oldest tree stood beneath four silent seasons.",
         "start": 0.35,
-        "duration": 2.997729166666667,
-        "end": 3.347729166666667,
-        "tempo_for_fit": 1
+        "duration": 3.3833125,
+        "end": 3.7333125,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 2,
         "text": "The keeper's last letter waited in its roots.",
         "start": 6.35,
-        "duration": 2.5959791666666665,
-        "end": 8.945979166666667,
-        "tempo_for_fit": 1
+        "duration": 3.0151041666666667,
+        "end": 9.365104166666667,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 3,
         "text": "I tried to keep your childhood from ending.",
         "start": 12.35,
-        "duration": 2.3711458333333333,
-        "end": 14.721145833333333,
-        "tempo_for_fit": 1
+        "duration": 2.446645833333333,
+        "end": 14.796645833333333,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 4,
         "text": "But a spring that cannot end... cannot begin again.",
         "start": 18.35,
-        "duration": 3.0652083333333335,
-        "end": 21.415208333333332,
-        "tempo_for_fit": 1
+        "duration": 3.1908541666666665,
+        "end": 21.540854166666666,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 5,
         "text": "You set the lantern down, and let its light go.",
         "start": 24.35,
-        "duration": 3.045875,
-        "end": 27.395875,
-        "tempo_for_fit": 1
+        "duration": 2.9372291666666666,
+        "end": 27.287229166666666,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 6,
         "text": "The wood remembered how to change.",
         "start": 30.35,
-        "duration": 1.9259583333333334,
-        "end": 32.275958333333335,
-        "tempo_for_fit": 1
+        "duration": 2.5198958333333334,
+        "end": 32.86989583333333,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 7,
         "text": "Seasons would pass. Your footsteps would fade.",
         "start": 36.35,
-        "duration": 4.141479166666667,
-        "end": 40.491479166666664,
-        "tempo_for_fit": 1
+        "duration": 2.9925208333333333,
+        "end": 39.34252083333333,
+        "tempo_for_fit": 1.07
       },
       {
         "shot": 8,
         "text": "But the light you left... would guide another.",
         "start": 42.35,
-        "duration": 2.5527083333333334,
-        "end": 44.90270833333334,
-        "tempo_for_fit": 1
+        "duration": 2.560375,
+        "end": 44.910375,
+        "tempo_for_fit": 1.07
       }
     ],
-    "bytes": 7030948,
-    "sha256": "0e47f6f2e566dc51d59538ab1f744774a7aaab6b4c996536b0b4c3cb7a99917b",
+    "bytes": 7028972,
+    "sha256": "cbeb55032f3b782bb9d4e6ca31b22e72310a0434cb80672d55a87bf76a63dbf5",
     "human_listening_verified": false
   }
 ]

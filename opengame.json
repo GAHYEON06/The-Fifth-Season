@@ -11,8 +11,7 @@
   },
   "controls": [
     "keyboard",
-    "mouse",
-    "gamepad"
+    "mouse"
   ],
   "players": {
     "mode": "single"

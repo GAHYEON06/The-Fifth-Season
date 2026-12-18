@@ -708,7 +708,8 @@ export async function createWorld(scene,stage=async()=>{}){
   if(!point)return;
   // Modern casts have a world-space 3D stamp. Sampling it at each blade or
   // twig keeps a canopy hit from changing the verge and the crypt below.
-  shadowUntil=elapsed+1.5;pendingShadow=true;
+  // Let the shared shadow clock merge repeated lantern strokes.
+  shadowUntil=elapsed+1.5;
  }
  // Forest colour varies by site, beneath the per-cast seasonal overlay.
  const canopyTones=[0xb0d279,0x72b587,0xe59960,0x8fb9bc,0xcc9eaa].map(hex=>new THREE.Color(hex));

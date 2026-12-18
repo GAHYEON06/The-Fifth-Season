@@ -82,14 +82,14 @@ function syncLanguage(){
 }
 
 function toast(text,seconds=4){$('toast').textContent=text;toastUntil=clock+seconds;$('toast').style.opacity='1';}
-function save(){if(!started)return;try{localStorage.setItem(KEY,core.save());saved=core.save();}catch{toast('This browser cannot save here. Use Export save in the menu.',7);}}
+function save(){if(!started)return;try{const data=core.save();if(saved!==data)localStorage.setItem(KEY,data);saved=data;}catch{toast('This browser cannot save here. Use Export save in the menu.',7);}}
 function storePrefs(){try{localStorage.setItem(prefsKey,JSON.stringify(settings));}catch{}}
 function unlock(){held.clear();if(document.pointerLockElement)document.exitPointerLock();drag=false;}
 function beginSound(){if(settings.sound){forestMusic.unlock();feedback.sync(true);feedback.unlock();}}
-function syncSound(){feedback.sync(settings.sound&&(screen==='playing'||screen==='canopy')&&!modalType&&!document.hidden);forestMusic.sync({state:core.state,enabled:settings.sound,volume:settings.musicVolume,playing:screen==='playing',modal:!!modalType,hidden:document.hidden});$('story-video').muted=!settings.sound;}
+function syncSound(){feedback.sync(settings.sound&&(screen==='playing'||screen==='canopy')&&!modalType&&!document.hidden);forestMusic.sync({state:core.state,enabled:settings.sound,volume:settings.musicVolume*(screen==='canopy'&&knockAnswered?Math.min(1,Math.max(0,(9.3-canopyTime+answerTime)/1.6)):1),playing:screen==='playing'||screen==='canopy',modal:!!modalType,hidden:document.hidden});$('story-video').muted=!settings.sound;}
 let modalOpener=null;
 function modal(title,body,buttons=[[core.state.inCrypt?'Continue · E':tr('숲으로 돌아가기 · E','Return to the wood · E'),closeModal]],type='record',onClose=null){if(!modalType)modalOpener=document.activeElement;held.clear();unlock();modalType=type;modalClose=onClose;$('modal-title').textContent=title;$('modal-body').replaceChildren();if(typeof body==='string')$('modal-body').textContent=body;else $('modal-body').append(body);$('modal-actions').replaceChildren();for(const [label,fn,secondary] of buttons){const b=document.createElement('button');b.textContent=label;if(secondary)b.className='secondary';b.onclick=()=>fn();$('modal-actions').append(b);}$('modal').classList.remove('hidden');$('dialog').querySelector('select,input,button:not(:disabled)')?.focus({preventScroll:true});syncSound();}
-function closeModal(){const fn=modalClose;modalClose=null;modalType='';$('modal').classList.add('hidden');held.clear();if(modalOpener?.isConnected&&modalOpener.getClientRects().length)modalOpener.focus({preventScroll:true});modalOpener=null;if(fn)fn();syncSound();}
+function closeModal(){const fn=modalClose;modalClose=null;modalType='';$('modal').classList.add('hidden');held.clear();if(modalOpener?.isConnected&&modalOpener.getClientRects().length)modalOpener.focus({preventScroll:true});modalOpener=null;syncSound();if(settings.sound&&screen==='playing')feedback.unlock();if(fn)fn();}
 function renderInventory(){const st=core.state,body=document.createElement('div');body.innerHTML=`<p>${tr('필요할 때 꺼내 쓸 작은 빛을 모아두세요.','Follow the lights in side chambers. Match their season to free them. Green • Spring, yellow • Summer, amber • Autumn, blue • Winter.')}</p><p>Q · Firefly rush. Tap Q as the light enters gold. Each catch restores up to 12s of charge and grants 4s of faster sprinting. Rescues widen the band and extend the rush.</p><p>Fireflies · ${rescuedLights(st)}/${FIREFLY_SITES.length}   ·   Lantern off +${rescuedLights(st)*1.5} s per second</p><div class="battery-card"><div class="cell-icon"></div><div><h3>${tr('배터리 셀','BATTERY CELL')} × ${st.batteryItems}</h3><p>${tr('하나로 최대 60초 충전','Restores up to 60 seconds')}</p><p>${tr('랜턴','Lantern')}: ${Math.round(st.battery)} / 180 ${tr('초','seconds')}</p></div></div><progress max="180" value="${st.battery}"></progress>${st.keeperMemory==='carry'?'<article class="memory-item"><h3>The keeper’s seed-case</h3><p>One mended memory. Plant it with E beside the oldest tree.</p></article>':''}<p>${st.batteryItems===0?tr('착륙한 보급 상자에 다가가면 셀을 주울 수 있어요.','Walk near a landed supply crate to collect a cell.'):st.battery>=180?tr('충전이 가득 찼어요. 셀은 나중을 위해 보관해요.','Your lantern is full. Cells are kept for later.'):tr('E 또는 셀 사용 버튼을 누르세요. 하나를 사용합니다.','Press E or click Use cell. One cell is consumed.')}</p><small>${tr('Tab 또는 Esc로 닫기 · 가방을 열면 배터리가 쉬어요.','Tab or Esc: close · The journey rests while your bag is open.')}</small>`;modal(tr('여행자의 가방','Traveler’s bag'),body,[[tr('E · 셀 사용','E · Use cell'),useCell],[tr('가방 닫기 · Tab','Close bag · Tab'),closeModal,true]],'inventory');const b=$('modal-actions').firstElementChild;b.id='use-cell';b.disabled=st.batteryItems===0||st.battery>=180;if(b.disabled)$('modal-actions').lastElementChild.focus({preventScroll:true});}
 function useCell(){const e=core.useBattery();if(e.type==='battery-used'){save();renderInventory();toast(tr('셀 하나를 사용했어요. 랜턴이 충전됐습니다.','One cell used. A little more light for the journey.'));}else toast(e.reason==='battery-full'?'The lantern is already full.':'Your bag is empty.');}
 function settleKeeperMemory(choice){const event=core.chooseKeeperMemory(choice);if(event.type!=='memory-chosen')return;save();closeModal();toast(event.text,7);}
@@ -210,12 +210,16 @@ let knockAnswered=false,answerTime=0;
 function answerKnock(){
  if(screen!=='canopy'||canopyTime<1.3||knockAnswered)return;
  knockAnswered=true;answerTime=canopyTime;
- feedback.knockBack();world.wakeForest();
+ feedback.knockBack();feedback.keeperReply(settings.musicVolume);world.wakeForest();
  $('knock-back').textContent=core.state.cryptWaterRestored?'The roots answer from the cistern.':'The sound carries across the water.';
 }
 $('knock-back').onclick=answerKnock;
 function settleUnderCanopy(dt){
- if(canopyTime===0)feedback.pipeCall();
+ if(canopyTime===0){
+  feedback.pipeCall();
+  $('knock-back').textContent='Two close together. Then one on its own.';
+  $('knock-back').classList.remove('hidden');
+ }
  if(canopyTime<1.3 && canopyTime+dt>=1.3){
   $('knock-back').textContent='E · Knock back';$('knock-back').classList.remove('hidden');
  }
@@ -225,7 +229,14 @@ function settleUnderCanopy(dt){
  world.lantern.visible=false;
  const since=knockAnswered?canopyTime-answerTime:0;
  meadowShot(camera,FINAL_TREE,since,quietCamera.matches,world.groundHeight);
- if(since>2.75){$('knock-back').textContent='THE FIFTH SEASON   ·   All four live on.';$('knock-back').classList.toggle('hidden',since>8.8);}
+ if(since>2.4){
+  const line=since<5.7?'For the first time in years, someone knocks back.':
+   core.state.keeperMemory==='planted'?'Where you planted the little seed, two shoots lean together.':
+   core.state.keeperMemory==='garden'?'Far down the path, a bell rings in the garden you left behind.':
+   'You turn the lantern handle toward the path. Just as you were taught.';
+  if($('knock-back').textContent!==line)$('knock-back').textContent=line;
+  $('knock-back').classList.toggle('hidden',since>8.85);
+ }
  if(since>=9.3 && world.finalTreePresentation().grown)film('ending',endingStory);
 }
 function finishFilm(){const kind=filmKind;$('story-video').pause();$('film').classList.add('hidden');$('play-film').classList.add('hidden');if(kind==='ending'){screen='ending';save();showCredits(true);}else{play();save();}}
@@ -359,7 +370,7 @@ function updateHud(){if(!modalType)announceLocation(core.state);document.body.cl
  $('toast').style.opacity=clock<toastUntil?'1':'0';$('look-button').classList.toggle('hidden',!!document.pointerLockElement||drag||hasMoved);$('reticle').classList.toggle('target-ready',!!aim&&(aim.id==='water'||aim.id==='ancient-canal'||aim.id===FINAL_TREE.id||aim.id===BELL_GARDEN.id||aim.id===BELL_SEEDPODS||CRYPT_SEALS.some(n=>n.id===aim.id)||NODES.some(n=>n.id===aim.id)));}
 let graveCount=-1;
 function updateGraves(){if(graveCount===core.state.graves.length)return;graveCount=core.state.graves.length;for(const old of [...scene.children])if(old.userData.grave)scene.remove(old);for(const g of core.state.graves){const stone=new THREE.Mesh(new THREE.BoxGeometry(.65,.95,.22),new THREE.MeshStandardMaterial({color:0x8b9582,roughness:1}));stone.position.set(g.x,(g.inCrypt?world.groundHeight(g.x,g.z,{cryptOpen:true,inCrypt:true}):0)+.48,g.z);stone.userData.grave=true;scene.add(stone);const top=new THREE.Mesh(new THREE.CylinderGeometry(.325,.325,.22,12),stone.material);top.rotation.x=Math.PI/2;top.position.y=.46;stone.add(top);world.seasonField?.attach(stone);}}
-function tick(now){requestAnimationFrame(tick);const dt=Math.min(.06,(now-lastTime)/1000||0);lastTime=now;clock+=dt;drawClock+=dt;const active=screen==='playing'&&!modalType&&!document.hidden;if(active){core.state.phase='playing';core.tick(dt);rush.tick(core.state,dt);const feedbackStart={...core.state.position};helpTime=Math.max(0,helpTime-dt);if(held.has('ArrowLeft'))yaw+=dt*1.3;if(held.has('ArrowRight'))yaw-=dt*1.3;if(held.has('ArrowUp'))pitch=Math.min(1.25,pitch+dt);if(held.has('ArrowDown'))pitch=Math.max(-1.25,pitch-dt);let x=0,z=0;if(held.has('KeyW'))z-=1;if(held.has('KeyS'))z+=1;if(held.has('KeyA'))x-=1;if(held.has('KeyD'))x+=1;if(x||z){hasMoved=true;const sprintSpeed=core.state.rushSeconds>0?7.4:5.2;const speed=(held.has('ShiftLeft')?sprintSpeed:3.7)*dt/Math.hypot(x,z),dx=(Math.cos(yaw)*x+Math.sin(yaw)*z)*speed,dz=(-Math.sin(yaw)*x+Math.cos(yaw)*z)*speed;const nx=core.state.position.x+dx,nz=core.state.position.z+dz;const e=(core.state.inCrypt?world.cryptGateBlocked(nx,nz):!world.canWalk(nx,nz))?{type:'blocked',reason:'bounds'}:core.tryMove(nx,nz);if(e.type==='blocked'&&clock>blockClock&&!core.nearRootDial()){toast(e.reason==='water'&&core.waterSeasonAt({x:nx,z:nz})===3?'Wait for the ice to harden.':e.reason==='water'?(core.state.chapter===0?'Turn the dial to Winter with R. Shine on the water ahead as you cross.':'The water cannot carry you in this state.'):e.freezing?'Wait for the ice to harden.':e.reason==='obstacle'?'The passage is blocked. Watch how the obstacle responds to your lantern.':e.reason==='crypt-device'?'Step back to shine the lantern on the carving.':e.reason?.startsWith('crypt')?'Ancient stone blocks the way.':e.reason==='ruin-wall'?'Ancient stone blocks the way. Look for an opening in the ruins.':'The forest grows dense here. Return to the old path.',3);blockClock=clock+4;}}
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.06,(now-lastTime)/1000||0);lastTime=now;if(modalType==='letter'||modalType==='record')return;clock+=dt;drawClock+=dt;const active=screen==='playing'&&!modalType&&!document.hidden;if(active){core.state.phase='playing';core.tick(dt);rush.tick(core.state,dt);const feedbackStart={...core.state.position};helpTime=Math.max(0,helpTime-dt);if(held.has('ArrowLeft'))yaw+=dt*1.3;if(held.has('ArrowRight'))yaw-=dt*1.3;if(held.has('ArrowUp'))pitch=Math.min(1.25,pitch+dt);if(held.has('ArrowDown'))pitch=Math.max(-1.25,pitch-dt);let x=0,z=0;if(held.has('KeyW'))z-=1;if(held.has('KeyS'))z+=1;if(held.has('KeyA'))x-=1;if(held.has('KeyD'))x+=1;if(x||z){hasMoved=true;const sprintSpeed=core.state.rushSeconds>0?7.4:5.2;const speed=(held.has('ShiftLeft')?sprintSpeed:3.7)*dt/Math.hypot(x,z),dx=(Math.cos(yaw)*x+Math.sin(yaw)*z)*speed,dz=(-Math.sin(yaw)*x+Math.cos(yaw)*z)*speed;const nx=core.state.position.x+dx,nz=core.state.position.z+dz;const e=(core.state.inCrypt?world.cryptGateBlocked(nx,nz):!world.canWalk(nx,nz))?{type:'blocked',reason:'bounds'}:core.tryMove(nx,nz);if(e.type==='blocked'&&clock>blockClock&&!core.nearRootDial()){toast(e.reason==='water'&&core.waterSeasonAt({x:nx,z:nz})===3?'Wait for the ice to harden.':e.reason==='water'?(core.state.chapter===0?'Turn the dial to Winter with R. Shine on the water ahead as you cross.':'The water cannot carry you in this state.'):e.freezing?'Wait for the ice to harden.':e.reason==='obstacle'?'The passage is blocked. Watch how the obstacle responds to your lantern.':e.reason==='crypt-device'?'Step back to shine the lantern on the carving.':e.reason?.startsWith('crypt')?'Ancient stone blocks the way.':e.reason==='ruin-wall'?'Ancient stone blocks the way. Look for an opening in the ruins.':'The forest grows dense here. Return to the old path.',3);blockClock=clock+4;}}
  const bellX=BELL_GARDEN.x-core.state.position.x,bellZ=BELL_GARDEN.z-core.state.position.z;
  const bellDistance=Math.hypot(bellX,bellZ);
  const bellPan=(bellX*Math.cos(yaw)-bellZ*Math.sin(yaw))/Math.max(1,bellDistance);
@@ -370,7 +381,11 @@ function tick(now){requestAnimationFrame(tick);const dt=Math.min(.06,(now-lastTi
   save();
  }else if(e.type==='battery-empty')toast(tr('랜턴이 비었어요. Tab으로 셀을 쓰고 F로 켜주세요.','The lantern is empty. Tab: use a cell, then F to light it again.'),6);
  }else{core.tick(dt,true);updateCamera();}
- if(active||screen==='canopy')updateGarden(core.state,dt);if(active||screen==='canopy')updateFireflies(core.state,clock,camera,active&&rushing);if(seasonImpacts){seasonImpacts.group.visible=active;seasonImpacts.update(active?dt:0,camera,renderer.getPixelRatio());}if((active||screen==='canopy')&&!document.hidden)world.update(dt,core);if(screen==='canopy'&&!document.hidden)settleUnderCanopy(dt);updateGraves();if(world.consumeShadowUpdate?.())renderer.shadowMap.needsUpdate=true;if(lampLight){lampLight.visible=active&&core.state.lanternOn;warmGlow.visible=lampLight.visible;lampLight.color.setHex(0xffe3aa);lampTarget.position.copy(camera.position).add(camera.getWorldDirection(beamDirection).multiplyScalar(8));lampLight.position.copy(camera.position);}
+ if(active||screen==='canopy')updateGarden(core.state,dt);if(active||screen==='canopy')updateFireflies(core.state,clock,camera,active&&rushing);if(seasonImpacts){seasonImpacts.group.visible=active;seasonImpacts.update(active?dt:0,camera,renderer.getPixelRatio());}if((active||screen==='canopy')&&!document.hidden)world.update(dt,core);if(screen==='canopy'&&!document.hidden)settleUnderCanopy(dt);updateGraves();if(world.consumeShadowUpdate?.())renderer.shadowMap.needsUpdate=true;if(lampLight){// Keep both light slots stable: changing light count recompiles every lit material.
+ const lit=active&&core.state.lanternOn;
+ // The lantern on the stone takes the handheld point light's slot.
+ warmGlow.visible=screen!=='canopy';
+ lampLight.intensity=lit?15:0;warmGlow.intensity=lit?.7:0;lampLight.color.setHex(0xffe3aa);lampTarget.position.copy(camera.position).add(camera.getWorldDirection(beamDirection).multiplyScalar(8));lampLight.position.copy(camera.position);}
  if(screen==='playing')updateHud();syncSound();const fps=settings.quality==='low'?60:45;if(drawClock+.0006>=1/fps&&(screen==='playing'||screen==='canopy')&&!modalType){drawClock=Math.min(1/fps,Math.max(0,drawClock-1/fps));renderer.render(scene,camera);}}
 function setQuality(){if(!renderer)return;renderer.shadowMap.enabled=settings.quality!=='low';renderer.shadowMap.needsUpdate=true;const scale=settings.quality==='low'?.65:settings.quality==='high'?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,1);const limit=settings.quality==='high'?Infinity:settings.quality==='low'?800*500:1280*800;renderer.setPixelRatio(Math.min(scale,Math.sqrt(limit/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
 function captureMouse(){if(screen!=='playing'||modalType)return;beginSound();try{$('game').requestPointerLock?.()?.catch?.(()=>toast('Hold and drag on the forest, or use arrow keys to look.'));}catch{toast('Hold and drag on the forest, or use arrow keys to look.');}}
@@ -384,7 +399,7 @@ function keyDown(e){
  // Let native form controls handle their own arrow keys, Space and Enter.
  if(modalType && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Enter'].includes(e.code) && $('dialog').contains(document.activeElement))return;
  if(!modalType && screen==='title')return;
- if(settings.sound&&screen==='playing'&&!modalType)feedback.unlock();if(['Tab','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.repeat){held.add(e.code);return;}if(screen==='opening'||screen==='ending'&&!modalType){if(e.code==='Enter'||e.code==='Escape')finishFilm();return;}if(modalType){if(modalType==='letter'){
+ if(settings.sound&&screen==='playing'&&!modalType&&!e.repeat)feedback.unlock();if(['Tab','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.repeat){held.add(e.code);return;}if(screen==='opening'||screen==='ending'&&!modalType){if(e.code==='Enter'||e.code==='Escape')finishFilm();return;}if(modalType){if(modalType==='letter'){
   if(e.code==='KeyR')$('modal-actions').firstElementChild.click();
   if(['KeyE','Escape'].includes(e.code))closeModal();
   return;

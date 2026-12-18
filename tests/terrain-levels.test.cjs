@@ -55,3 +55,17 @@ test('millrace spill, surface and spray all receive numeric elapsed seconds', as
  g.traverse(o=>{if(o.material?.uniforms?.clock){assert.equal(o.material.uniforms.clock.value,3.25);clocks++}});
  assert.equal(clocks,2);
 });
+
+test('flow and spray clocks hold under ice and resume without a phase jump',async()=>{
+ const {Group}=await import('three');
+ const {flumeWater}=await import('../src/flume-water.js');
+ const g=new Group(),tick=flumeWater(g,(await api).RUIN_ROOMS[1],{length:5,z:-3.67,y:2.52,width:.45});
+ let clock;
+ g.traverse(o=>{if(o.material?.uniforms?.clock)clock=o.material.uniforms.clock});
+ tick(3.25);for(let i=1;i<=35;i++)tick(3.25+i*.05,true,.05);
+ const frozen=clock.value;
+ for(let i=1;i<=40;i++)tick(5+i*.05,true,.05);
+ assert.equal(clock.value,frozen);
+ for(let i=1;i<=20;i++)tick(7+i*.05,false,.05);
+ assert.ok(clock.value>frozen&&clock.value<=frozen+1);
+});

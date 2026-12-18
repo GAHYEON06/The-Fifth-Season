@@ -59,8 +59,8 @@ export function createGameFeedback(){
    finish(source,nodes);source.start(now);source.stop(now+duration+.01);return true;
   }catch{return false;}
  }
- function tone(frequency,level,duration,delay=0,wave='sine',pan=0){
-  if(!usable()||voices.size>=12)return false;
+ function tone(frequency,level,duration,delay=0,wave='sine',pan=0,limit=12){
+  if(!usable()||voices.size>=limit)return false;
   try{
    const source=ctx.createOscillator(),gain=ctx.createGain();source.type=wave;source.frequency.value=frequency;
    const now=ctx.currentTime+delay;gain.gain.setValueAtTime(0,ctx.currentTime);gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(level,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
@@ -179,6 +179,17 @@ export function createGameFeedback(){
   if(!usable())return;
   for(const delay of [0,.21,.72]) tone(154,.083,.105,delay,'triangle');
  }
+ // A quieter answer from across the water, then the seed motif in a higher register.
+ function keeperReply(volume){
+  if(!usable())return;
+  pipeKnock(2.32,.053);
+  // Scheduled notes count as voices even before they start. Reserve these slots only for the coda.
+  if(!volume)return;
+  for(const [t,n] of [[3.16,330],[3.62,494],[4.43,660],[5.34,587.33],[6.17,494],[6.69,659.26]]){
+   tone(n,.071*volume,1.85,t,'sine',.22,32);
+   tone(n/2,.032*volume,2.04,t+.045,'sine',-.2,32);
+  }
+ }
  function seedRelease(){
   if(!usable())return;
   texture({duration:.24,level:.085,frequency:2560,type:'highpass'});
@@ -190,5 +201,5 @@ export function createGameFeedback(){
   tone([0,523,659,784][hit],.045,.46,.01);
   if(hit===3)tone(1046,.035,.72,.14);
  }
- return {fireflyNote,seedRelease,pipeCall,knockBack,unlock,sync,step,season,lantern,landmark,mechanism,waterRelease,gardenBell,ruinMovement,heartwoodGrowth,status};
+ return {fireflyNote,seedRelease,pipeCall,knockBack,keeperReply,unlock,sync,step,season,lantern,landmark,mechanism,waterRelease,gardenBell,ruinMovement,heartwoodGrowth,status};
 }

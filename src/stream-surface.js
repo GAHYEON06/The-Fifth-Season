@@ -165,7 +165,7 @@ const surface = `
   vec3 rime=texture2D(streamDetail,seams).rgb;
   float frostSeed=.38*rime.r+.46*crystal+.25*rime.g;
   frozen=smoothstep(.01,1.,frozen+(frostSeed-.30)*frozen*(1.-frozen)*1.42);
-  float exposure = 1.0 - frozen;
+  float exposure = 1.0 - smoothstep(.04,.82,frozen);
   // In the last few centimetres the soil scan is visible through the film
   // of water. A moving meniscus laps against grit, stopping under ice.
   float scallop=.09*sin(p.y*3.7+p.x)+.047*sin(p.y*10.2-p.x*2.1);
@@ -209,9 +209,11 @@ const surface = `
   float pockets=smoothstep(.18,.82,.48*clearPocket+.37*rime.r+.36*crystal);
   pane=mix(depths,pane*vec3(.65,.93,1.12),.58+.38*pockets);
   pane+=vec3(.32,.42,.46)*fine*(rime.g*.64+.19*rime.b+.14*detail.b);
+  // An opaque, stationary glaze catches the light above moving water.
+  pane+=vec3(.095,.159,.194)*(.64+.36*rime.r);
   pane=mix(pane,vec3(.46,.61,.61),outer*(.34+.64*crystal));
   float crystals=smoothstep(.22,.57,frostSeed+.23*detail.g);
-  diffuseColor.rgb=mix(liquid,pane,frozen)+vec3(.19,.28,.32)*rind*(.045+crystals*.72+rime.g*.6);
+  diffuseColor.rgb=mix(liquid,pane,1.-exposure)+vec3(.19,.28,.32)*rind*(.045+crystals*.72+rime.g*.6);
   vec3 streamNormal = normalize(vec3((.032*waveB+.014*waveC)*packet*exposure, 1.0,
     (.052*waveA+.020*waveC)*packet*exposure + .004*(clearPocket-.5)*frozen));
 `;

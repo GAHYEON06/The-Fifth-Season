@@ -24,7 +24,10 @@ test('first step waits for full strength across pause, lamp off, save and overla
  assert.equal(g.tryMove(aim.x,28).type,'moved');
  g.toggleLantern();g.applySeason('water',{x:aim.x+1.7,z:28});
  assert.equal(g.isFrozenAt(aim),true);
- assert.equal(g.isFrozenAt(aim.x+3,28),false);
+ assert.equal(g.isFrozenAt(aim.x+3,28),true); // previous cast now reaches this spot
+ assert.equal(g.isFrozenAt(aim.x+4.7,28),false);
+ g.tick(FREEZE_SECONDS);
+ assert.equal(g.isFrozenAt(aim.x+4.7,28),true);
  turnTo(g,0);assert.equal(g.applySeason('water',aim).recovered,true);
  assert.equal(g.isFrozenAt(aim),false);
  field.texture.dispose();
@@ -57,4 +60,17 @@ test('birch, pine and maple have separate woody skeletons and anchored leaf mesh
   }
  }
  assert.equal(counts.size,3);
+});
+
+test('new river casts reach beyond the old boundary and retain support on reload',async()=>{
+ const {GameCore,riverX,FREEZE_SECONDS,ICE_RADIUS}=await import('../src/core.js');
+ const game=new GameCore(),x=riverX(28),p={x,z:28};
+ turnTo(game,3);game.applySeason('water',p);
+ assert.equal(game.isFrozenAt(x+3.25,28),false);
+ game.tick(FREEZE_SECONDS+.01);
+ const saved=game.toJSON();
+ assert.equal(GameCore.load(saved).isFrozenAt(x+3.25,28),true);
+ saved.ice[0].radius=ICE_RADIUS;
+ assert.equal(GameCore.load(saved).isFrozenAt(x+3.25,28),false);
+ assert.equal(game.isFrozenAt(x+5,28),false);
 });

@@ -105,8 +105,8 @@ test('natural vegetation changes deduplicate 2m cells and persist alongside node
 });
 
 test('every mode freezes only the illuminated footprint and migrates oversized old ice',async()=>{
- const {GameCore,riverX,ICE_RADIUS}=await modulePromise,cx=riverX(28);
- for(const assist of [true,false]){const g=new GameCore();g.state.assist=assist;turnTo(g,3);const p={x:cx-5,z:28};g.applySeason('water',p);assert.equal(g.state.ice[0].x,p.x);assert.equal(g.state.ice[0].radius,ICE_RADIUS);assert.equal(g.isFrozenAt(cx+4,28),false);assert.equal(g.tryMove(31.5,28).type,'blocked');const raw=g.toJSON();raw.ice[0].radius=10;assert.equal(GameCore.load(raw).state.ice[0].radius,ICE_RADIUS);}
+ const {GameCore,riverX,ICE_RADIUS,WATER_CAST_RADIUS}=await modulePromise,cx=riverX(28);
+ for(const assist of [true,false]){const g=new GameCore();g.state.assist=assist;turnTo(g,3);const p={x:cx-5,z:28};g.applySeason('water',p);assert.equal(g.state.ice[0].x,p.x);assert.equal(g.state.ice[0].radius,WATER_CAST_RADIUS);assert.equal(g.isFrozenAt(cx+4,28),false);assert.equal(g.tryMove(31.5,28).type,'blocked');const raw=g.toJSON();raw.ice[0].radius=10;assert.equal(GameCore.load(raw).state.ice[0].radius,ICE_RADIUS);}
 });
 
 test('opened main gates stay usable when the lantern moves to the next season',async()=>{

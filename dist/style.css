@@ -131,3 +131,7 @@ body:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;box-s
  display:none;
 }
 @media(min-width:1001px){#location-card{top:98px;left:50%;width:clamp(240px,25vw,490px)}}
+
+/* The forest remains paused behind the page. Avoid full-screen GPU blur. */
+#modal{backdrop-filter:none;background:rgba(8,18,17,.72)}
+#knock-back{max-width:90vw;width:max-content;text-align:center;line-height:1.45;font-size:clamp(16px,1.65vw,23px);text-shadow:0 2px 4px #000;background:linear-gradient(90deg,transparent,#0d1c1ade 14% 86%,transparent);border:0;padding:.55em 2em}

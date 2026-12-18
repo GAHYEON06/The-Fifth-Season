@@ -273,6 +273,9 @@ export function flumeWater(group,r,{length,z,y,width}){
  return (elapsed,frozen=false,dt=0)=>{
   const ice=material.uniforms.ice;
   ice.value=T.MathUtils.damp(ice.value,frozen?1:0,2.85,dt);
-  spray.visible=ice.value<.92;time.value=elapsed;
+  spray.visible=ice.value<.92;
+  // Integrate flow time so freezing and thawing never jump in phase.
+  if(!dt&&!frozen&&ice.value===0)time.value=elapsed;
+  else time.value+=dt*(1-T.MathUtils.smoothstep(ice.value,.22,.91));
  };
 }

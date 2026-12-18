@@ -154,3 +154,5 @@ Patina and bloom revision — OpenAI Codex assisted with branching geometry, cup
 Woodland revision by Kelly with OpenAI Codex assistance. Procedural branch meshes, petal venation, water and foam shaders, visibility optimizations and local Chrome verification. No external asset downloads.
 
 Performance and nature pass: OpenAI Codex assisted with lantern intersection tests, staged startup, frame scheduling, procedural foliage, water and playthrough verification. No new external art or music.
+
+Keeper reply update: original synthesized echo and closing melody, lantern performance and interactive water changes with OpenAI Codex. No new third-party assets.

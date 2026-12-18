@@ -7,7 +7,8 @@ export const SEASONS = Object.freeze(['Spring', 'Summer', 'Autumn', 'Winter']);
 export const START = Object.freeze({x:7.8,z:28});
 export const BOUNDS = Object.freeze({minX:-35,maxX:120,minZ:-65,maxZ:150});
 export const RIVER_HALF_WIDTH = 6;
-export const ICE_RADIUS = 2.6;
+export const ICE_RADIUS = 2.6; // Legacy save footprint
+export const WATER_CAST_RADIUS = 4.45;
 export const FREEZE_SECONDS = 1.15;
 const iceAge=v=>Number.isFinite(v)?Math.max(0,Math.min(FREEZE_SECONDS,v)):FREEZE_SECONDS;
 // The stream and movement queries share the same contour. Preserve a wide
@@ -77,7 +78,7 @@ export const KEEPER_LETTERS=Object.freeze([
  {title:"The blue cup",body:"Your blue cup came floating out of the sleeping room. I caught it by the handle. There was still milk in it. That was how fast the water came.\n\nClosing the nursery feed would empty the room into the lower channel. It would also leave four beds of saplings without water till somebody could put the works right. I had time to do one thing before I went in for you. I pulled the gate."},
  {title:"What the wren took",body:"There was a strip of your blue sleeve on the briar where I lifted you over. I came back for it with a needle and a spool. A wren had beaten me to it. She had lined her nest with the wool, the red hem still folded over.\n\nI sat there a while with the needle in my coat. I had got it into my head that everything I carried out that night had to go back exactly where it was."},
  {title:"An answer through stone",body:"You were the one who heard the cistern pin first. Two knocks close together, then one all by itself. On inspection days you would lie flat on the stone and knock back.\n\nI went up with my wrench the week after the flood. At the nursery I put my ear to the floor. Nothing. I left the pin loose. If water ever reached that pipe again, I wanted you to hear it."},
- {title:"The saw cut",body:"I had the saw a finger deep into the fallen crown when the cut came up wet and green. I put my thumb over it. A clear bead worked out round the edge.\n\nI owe you the rest of that answer. I'd pull the gate again. I'd tell you why the first time you asked.\n\nThere's room on the old stone rest for your lantern. If you leave it there, turn the handle out. The next traveler may have to find it in the dark."}
+ {title:"The saw cut",body:"I had the saw a finger deep into the fallen crown when the cut came up wet and green. I put my thumb over it. A clear bead worked out round the edge.\n\nI owe you the rest of that answer. I'd pull the gate again. I'd tell you why the first time you asked.\n\nWhen you were small, you asked how I always knew it was you at the door. Two quick knocks, then one. You never waited for the third before you started laughing.\n\nThere's room on the old stone rest for your lantern. If you leave it there, turn the handle out. The next traveler may have to find it in the dark."}
 ].map(Object.freeze));
 export const BELL_LETTER='THE BELL GARDEN\n\nThe bell hanger broke when the old arch cracked. I mended it with copper and three rivets. You know my work by now.\n\nI once thought I planted this garden to hear you coming home. I think I planted it so anyone arriving alone would know that someone had made a place for them.\n\nA chain may carry a bell without holding the traveler who hears it. Let it ring, then go where you wish.\n\n— The keeper';
 export function gardenCount(state){
@@ -206,7 +207,7 @@ export function validateSave(input){
  s.solved=Array.isArray(input.solved)?[...new Set(input.solved.filter(id=>typeof id==='string'&&nodeMap.has(id)))]:[];
  for(const n of NODES){s.nodeSeasons[n.id]=integer(input.nodeSeasons?.[n.id],0,3,s.nodeSeasons[n.id]);if(n.memory)s.sequence[n.id]=integer(input.sequence?.[n.id],0,4,0);}
  if(Array.isArray(input.graves))for(const g of input.graves){if(!g||!Number.isFinite(g.x)||!Number.isFinite(g.z))continue;const p=point(g,null);if(p)s.graves.push({...p,generation:integer(g.generation,1,2147483647,1),age:60,...(g.inCrypt?{inCrypt:true}:{})});}
- if(Array.isArray(input.ice))for(const v of input.ice.slice(-2000)){if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.z)||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.ice.push({...p,season:v.season,radius:ICE_RADIUS,age:iceAge(v.age)});}
+ if(Array.isArray(input.ice))for(const v of input.ice.slice(-2000)){if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.z)||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.ice.push({...p,season:v.season,radius:v.radius===WATER_CAST_RADIUS?WATER_CAST_RADIUS:ICE_RADIUS,age:iceAge(v.age)});}
  if(Array.isArray(input.vegetation))for(const v of input.vegetation.slice(-2000)){if(!v||!Number.isInteger(v.season)||v.season<0||v.season>3)continue;const p=point(v,null);if(p)s.vegetation.push({...p,season:v.season,radius:LIGHT_RADIUS});}
  s.cryptOpen=input.cryptOpen===true||s.chapter>=2;s.cryptRelicCollected=input.cryptRelicCollected===true;
  s.cryptWaterRestored=input.cryptWaterRestored===true||s.cryptRelicCollected;
@@ -467,7 +468,7 @@ export class GameCore {
    // The footprint remains at the actual illuminated point in every mode.
    const last=s.ice.at(-1);if(last&&last.season===s.season&&distance(last,at)<.05)return noop('same-season');
    if(s.season===0&&s.ice.length===0)return noop('same-season');
-   s.ice.push({x:at.x,z:at.z,radius:ICE_RADIUS,season:s.season,age:0});if(s.ice.length>2000)s.ice.splice(0,s.ice.length-2000);appliedPoint=at;
+   s.ice.push({x:at.x,z:at.z,radius:WATER_CAST_RADIUS,season:s.season,age:0});if(s.ice.length>2000)s.ice.splice(0,s.ice.length-2000);appliedPoint=at;
   }else{
    node=nodeMap.get(targetId);if(!node)return noop('unknown-target');
    const beforeMechanic=this.getChapterMechanic(node.chapter);

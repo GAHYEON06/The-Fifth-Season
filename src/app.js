@@ -203,10 +203,15 @@ function showPause(){save();modal(tr('오솔길에서 잠시 쉬어가요','Rest
 function exportSave(){save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([core.save()],{type:'application/json'}));a.download='TheFifthSeason-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Save backup exported.');}
 function importSave(){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{const raw=JSON.parse(await f.files[0].text());if(raw.version!==1||!raw.position||!Array.isArray(raw.graves))throw Error('format');core=GameCore.load(raw);started=true;resetWorldState();save();closeModal();play();toast('Your journey has been restored.');}catch{toast('That file is not a valid journey backup.',6);}};f.click();}
 function showTitle(){save();unlock();$('story-video').pause();$('film').classList.add('hidden');closeModal();screen='title';$('title').classList.remove('hidden');$('hud').classList.add('hidden');$('continue').disabled=!saved;syncLanguage();if(saved){const state=GameCore.load(saved).state;$('continue').querySelector('span').textContent=state.completed?'Revisit the ending':'Chapter '+(state.chapter+1)+' · '+CHAPTERS[state.chapter].name;}syncSound();}
-function resetWorldState(){rush.reset();lastLocation='';seasonImpacts?.clear();for(const c of crates)scene.remove(c.mesh);crates=[];nextSupply=18;world.restoreSeasons(core.state);helpTime=0;hasMoved=false;lastBeamKey='';yaw=0;pitch=-.10;const g=currentGuide(),p=core.state.position;if(core.state.chapter===0)yaw=Math.atan2(-(g.target.x-p.x),-(g.target.z-p.z));graveCount=-1;addCrate(core.state.position.x-3,core.state.position.z+2,false);addCrate(core.state.position.x-5,core.state.position.z-3,false);}
+function resetWorldState(fresh=false){rush.reset();lastLocation='';seasonImpacts?.clear();for(const c of crates)scene.remove(c.mesh);crates=[];nextSupply=18;
+ // The opening forest was already set to spring and uploaded behind
+ // the title. A saved journey or later restart still has to restore it.
+ if(!fresh||!initialSpring)world.restoreSeasons(core.state);
+ initialSpring=false;
+ helpTime=0;hasMoved=false;lastBeamKey='';yaw=0;pitch=-.10;const g=currentGuide(),p=core.state.position;if(core.state.chapter===0)yaw=Math.atan2(-(g.target.x-p.x),-(g.target.z-p.z));graveCount=-1;addCrate(core.state.position.x-3,core.state.position.z+2,false);addCrate(core.state.position.x-5,core.state.position.z-3,false);}
 function play(){screen='playing';core.state.phase='playing';syncLanguage();$('title').classList.add('hidden');$('film').classList.add('hidden');$('hud').classList.remove('hidden');$('look-button').classList.remove('hidden');beginSound();syncSound();if(core.state.chapter===0&&!guideVisible())toast('Your lantern changes only what it touches. Press H if you want a trail hint.',6);}
 function newGame(){beginSound();if(saved){modal('Begin again?','Start a new journey and replace your current progress?',[['Begin a new journey',()=>{closeModal();startNew();}],['Keep my journey',closeModal,true]],'confirm');}else startNew();}
-function startNew(){const previous=saved?GameCore.load(saved).state:core.state;core=new GameCore();core.state.assist=settings.assist!==false;core.state.graves=structuredClone(previous.graves);core.state.generation=previous.generation;started=true;if(forestReady)resetWorldState();else pendingStart=true;save();film('opening');}
+function startNew(){const previous=saved?GameCore.load(saved).state:core.state;core=new GameCore();core.state.assist=settings.assist!==false;core.state.graves=structuredClone(previous.graves);core.state.generation=previous.generation;started=true;if(forestReady)resetWorldState(true);else pendingStart=true;save();film('opening');}
 function continueGame(){if(!saved)return;if(!forestReady){beginSound();waitForForest(continueGame);return;}core=GameCore.load(saved);started=true;resetWorldState();play();if(core.state.completed)leaveLantern(getEndingStory(core.state));}
 function film(kind,story=null){if(kind==='ending')endingStory=story||getEndingStory(core.state);unlock();filmKind=kind;screen=kind;core.state.phase=kind;$('hud').classList.add('hidden');$('title').classList.add('hidden');$('film').classList.remove('hidden');const v=$('story-video');held.clear();v.src=kind==='opening'?'assets/opening.mp4?v=grove19':'assets/ending.mp4?v=grove19';v.muted=!settings.sound;v.playbackRate=1;v.onended=finishFilm;$('film-caption').textContent=kind==='opening'?'The first light':endingStory.caption;$('play-film').classList.add('hidden');v.play().catch(()=>$('play-film').classList.remove('hidden'));syncSound();}
 function leaveLantern(story){
@@ -441,11 +446,14 @@ async function loadStage(label){
  $('load-note').textContent=label;
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 }
+let initialSpring=false;
 async function warmForest(){
  await loadStage('Preparing light and shadow…');
  const from=core.state.position,to=currentGuide().target;
  yaw=Math.atan2(from.x-to.x,from.z-to.z);pitch=-.10;
  updateCamera();world.lantern.visible=true;
+ world.restoreSeasons(core.state);
+ initialSpring=true;
  world.update(0,core);
  scene.updateMatrixWorld(true);
  prepareBeam(world.surfaceTargets);
@@ -456,9 +464,14 @@ async function warmForest(){
  // while the title/film still covers the canvas, before accepting movement.
  const facing=camera.quaternion.clone();
  camera.lookAt(riverX(28)+4,.45,28);
- try{syncLights(camera);renderer.render(scene,camera);}
+ try{
+  if(world.consumeShadowUpdate())renderer.shadowMap.needsUpdate=true;
+  world.flushFields(renderer,camera);
+  syncLights(camera);renderer.render(scene,camera);
+ }
  finally{camera.quaternion.copy(facing);camera.updateMatrixWorld();}
  await loadStage('Bringing the lantern to life…');
+ world.flushFields(renderer,camera);
  syncLights(camera);renderer.render(scene,camera);
  await loadStage('Opening the path…');
  // Wait for the first draw without blocking input on a synchronous readback.
@@ -483,7 +496,7 @@ async function init(){try{
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,450)));
  await loadStage('Preparing the valley…');scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.08,230);renderer=new THREE.WebGLRenderer({canvas:$('game'),antialias:settings.quality==='high',powerPreference:'low-power'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;setQuality();const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();scene.environment=pmrem.fromScene(room,.04).texture;scene.environmentIntensity=.12;room.dispose();pmrem.dispose();$('load-note').textContent='Opening the keeper’s path…';world=await createWorld(scene,loadStage);updateFireflies=createFireflies(scene);updateGarden=createLetterGarden(scene);seasonImpacts=createSeasonImpacts(scene);camera.add(world.lantern);world.lantern.position.set(.37,-.35,-.62);world.lantern.rotation.y=Math.PI/6;scene.add(camera);lampLight=new THREE.SpotLight(0xffe3aa,15,18,.48,.7,1.3);lampTarget=new THREE.Object3D();scene.add(lampLight,lampTarget);lampLight.target=lampTarget;warmGlow=new THREE.PointLight(0xffcc79,.7,3);warmGlow.position.set(.4,-.25,-.65);camera.add(warmGlow);syncLights=stableLights(scene,settings.quality==='high'?5:3);await warmForest();
  forestReady=true;
- if(pendingStart)resetWorldState();
+ if(pendingStart)resetWorldState(true);
  $('loading').classList.add('hidden');
  whenReady?.();whenReady=null;
  requestAnimationFrame(tick);

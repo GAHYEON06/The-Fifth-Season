@@ -153,10 +153,14 @@ export function createSeasonSurfaceField() {
     list=list||empty;
     const tail=list.at(-1),key=tail?`${tail.x},${tail.y},${tail.z},${tail.season}`:'';
     if(source!==list||list.length<count){
-      pending.makeEmpty();
-      active.clear();data.fill(0);litBounds.makeEmpty();
-      for(const s of list)stamp(s,true);
-      texture.needsUpdate=true;
+      // A fresh journey can replace the already-empty title field. Its
+      // GPU copy is still current, even when the list identity changes.
+      if(count||list.length||active.size){
+        pending.makeEmpty();
+        active.clear();data.fill(0);litBounds.makeEmpty();
+        for(const s of list)stamp(s,true);
+        texture.needsUpdate=true;
+      }
     } else if(list.length>count){
       for(let i=count;i<list.length;i++)stamp(list[i],false);
     } else if(tail&&(last!==tail||signature!==key))stamp(tail,false);

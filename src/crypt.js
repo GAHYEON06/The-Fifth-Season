@@ -123,8 +123,9 @@ export function createCrypt({room,registerWaterMesh,stoneMaterial,barkMaterial}=
  for(let row=0;row<6;row++)for(let col=0;col<8;col++){
   piece(floorPieces,-1.55+col*.875,-3.16+.004*Math.sin(row*13+col),1.78+row*.73,.868,.12,.723);
  }
- // The near arch is centred on the stair, the far one spans the room.
- for(const [x,z,half,rise] of [[3.4,1.65,1.49,.56],[1.5,5.42,3.47,.74]]){
+ // The reservoir entrance is offset from the centre of the landing.
+ // Seat the two ribs on the same pier so neither cuts across the opening.
+ for(const [x,z,half,rise] of [[3.4,1.65,1.49,.56],[-.04,5.42,1.91,.61],[3.4,5.42,1.53,.61]]){
   const profile=new THREE.Shape();
   profile.moveTo(-half,-.17);profile.lineTo(-half,-.40-rise);
   profile.quadraticCurveTo(0,-.40+rise,half,-.40-rise);
@@ -135,6 +136,13 @@ export function createCrypt({room,registerWaterMesh,stoneMaterial,barkMaterial}=
    piece(stonePieces,x+side*half,-1.93,z,.30,2.38,.38);
    piece(stonePieces,x+side*half,-.89,z,.41,.18,.45);
   }
+ }
+ // Corbels sit outside the clear width of the passage. Keep the floor and
+ // the sight line to the pressure dial free of freestanding supports.
+ for(const x of [-1.95,1.87,4.93]){
+  piece(stonePieces,x,-.98,5.47,.46,.16,.54);
+  piece(stonePieces,x,-1.12,5.54,.36,.13,.44);
+  piece(stonePieces,x,-1.25,5.64,.28,.17,.30);
  }
  // Room bounds x[-2,5], z[1.2,5.8]; northern opening matches stair width exactly.
  const wallBoxes=[[-2.12,-1.55,3.5,.24,3.1,4.84],[5.12,-1.55,3.5,.24,3.1,4.84],[.02,-1.55,5.92,4.48,3.1,.24],[4.9,-1.55,5.92,.72,3.1,.24],[.05,-1.55,1.08,4.10,3.1,.24],[4.85,-1.55,1.08,.30,3.1,.24]];

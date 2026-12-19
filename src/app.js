@@ -86,10 +86,10 @@ function syncLanguage(){
 function toast(text,seconds=4){$('toast').textContent=text;toastUntil=clock+seconds;$('toast').style.opacity='1';}
 let pendingSave;
 function saveSoon(){
- clearTimeout(pendingSave);
- pendingSave=setTimeout(save,450);
+ // Keep an upper bound on autosave latency even under continuous painting.
+ if(!pendingSave)pendingSave=setTimeout(save,450);
 }
-function save(){clearTimeout(pendingSave);if(!started)return;try{const data=core.save();if(saved!==data)localStorage.setItem(KEY,data);saved=data;}catch{toast('This browser cannot save here. Use Export save in the menu.',7);}}
+function save(){clearTimeout(pendingSave);pendingSave=0;if(!started)return;try{const data=core.save();if(saved!==data)localStorage.setItem(KEY,data);saved=data;}catch{toast('This browser cannot save here. Use Export save in the menu.',7);}}
 function storePrefs(){try{localStorage.setItem(prefsKey,JSON.stringify(settings));}catch{}}
 function unlock(){held.clear();if(document.pointerLockElement)document.exitPointerLock();drag=false;}
 function beginSound(){if(settings.sound){forestMusic.unlock();feedback.sync(true);feedback.unlock();}}
@@ -296,17 +296,36 @@ const mechanismLabels=[
 function objectName(node){
  return mechanismLabels[node.chapter]?.[node.index] || 'Side chamber';
 }
+const beamTargets=new Set(['water','flora','surface','heartwood','ancient-canal','bell-garden',BELL_SEEDPODS,
+ ...SEASON_ROOTS.map(n=>n.id),...NODES.map(n=>n.id),...CRYPT_SEALS.map(n=>n.id)]);
+const castTargets=[];
+let fixedTargets;
+function castList(){
+ if(core.state.inCrypt)return world.cryptBeam;
+ if(!fixedTargets){
+  fixedTargets=[...new Set([...world.surfaceTargets,...world.waterMeshes,...world.rootTargets,...world.finalTreeTargets,
+   ...world.canalTargets,...world.bellTargets,...world.cryptTargets,...world.occluderMeshes,...world.floraMeshes,...world.puzzleMeshes.values()])];
+  for(const mesh of fixedTargets)castTargets.push(mesh);
+ }
+ castTargets.length=fixedTargets.length;
+ for(const crate of crates)castTargets.push(crate.mesh);
+ for(const child of scene.children)if(child.userData.grave)castTargets.push(child);
+ return castTargets;
+}
 function applyBeam(dt){
  if(!core.state.lanternOn){
   if(aim||beamRayClock!==1){aim=null;aimClock=0;beamRayClock=1;$('aim-label').textContent='';}
   return;
  }
- aimClock+=dt;beamRayClock+=dt;if(beamRayClock<.06&&lastRaySeason===core.state.season)return;beamRayClock=0;lastRaySeason=core.state.season;camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2(0,0),camera);ray.far=13;const objects=core.state.inCrypt?world.cryptBeam:[...(world.surfaceTargets||[]),...crates.map(c=>c.mesh),...scene.children.filter(o=>o.userData.grave),...world.waterMeshes,...(world.rootTargets||[]),...(world.finalTreeTargets||[]),...(world.canalTargets||[]),...(world.bellTargets||[]),...(world.cryptTargets||[]),...(world.occluderMeshes||[]),...world.floraMeshes,...world.puzzleMeshes.values()];const hit=beamHit(ray,objects);let targetId,point;if(hit){let o=hit.object;while(o&&!o.userData.targetId)o=o.parent;targetId=o?.userData.targetId;point=hit.point;}else if(!core.state.inCrypt){const p=ray.ray.intersectPlane(groundPlane,beamEnd);if(p&&p.distanceTo(camera.position)<13){point=p;targetId=isWater(p.x,p.z)?'water':'flora';}}
+ aimClock+=dt;beamRayClock+=dt;if(beamRayClock<.06&&lastRaySeason===core.state.season)return;beamRayClock=0;lastRaySeason=core.state.season;camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2(0,0),camera);ray.far=13;const hit=beamHit(ray,castList());let targetId,point;if(hit){let o=hit.object;while(o&&!o.userData.targetId)o=o.parent;targetId=o?.userData.targetId;point=hit.point;}else if(!core.state.inCrypt){const p=ray.ray.intersectPlane(groundPlane,beamEnd);if(p&&p.distanceTo(camera.position)<13){point=p;targetId=isWater(p.x,p.z)?'water':'flora';}}
 
- if(point&& !SEASON_ROOTS.some(n=>n.id===targetId)&&!['water','flora','surface','heartwood','ancient-canal','bell-garden',BELL_SEEDPODS,...NODES.map(n=>n.id),...CRYPT_SEALS.map(n=>n.id)].includes(targetId))targetId='surface';
+ if(point&&!beamTargets.has(targetId))targetId='surface';
  aim=point?{id:targetId,point:{x:point.x,y:point.y,z:point.z}}:null;
  if(!aim){aimClock=0;$('aim-label').textContent='';return;}
- const s=core.state,node=NODES.find(n=>n.id===targetId);$('aim-label').textContent=s.chapter>0&&!guideVisible()?(s.lanternOn?'': 'F · Light your lantern'):!s.lanternOn?tr('F · 랜턴을 켜세요','F · Light your lantern'):targetId==='water'?(s.season===3?tr('물을 비추면 얼음길이 생겨요','Winter freezes water · Aim and walk across'):'Turn the dial to Winter to freeze the stream'):targetId===FINAL_TREE.id?(s.heartwoodGrown?(s.rootMask===15?(s.wheelTurned?'E nearby · Leave the lantern':'Turn the golden Yearwheel'):'Four roots await their seasons'):'Spring · Wake the shoot'):targetId==='ancient-canal'?`${SEASONS[s.season]} on the old watercourse`:targetId===BELL_GARDEN.id?(s.bellGardenRung?'The Bell Garden':s.bellGardenBloomed?'The bell is raised · E nearby':'Closed buds beneath a sleeping bell'):CRYPT_SEALS.some(n=>n.id===targetId)?`${CRYPT_SEALS.find(n=>n.id===targetId).name} · ${SEASONS[s.season]} light`:node?`${objectName(node)} · ${SEASONS[s.season]} light`:s.inCrypt?'Stonework · Aim at a mechanism':'';
+ const s=core.state,node=NODES.find(n=>n.id===targetId);
+ const onRiver=s.chapter===0&&s.tutorialStep>=2&&guideVisible();
+ const label=onRiver?'':s.chapter>0&&!guideVisible()?(s.lanternOn?'': 'F · Light your lantern'):!s.lanternOn?tr('F · 랜턴을 켜세요','F · Light your lantern'):targetId==='water'?(s.season===3?tr('물을 비추면 얼음길이 생겨요','Winter · Wait for solid ice'):'Turn the dial to Winter to freeze the stream'):targetId===FINAL_TREE.id?(s.heartwoodGrown?(s.rootMask===15?(s.wheelTurned?'E nearby · Leave the lantern':'Turn the golden Yearwheel'):'Four roots await their seasons'):'Spring · Wake the shoot'):targetId==='ancient-canal'?`${SEASONS[s.season]} on the old watercourse`:targetId===BELL_GARDEN.id?(s.bellGardenRung?'The Bell Garden':s.bellGardenBloomed?'The bell is raised · E nearby':'Closed buds beneath a sleeping bell'):CRYPT_SEALS.some(n=>n.id===targetId)?`${CRYPT_SEALS.find(n=>n.id===targetId).name} · ${SEASONS[s.season]} light`:node?`${objectName(node)} · ${SEASONS[s.season]} light`:s.inCrypt?'Stonework · Aim at a mechanism':'';
+ writeHud($('aim-label'),label);
  // A distant beam through the previous arch must not solve the basin on approach.
  if(targetId==='ch2-node0'&&!s.chapterMechanics.basinFull&&s.season===0&&
     (s.chapter!==2||Math.hypot(s.position.x-node.x,s.position.z-node.z)>6)){
@@ -361,9 +380,10 @@ function writeHud(node,value){
 }
 function updateHud(){if(!modalType)announceLocation(core.state);document.body.classList.toggle('exploring',core.state.chapter>0);document.body.classList.toggle('route-guided',guideVisible());const st=core.state,raw=currentGuide(),g=localizedGuide(raw);writeHud($('season-name'),tr(seasonKO[st.season],SEASONS[st.season].toUpperCase()));writeHud($('lamp-state'),`${st.lanternOn?tr('랜턴 ON','LANTERN ON'):tr('랜턴 OFF','LANTERN OFF')} · ${Math.ceil(st.battery/180*100)}%`);$('battery-fill').style.width=`${Math.ceil(st.battery/180*100)}%`;writeHud($('item-count'),st.batteryItems);writeHud($('chapter-label'),`CHAPTER ${st.chapter+1} OF 7`);if(st.inCrypt)writeHud($('chapter-label'),`BENEATH THE SUNDIAL GATE`);writeHud($('place'),st.inCrypt?(guideVisible()?g.place:'The Buried Waterworks'):guideVisible()?g.place:CHAPTERS[st.chapter].name);writeHud($('action'),guideVisible()?g.action:'');
  const approachingBasin=st.chapter===2&&!st.chapterMechanics.basinFull&&raw.stage==='door'&&raw.distance>6;
- const selected=!approachingBasin&&raw.requiredSeason!=null&&raw.stage!=='approach'&&guideVisible();$('suggested-season').classList.toggle('hidden',!selected);if(selected){
+ const crossing=raw.stage==='river-ice',solid=crossing&&raw.iceStrength===1;
+ const selected=!solid&&!approachingBasin&&raw.requiredSeason!=null&&raw.stage!=='approach'&&guideVisible();$('suggested-season').classList.toggle('hidden',!selected);if(selected){
   const targetSeason=SEASONS[raw.requiredSeason];
-  writeHud($('suggested-season'),raw.requiredSeason===st.season ? targetSeason+' ready · Shine here' : 'Turn the dial to '+targetSeason);
+  writeHud($('suggested-season'),crossing?(st.season!==3?'R · Select Winter':st.lanternOn?'Aim low over the water':'F · Light the lantern'):raw.requiredSeason===st.season ? targetSeason+' ready · Shine here' : 'Turn the dial to '+targetSeason);
  }$('interact-now').classList.toggle('hidden',!core.isChapterSolved()||!core.isNearChapterStone());if(core.nearRootDial()){
   $('interact-now').classList.toggle('hidden',st.rootAwake);
   writeHud($('interact-now'),'E · Open the bronze lily');
@@ -382,16 +402,26 @@ function updateHud(){if(!modalType)announceLocation(core.state);document.body.cl
   $('advance-season').setAttribute('aria-label','Advance one season to '+nextSeason);
  }
  // Once the passage is open, let the walking instruction take precedence.
- if(raw.waitingForIce||(guideVisible()&&(raw.stage==='cross-ice'||(raw.stage==='entry'&&core.isObstacleOpen(aim?.id)))))writeHud($('aim-label'),'');
+ if(raw.waitingForIce||(st.chapter===0&&st.tutorialStep>=2&&guideVisible())||(guideVisible()&&(raw.stage==='cross-ice'||(raw.stage==='entry'&&core.isObstacleOpen(aim?.id)))))writeHud($('aim-label'),'');
  const task=core.millTask();
  if(task?.near&&task.correct!==false){
   $('interact-now').classList.remove('hidden');
   writeHud($('interact-now'),task.tag==='echo'?(st.lanternOn?'F · Dim lantern / E · Chime':'E · Sound the chime'):(task.season===3?'Winter · E · Lock wheel':'Spring · E · Release'));
  }else if(st.chapter===2&&!st.mill.route&&core.isNearChapterStone())writeHud($('interact-now'),'E · Inspect seal');
- const guiding=guideVisible();world.setGuide(g.target,guiding);$('direction').classList.toggle('hidden',!guiding);let markerVisible=false;if(guiding){const dx=g.target.x-st.position.x,dz=g.target.z-st.position.z,desired=Math.atan2(-dx,-dz),diff=THREE.MathUtils.euclideanModulo(desired-yaw+Math.PI,Math.PI*2)-Math.PI;const direction=Math.abs(diff)<.3?tr('앞으로 걸어가세요','WALK AHEAD'):Math.abs(diff)>2.5?tr('뒤쪽에 있어요','TURN AROUND'):diff<0?tr('오른쪽을 보세요','LOOK RIGHT'):tr('왼쪽을 보세요','LOOK LEFT');const top=$('bearing');const freezeFirst=raw.stage==='river-ice'&&Math.abs(diff)<.3&&!core.isFrozenAt(g.target);const inReach=selected&&raw.stage!=='river-ice'&&Math.hypot(dx,dz)<8&&Math.abs(diff)<.3;
+ const guiding=guideVisible();world.setGuide(g.target,guiding);$('direction').classList.toggle('hidden',!guiding);let markerVisible=false;if(guiding){const dx=g.target.x-st.position.x,dz=g.target.z-st.position.z,desired=Math.atan2(-dx,-dz),diff=THREE.MathUtils.euclideanModulo(desired-yaw+Math.PI,Math.PI*2)-Math.PI;const direction=Math.abs(diff)<.3?tr('앞으로 걸어가세요','WALK AHEAD'):Math.abs(diff)>2.5?tr('뒤쪽에 있어요','TURN AROUND'):diff<0?tr('오른쪽을 보세요','LOOK RIGHT'):tr('왼쪽을 보세요','LOOK LEFT');const top=$('bearing');const freezeFirst=crossing&&Math.abs(diff)<.3&&!solid;
+ const showStrength=raw.waitingForIce||solid&&Math.abs(diff)<.3;
+ const meter=$('ice-meter');
+ meter.hidden=!showStrength;
+ $('direction').classList.toggle('ice-active',showStrength);
+ if(showStrength){
+  const amount=Math.max(0,Math.min(1,raw.iceStrength));
+  meter.firstElementChild.style.transform='scaleX('+amount.toFixed(3)+')';
+  meter.classList.toggle('safe',solid);
+ }
+ const inReach=selected&&raw.stage!=='river-ice'&&Math.hypot(dx,dz)<8&&Math.abs(diff)<.3;
   writeHud(top,task?.near&&task.correct!==false?
    (task.tag==='echo'?(st.lanternOn?'F · DIM THE LANTERN':'E · SOUND THE CHIME'):!st.lanternOn?'F · LIGHT THE LANTERN':task.season===st.season?'E · TURN THE WHEEL':'R · SELECT '+SEASONS[task.season].toUpperCase()):
-   task?direction+' · '+Math.ceil(Math.hypot(dx,dz))+' m':raw.waitingForIce?'ICE FORMING · WAIT':freezeFirst?'FREEZE THE WATER':inReach?(st.lanternOn?'AIM THE LANTERN':'F · LIGHT THE LANTERN'):`${direction} · ${Math.hypot(dx,dz)<1?'< 1':Math.ceil(Math.hypot(dx,dz))} m`);const v=new THREE.Vector3(g.target.x,g.target.y??1.65,g.target.z).project(camera);if(v.z>0&&v.z<1&&Math.abs(v.x)<.94&&Math.abs(v.y)<.88&&(Math.abs(v.x)>.33||v.y>-.23)){const m=$('world-marker');markerVisible=true;m.style.left=`${(v.x+1)*innerWidth/2}px`;m.style.top=`${Math.max(36,Math.min(innerHeight-76,(1-v.y)*innerHeight/2-34))}px`;writeHud(m,tr('다음 목표',raw.stage==='river-ice'?'ICE PATH':raw.stage==='bank'?'FAR BANK':st.chapter===0?'NEXT STONE':'NEXT STEP'));}}
+   task?direction+' · '+Math.ceil(Math.hypot(dx,dz))+' m':raw.waitingForIce?'ICE FORMING · WAIT':solid&&Math.abs(diff)<.3?'SOLID ICE · WALK AHEAD':freezeFirst?(st.season!==3?'R · SELECT WINTER':!st.lanternOn?'F · LIGHT THE LANTERN':'AIM AT THE WATER'):inReach?(st.lanternOn?'AIM THE LANTERN':'F · LIGHT THE LANTERN'):`${direction} · ${Math.hypot(dx,dz)<1?'< 1':Math.ceil(Math.hypot(dx,dz))} m`);const v=new THREE.Vector3(g.target.x,g.target.y??1.65,g.target.z).project(camera);if(v.z>0&&v.z<1&&Math.abs(v.x)<.94&&Math.abs(v.y)<.88&&(Math.abs(v.x)>.33||v.y>-.23)){const m=$('world-marker');markerVisible=true;m.style.left=`${(v.x+1)*innerWidth/2}px`;m.style.top=`${Math.max(36,Math.min(innerHeight-76,(1-v.y)*innerHeight/2-34))}px`;writeHud(m,tr('다음 목표',raw.stage==='river-ice'?'ICE PATH':raw.stage==='bank'?'FAR BANK':st.chapter===0?'NEXT STONE':'NEXT STEP'));}}
  $('world-marker').classList.toggle('hidden',!markerVisible);$('toast').style.opacity=clock<toastUntil?'1':'0';$('look-button').classList.toggle('hidden',!!document.pointerLockElement||drag||hasMoved);$('reticle').classList.toggle('target-ready',!!aim&&(aim.id==='water'||aim.id==='ancient-canal'||aim.id===FINAL_TREE.id||aim.id===BELL_GARDEN.id||aim.id===BELL_SEEDPODS||CRYPT_SEALS.some(n=>n.id===aim.id)||NODES.some(n=>n.id===aim.id)));}
 let graveCount=-1;
 function updateGraves(){if(graveCount===core.state.graves.length)return;graveCount=core.state.graves.length;for(const old of [...scene.children])if(old.userData.grave)scene.remove(old);for(const g of core.state.graves){const stone=new THREE.Mesh(new THREE.BoxGeometry(.65,.95,.22),new THREE.MeshStandardMaterial({color:0x8b9582,roughness:1}));stone.position.set(g.x,(g.inCrypt?world.groundHeight(g.x,g.z,{cryptOpen:true,inCrypt:true}):0)+.48,g.z);stone.userData.grave=true;scene.add(stone);const top=new THREE.Mesh(new THREE.CylinderGeometry(.325,.325,.22,12),stone.material);top.rotation.x=Math.PI/2;top.position.y=.46;stone.add(top);world.seasonField?.attach(stone);}}
@@ -403,12 +433,12 @@ function refreshHud(now){
   lastHudKey=key;lastHud=now;updateHud();
  }
 }
-function tick(now){requestAnimationFrame(tick);const dt=Math.min(.06,(now-lastTime)/1000||0);lastTime=now;if(document.hidden||modalType||(screen!=='playing'&&screen!=='canopy'))return;clock+=dt;drawClock+=dt;const active=screen==='playing'&&!modalType&&!document.hidden;if(active){core.state.phase='playing';core.tick(dt);rush.tick(core.state,dt);const feedbackStart={...core.state.position};helpTime=Math.max(0,helpTime-dt);if(held.has('ArrowLeft'))yaw+=dt*1.3;if(held.has('ArrowRight'))yaw-=dt*1.3;if(held.has('ArrowUp'))pitch=Math.min(1.25,pitch+dt);if(held.has('ArrowDown'))pitch=Math.max(-1.25,pitch-dt);let x=0,z=0;if(held.has('KeyW'))z-=1;if(held.has('KeyS'))z+=1;if(held.has('KeyA'))x-=1;if(held.has('KeyD'))x+=1;if(x||z){hasMoved=true;const sprintSpeed=core.state.rushSeconds>0?7.4:5.2;const speed=(held.has('ShiftLeft')?sprintSpeed:3.7)*dt/Math.hypot(x,z),dx=(Math.cos(yaw)*x+Math.sin(yaw)*z)*speed,dz=(-Math.sin(yaw)*x+Math.cos(yaw)*z)*speed;const nx=core.state.position.x+dx,nz=core.state.position.z+dz;const e=(core.state.inCrypt?world.cryptGateBlocked(nx,nz):!world.canWalk(nx,nz))?{type:'blocked',reason:'bounds'}:core.tryMove(nx,nz);if(e.type==='blocked'&&clock>blockClock&&!core.nearRootDial()){toast(e.reason==='water'&&core.waterSeasonAt({x:nx,z:nz})===3?'Wait for the ice to harden.':e.reason==='water'?(core.state.chapter===0?'Turn the dial to Winter with R. Shine on the water ahead as you cross.':'The water cannot carry you in this state.'):e.freezing?'Wait for the ice to harden.':e.reason==='obstacle'?'The passage is blocked. Watch how the obstacle responds to your lantern.':e.reason==='crypt-device'?'Step back to shine the lantern on the carving.':e.reason?.startsWith('crypt')?'Ancient stone blocks the way.':e.reason==='ruin-wall'?'Ancient stone blocks the way. Look for an opening in the ruins.':'The forest grows dense here. Return to the old path.',3);blockClock=clock+4;}}
+function tick(now){requestAnimationFrame(tick);const dt=Math.min(.06,(now-lastTime)/1000||0);lastTime=now;if(document.hidden||modalType||(screen!=='playing'&&screen!=='canopy'))return;clock+=dt;drawClock+=dt;const active=screen==='playing'&&!modalType&&!document.hidden;if(active){core.state.phase='playing';core.tick(dt);rush.tick(core.state,dt);const feedbackStart={...core.state.position};helpTime=Math.max(0,helpTime-dt);if(held.has('ArrowLeft'))yaw+=dt*1.3;if(held.has('ArrowRight'))yaw-=dt*1.3;if(held.has('ArrowUp'))pitch=Math.min(1.25,pitch+dt);if(held.has('ArrowDown'))pitch=Math.max(-1.25,pitch-dt);let x=0,z=0;if(held.has('KeyW'))z-=1;if(held.has('KeyS'))z+=1;if(held.has('KeyA'))x-=1;if(held.has('KeyD'))x+=1;if(x||z){hasMoved=true;const sprintSpeed=core.state.rushSeconds>0?7.4:5.2;const speed=(held.has('ShiftLeft')?sprintSpeed:3.7)*dt/Math.hypot(x,z),dx=(Math.cos(yaw)*x+Math.sin(yaw)*z)*speed,dz=(-Math.sin(yaw)*x+Math.cos(yaw)*z)*speed;const nx=core.state.position.x+dx,nz=core.state.position.z+dz;const e=(core.state.inCrypt?world.cryptGateBlocked(nx,nz):!world.canWalk(nx,nz))?{type:'blocked',reason:'bounds'}:core.tryMove(nx,nz);if(e.type==='blocked'&&clock>blockClock&&!core.nearRootDial()&&!(guideVisible()&&core.state.chapter===0&&core.state.tutorialStep===2&&e.reason==='water')){toast(e.reason==='water'&&core.waterSeasonAt({x:nx,z:nz})===3?'Wait for the ice to harden.':e.reason==='water'?(core.state.chapter===0?'Turn the dial to Winter with R. Shine on the water ahead as you cross.':'The water cannot carry you in this state.'):e.freezing?'Wait for the ice to harden.':e.reason==='obstacle'?'The passage is blocked. Watch how the obstacle responds to your lantern.':e.reason==='crypt-device'?'Step back to shine the lantern on the carving.':e.reason?.startsWith('crypt')?'Ancient stone blocks the way.':e.reason==='ruin-wall'?'Ancient stone blocks the way. Look for an opening in the ruins.':'The forest grows dense here. Return to the old path.',3);blockClock=clock+4;}}
  const bellX=BELL_GARDEN.x-core.state.position.x,bellZ=BELL_GARDEN.z-core.state.position.z;
  const bellDistance=Math.hypot(bellX,bellZ);
  const bellPan=(bellX*Math.cos(yaw)-bellZ*Math.sin(yaw))/Math.max(1,bellDistance);
  feedback.landmark(dt,bellDistance,bellPan,core.state.inCrypt,core.state.bellGardenRung);
- const moved=Math.hypot(core.state.position.x-feedbackStart.x,core.state.position.z-feedbackStart.z)>.004;const inCourt=CHAPTERS.slice(1,6).some(p=>Math.hypot(p.x-core.state.position.x,p.z-core.state.position.z)<7);rushing=moved&&held.has('ShiftLeft');feedback.step(dt,core.isFrozenAt(core.state.position)?'ice':inCourt?'stone':'soil',moved);updateCamera(dt);if(!presentLantern||!core.state.lanternOn)applyBeam(dt);tickCrates(dt);saveClock+=dt;if(saveClock>5){saveClock=0;save();}for(const e of core.drainEvents())if(e.type==='briar-released'){
+ const moved=Math.hypot(core.state.position.x-feedbackStart.x,core.state.position.z-feedbackStart.z)>.004;const inCourt=CHAPTERS.slice(1,6).some(p=>Math.hypot(p.x-core.state.position.x,p.z-core.state.position.z)<7);rushing=moved&&held.has('ShiftLeft');feedback.step(dt,core.isFrozenAt(core.state.position)?'ice':inCourt?'stone':'soil',moved);updateCamera(dt);if(!presentLantern||!core.state.lanternOn)applyBeam(dt);tickCrates(dt);saveClock+=dt;if(saveClock>5){saveClock=0;saveSoon();}for(const e of core.drainEvents())if(e.type==='briar-released'){
   feedback.ruinMovement(3,true);
   toast('The latch drops. Walk through, then press F to relight the lantern.',5);
   save();

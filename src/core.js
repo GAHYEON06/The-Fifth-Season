@@ -368,15 +368,36 @@ export class GameCore {
  }
  isRuinWallBlocking(w){if(w.shortcutDoor)return !this.state.cryptWaterRestored;return !w.exitDoor||this.state.chapter<=w.chapter;}
  waterSeasonAt(p){for(let i=this.state.ice.length-1;i>=0;i--){const v=this.state.ice[i];if(iceDistance(p.x,p.z,v)<=1)return v.season;}return 0;}
- isFrozenAt(x,z){const p=typeof x==='object'?x:{x,z};if(!isWater(p.x,p.z))return false;
-  // New overlapping casts never take support away from an older solid sheet.
+ // -1 = liquid or land, 0..1 = strength of the oldest uninterrupted
+ // winter cast. New paint must never reset an existing ice bridge.
+ iceStrengthAt(x,z){
+  if(typeof x==='object'){z=x.z;x=x.x;}
+  if(!isWater(x,z))return -1;
+  let age=-1;
   for(let i=this.state.ice.length-1;i>=0;i--){
    const mark=this.state.ice[i];
-   if(iceDistance(p.x,p.z,mark)>1)continue;
-   if(mark.season!==3)return false;
-   if(iceAge(mark.age)>=FREEZE_SECONDS)return true;
+   if(iceDistance(x,z,mark)>1)continue;
+   if(mark.season!==3)break;
+   age=Math.max(age,iceAge(mark.age));
+   if(age>=FREEZE_SECONDS)return 1;
   }
-  return false;}
+  return age<0?-1:age/FREEZE_SECONDS;
+ }
+ isFrozenAt(x,z){return this.iceStrengthAt(x,z)===1;}
+ // Check the walking line, not just the distant spot under the lantern.
+ // A thawed gap between two frozen patches still blocks the crossing.
+ crossingStrength(target){
+  const p=this.state.position,dx=target.x-p.x,dz=target.z-p.z;
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.25));
+  let result=1;
+  for(let i=1;i<=n;i++){
+   const x=p.x+dx*i/n,z=p.z+dz*i/n;
+   if(!isWater(x,z))continue;
+   result=Math.min(result,this.iceStrengthAt(x,z));
+   if(result<0)break;
+  }
+  return result;
+ }
  _recoverIfThawed(){const s=this.state;if(s.inCrypt)return false;if((isWater(s.position.x,s.position.z)&&!this.isFrozenAt(s.position))||(obstacleAt(s.position)&&!this.isObstacleOpen(obstacleAt(s.position).id))){s.position={...s.safe};return true;}return false;}
  _recordVegetation(at){
   const stamps=this.state.vegetation,season=this.state.season;
@@ -674,6 +695,7 @@ export class GameCore {
  useBattery(){const s=this.state;if(s.batteryItems<=0)return noop('empty-inventory');if(s.battery>=180)return noop('battery-full');s.batteryItems--;s.battery=Math.min(180,s.battery+60);return this._event({type:'battery-used',battery:s.battery,count:s.batteryItems});}
  guidance({assisted=this.state.assist,mainTrail=false}={}){
   const s=this.state,ch=CHAPTERS[s.chapter];
+  let iceStrength=-1;
   let target={x:ch.x,z:ch.z,y:1.1},place=ch.name,action='Explore the ruins. Your lantern changes what it touches.',requiredSeason=null,requiredKey=null,stage='explore',waitingForIce=false;
   const aim=(p,name,verb,season=null,label='travel')=>{target={x:p.x,z:p.z,y:p.y??1.1};place=name;action=verb;requiredSeason=season;requiredKey=season==null?null:'R';stage=label;};
   if(s.chapter===0){
@@ -689,10 +711,12 @@ export class GameCore {
     }else{
      const patch={x:Math.min(east-.18,Math.max(west+.38,p.x+dx/length*ahead)),z,y:0};
      let instruction='Shine Winter on the marked water to start an ice path.';
-     if(!s.lanternOn)instruction=s.battery>0?'Press F to light your lantern, then aim at the water.':'Open your bag with Tab and use a battery cell.';
+     iceStrength=this.crossingStrength(patch);
+     if(iceStrength===1)instruction='Walk forward on the ice. Keep your light low to freeze the next step.';
+     else if(!s.lanternOn)instruction=s.battery>0?'Aim at the water just ahead.':'Open your bag with Tab and use a battery cell.';
      else if(s.season!==3)instruction='Press R to cycle forward to Winter. Shine on the water ahead to freeze a step.';
-     else if(this.isFrozenAt(patch))instruction='Walk forward on the ice. Keep your light low to freeze the next step.';
-     waitingForIce=this.waterSeasonAt(patch)===3&&!this.isFrozenAt(patch);
+     else if(this.iceStrengthAt(patch)===1)instruction='Aim closer. Freeze the gap between you and the ice.';
+     waitingForIce=iceStrength>=0&&iceStrength<1;
      if(waitingForIce)instruction='Wait for the ice to harden before stepping forward.';
      aim(patch,'The first crossing',instruction,3,'river-ice');
     }
@@ -780,6 +804,7 @@ export class GameCore {
     }else{
      const season=this.getRequiredSeason(selected.id);
      waitingForIce=s.chapter===4&&s.nodeSeasons[selected.id]===3&&!this.isObstacleOpen(selected.id);
+     if(waitingForIce)iceStrength=this.thresholdProgress(selected.id);
      aim({...selected,y:aimHeight(selected)},mechanic.name,instruction(selected),season,'door');
     }
    }
@@ -843,7 +868,10 @@ export class GameCore {
    }
   }
   waitingForIce=(waitingForIce&&(stage==='door'||stage==='river-ice'))||(stage==='winter-ford'&&!this.isObstacleOpen('ch3-node1'));
-  if(waitingForIce){requiredSeason=null;requiredKey=null;}
+  if(waitingForIce){
+   requiredSeason=null;requiredKey=null;
+   if(stage==='winter-ford')iceStrength=this.thresholdProgress('ch3-node1');
+  }
   else if(assisted&&s.battery<=0){
    if(s.batteryItems>0)action='Tab: open your bag and use a battery cell. Close the bag, then press F to light the lantern.';
    else if(s.inCrypt){const q=cryptCoordinates(s.position),top=q.z<2.35&&Math.abs(q.x-3.4)<1;aim({...ruinLocalPoint(CRYPT.room,3.4,top?-3.6:1.65),y:top?.6:CRYPT.floorY+1.2},'A supply in the courtyard','Your bag is empty. Walk up the stairs and collect a landed supply parcel in the courtyard.',null,'supply');}
@@ -852,7 +880,7 @@ export class GameCore {
   else if(assisted&&!s.lanternOn&&requiredSeason!=null)action='Press F to light the lantern. '+action;
   target.groundY=getPlayerElevation(s,target);
   if(!s.inCrypt&&target.groundY>0)target.y+=target.groundY;
-  return {target,place,action,waitingForIce,progress:s.inCrypt?s.cryptSealSolved.length/4:this.getCompletion(),requiredSeason,requiredKey,distance:distance(s.position,target),stage};
+  return {target,place,action,waitingForIce,iceStrength,progress:s.inCrypt?s.cryptSealSolved.length/4:this.getCompletion(),requiredSeason,requiredKey,distance:distance(s.position,target),stage};
  }
  getGuide(){return this.guidance();}
  hint(){const g=this.guidance();return `${g.place} · ${Math.ceil(g.distance)}m\n${g.action}\n\nSpace: face the next target · R: next season\nWASD: walk · F: lantern · E: interact · Tab: bag.\nGuided journey can be turned off in Settings.`;}

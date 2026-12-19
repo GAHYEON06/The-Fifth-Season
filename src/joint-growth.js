@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {detailCells} from './detail-cells.js';
 
 // Local coordinates are along the course, vertical, and out of the wall.
 // Use each course's actual outside face rather than the collider surface.
@@ -153,8 +154,7 @@ export function makeJointGrowth(bark) {
   if(!leaves.length)return;
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
-  const stem=new THREE.Mesh(g,bark.clone());stem.name='Roots emerging from open masonry beds';
-  stem.receiveShadow=true;stem.castShadow=true;group.add(stem);
+  group.add(detailCells(g,bark.clone(),'Roots emerging from open masonry beds',20,true));
   const p=[],c=[],idx=[],blade=new THREE.BufferGeometry();
   const outline=[[0,0],[-.27,.05],[-.57,.30],[-.29,.37],[-.49,.62],[-.22,.58],[0,1],[.26,.62],[.48,.66],[.31,.36],[.53,.27],[.23,.06]];
   p.push(0,1.10,.14);c.push(.62,.76,.36);

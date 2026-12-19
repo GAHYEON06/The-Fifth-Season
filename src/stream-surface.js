@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {detailCells} from './detail-cells.js';
 import {ICE_RADIUS, FREEZE_SECONDS, RIVER_HALF_WIDTH, riverX, iceDistance} from './core.js';
 
 const startZ = -65, length = 216, width = RIVER_HALF_WIDTH * 2;
@@ -9,8 +10,14 @@ export function createStreamSeasons() {
   const pixels = new Uint8Array(across * down * 4);
   const targets = new Uint8Array(across * down);
   const delay = new Float32Array(across * down);
-  const moving = new Set();
-  const growing = new Map();
+  // Compact the active cells in place. A cast used to allocate a Map
+  // entry plus a {mark,wait} object for every one of thousands of cells.
+  const moving = new Uint32Array(across * down);
+  const owner = new Uint16Array(across * down);
+  // The save holds up to 2000 strokes. 0 is idle, 1..2000 refer to the
+  // controlling winter stroke. Other transitions run on elapsed time.
+  const fade = 65535;
+  let active = 0;
   const texture = new THREE.DataTexture(pixels, across, down);
   const source = new THREE.DataTexture(pixels, across, down);
   const rows = new THREE.Box2();
@@ -23,8 +30,9 @@ export function createStreamSeasons() {
   texture.needsUpdate = true;
   let lastMarks, count = 0, tail;
 
-  function paint(mark) {
+  function paint(mark, stroke) {
     const radius = mark.radius ?? ICE_RADIUS;
+    const freezing=mark.season===3&&Number.isFinite(mark.age)&&mark.age<FREEZE_SECONDS;
     const first = Math.max(0, Math.floor((mark.z - radius - startZ) * down / length));
     const last = Math.min(down - 1, Math.floor((mark.z + radius - startZ) * down / length));
     for (let row = first; row <= last; row++) {
@@ -35,49 +43,53 @@ export function createStreamSeasons() {
       const right = Math.min(across - 1, Math.floor((mark.x + reach - leftBank) * across / width - .5));
       for (let col = left; col <= right; col++) {
         const index = row * across + col;
+        // Never restart growth or disturb an already-frozen overlap.
+        if (targets[index] === mark.season && owner[index]!==fade) continue;
         const dx=leftBank+(col+.5)*width/across-mark.x, dz=z-mark.z;
         const d=iceDistance(mark.x+dx,z,mark);
         if(d>1)continue;
         const jitter=.067*Math.sin(dx*9+dz*4)+.054*Math.sin(dx*17-dz*14);
         const wait=THREE.MathUtils.clamp(.44*d+.08*Math.abs(dz)/radius+jitter,0,.62);
         if (targets[index] === mark.season) {
-          if(moving.has(index))delay[index]=Math.min(delay[index],wait);
+          delay[index]=Math.min(delay[index],wait);
           continue;
         }
-        growing.delete(index);
-        if(mark.season===3&&Number.isFinite(mark.age)&&mark.age<FREEZE_SECONDS)
-          growing.set(index,{mark,wait});
+        if(!owner[index])moving[active++]=index;
+        owner[index]=freezing?stroke:fade;
         delay[index]=mark.season===3||targets[index]===3?wait:0;
         targets[index] = mark.season;
-        moving.add(index);
       }
     }
   }
 
   function update(dt, marks) {
     const reset = marks !== lastMarks || count > marks.length || (count && marks[count - 1] !== tail);
-    if (reset) {
+    if (reset && (count || active)) {
+      active=0;
       for (let index = 0; index < targets.length; index++) {
-        if (targets[index]) moving.add(index);
+        if (targets[index]||owner[index]){
+          moving[active++]=index;
+          owner[index]=fade;
+        }
       }
       targets.fill(0);
-      growing.clear();
       delay.fill(0);
       count = 0;
     }
-    for (let i = count; i < marks.length; i++) paint(marks[i]);
+    for (let i = count; i < marks.length; i++) paint(marks[i],i+1);
     lastMarks = marks;
     count = marks.length;
     tail = marks[count - 1];
-    if (!moving.size) return;
-    let first=down, last=-1;
-    for (const index of moving) {
+    if (!active) return;
+    let first=down, last=-1, keep=0;
+    for (let i=0;i<active;i++) {
+      const index=moving[i];
       const row = Math.floor(index/across);
       if(row<first)first=row;
       if(row>last)last=row;
-      const patch=growing.get(index);
-      if(patch){
-        const {mark,wait}=patch;
+      const stroke=owner[index];
+      if(stroke!==fade){
+        const mark=marks[stroke-1],wait=delay[index];
         const t=mark.age/FREEZE_SECONDS;
         // Scattered crystals join first. The clear film turns opaque only
         // when the entire patch can support the player.
@@ -85,13 +97,14 @@ export function createStreamSeasons() {
         const hard=THREE.MathUtils.smoothstep(t,.67,1);
         const offset=index*4;
         pixels[offset]=pixels[offset+1]=0;
-        pixels[offset+2]=Math.round(255*(.61*film+.39*hard));
-        if(t>=1){growing.delete(index);moving.delete(index);}
+        pixels[offset+2]=t>=1?255:Math.min(254,Math.round(255*(.61*film+.39*hard)));
+        if(t>=1)owner[index]=0;
+        else moving[keep++]=index;
         continue;
       }
       const elapsed=reset?1:Math.max(0,dt-delay[index]);
       delay[index]=reset?0:Math.max(0,delay[index]-dt);
-      if(!elapsed)continue;
+      if(!elapsed){moving[keep++]=index;continue;}
       const step=Math.max(1,Math.round(255*elapsed/.46));
       let settled = true;
       for (let channel = 0; channel < 3; channel++) {
@@ -100,8 +113,10 @@ export function createStreamSeasons() {
         pixels[offset] += THREE.MathUtils.clamp(goal - pixels[offset], -step, step);
         settled &&= pixels[offset] === goal;
       }
-      if (settled) moving.delete(index);
+      if (settled) owner[index]=0;
+      else moving[keep++]=index;
     }
+    active=keep;
     // One upload for the affected stretch, including all simulation steps
     // since the last rendered frame. The other river tiles stay resident.
     rows.min.set(0,Math.min(rows.min.y,first));
@@ -179,7 +194,9 @@ const surface = `
   vec3 rime=texture2D(streamDetail,seams).rgb;
   float frostSeed=.38*rime.r+.46*crystal+.25*rime.g;
   frozen=smoothstep(.01,1.,frozen+(frostSeed-.30)*frozen*(1.-frozen)*1.42);
-  float exposure = 1.0 - smoothstep(.04,.82,frozen);
+  // Leave moving channels between forming crystals until the last glaze.
+  float glaze=smoothstep(.78,1.,seasons.b);
+  float exposure = (1.0 - smoothstep(.04,.95,frozen))*.78+.22*(1.-glaze);
   // In the last few centimetres the soil scan is visible through the film
   // of water. A moving meniscus laps against grit, stopping under ice.
   float scallop=.09*sin(p.y*3.7+p.x)+.047*sin(p.y*10.2-p.x*2.1);
@@ -227,6 +244,9 @@ const surface = `
   pane+=vec3(.095,.159,.194)*(.64+.36*rime.r);
   pane=mix(pane,vec3(.46,.61,.61),outer*(.34+.64*crystal));
   float crystals=smoothstep(.22,.57,frostSeed+.23*detail.g);
+  float vein=smoothstep(.31,.68,rime.g+.26*crystal);
+  pane+=fine*glaze*(vec3(.08,.14,.17)*vein+.036*crystals);
+  pane*=.76+.24*glaze;
   diffuseColor.rgb=mix(liquid,pane,1.-exposure)+vec3(.19,.28,.32)*rind*(.045+crystals*.72+rime.g*.6);
   vec3 streamNormal = normalize(vec3((.032*waveB+.014*waveC)*packet*exposure, 1.0,
     (.052*waveA+.020*waveC)*packet*exposure + .004*(clearPocket-.5)*frozen));
@@ -307,10 +327,9 @@ function createShoreGravel() {
       diffuseColor.rgb*=mix(vec3(1.),vec3(.44,.51,.52),wetGravel);`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.27,wetGravel);');
   };
-  const mesh=new THREE.Mesh(geometry,material);
-  mesh.name='Alluvial gravel bars';mesh.receiveShadow=true;
+  const mesh=detailCells(geometry,material,'Alluvial gravel bars',28,false);
   // Small dressing must not block the lantern targeting water behind it.
-  mesh.raycast=()=>{};
+  for(const cell of mesh.children)cell.userData.beamTransparent=true;
   return mesh;
 }
 
